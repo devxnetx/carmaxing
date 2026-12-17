@@ -64,7 +64,48 @@ class AdminLeadsTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.leads.index'))
             ->assertOk()
-            ->assertSee(__('admin.nav_leads'));
+            ->assertSee(__('admin.nav_leads'))
+            ->assertSee(route('admin.leads.create'), false)
+            ->assertDontSee('id="lead_name"', false)
+            ->assertDontSee(__('admin.nav_email_campaigns'))
+            ->assertSee('Пловдив');
+    }
+
+    public function test_admin_lead_form_is_its_own_page(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.leads.create'))
+            ->assertOk()
+            ->assertSee(__('admin.add_lead'))
+            ->assertSee('text-red-600', false)
+            ->assertSee('Пловдив')
+            ->assertSee('София');
+    }
+
+    public function test_leads_city_filter_matches_the_catalog_city(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        Lead::query()->create([
+            'name' => 'Plovdiv Yard',
+            'slug' => 'plovdiv-yard',
+            'city' => 'Пловдив',
+            'email' => 'plovdiv@dealer.test',
+        ]);
+        Lead::query()->create([
+            'name' => 'Varna Yard',
+            'slug' => 'varna-yard',
+            'city' => 'Варна',
+            'email' => 'varna@dealer.test',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.leads.index', ['city' => 'Пловдив']))
+            ->assertOk()
+            ->assertSee('Plovdiv Yard')
+            ->assertDontSee('Varna Yard');
     }
 
     public function test_admin_can_update_lead_email(): void
@@ -156,7 +197,7 @@ class AdminLeadsTest extends TestCase
                 'website' => 'dealer.test',
                 'description' => 'Met at the yard.',
             ])
-            ->assertRedirect()
+            ->assertRedirect(route('admin.leads.index'))
             ->assertSessionHas('success');
 
         $lead = Lead::query()->where('email', 'manual@dealer.test')->first();
@@ -173,6 +214,14 @@ class AdminLeadsTest extends TestCase
                 'email' => 'manual@dealer.test',
             ])
             ->assertSessionHasErrors('email');
+
+        $this->actingAs($admin)
+            ->post(route('admin.leads.store-manual'), [
+                'name' => 'Друга',
+                'email' => 'other@dealer.test',
+                'city' => 'Not A City',
+            ])
+            ->assertSessionHasErrors('city');
     }
 
     public function test_lead_matches_existing_company_as_onboarded(): void

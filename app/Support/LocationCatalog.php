@@ -42,6 +42,55 @@ class LocationCatalog
         return $cities;
     }
 
+    /**
+     * Every Bulgarian city in the catalog, grouped by region.
+     *
+     * @return list<array{name: string, cities: list<string>}>
+     */
+    public static function cityGroups(): array
+    {
+        $regions = Region::query()->get()->keyBy('slug');
+        $groups = [];
+
+        foreach (self::bgCities() as $slug => $cities) {
+            $sorted = $cities;
+            sort($sorted, SORT_LOCALE_STRING);
+            $region = $regions->get($slug);
+
+            $groups[] = [
+                'name' => $region?->name ?? $slug,
+                'sort' => $region?->sort_order ?? 999,
+                'cities' => array_values($sorted),
+            ];
+        }
+
+        usort($groups, function (array $a, array $b): int {
+            return [$a['sort'], $a['name']] <=> [$b['sort'], $b['name']];
+        });
+
+        return array_map(fn (array $group) => [
+            'name' => $group['name'],
+            'cities' => $group['cities'],
+        ], $groups);
+    }
+
+    /** @return list<string> */
+    public static function allCities(): array
+    {
+        $cities = [];
+
+        foreach (self::bgCities() as $names) {
+            foreach ($names as $name) {
+                $cities[$name] = $name;
+            }
+        }
+
+        $list = array_values($cities);
+        sort($list, SORT_LOCALE_STRING);
+
+        return $list;
+    }
+
     public static function regionSlugForCity(string $city): ?string
     {
         $normalized = mb_strtolower(trim($city));

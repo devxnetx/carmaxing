@@ -242,6 +242,7 @@ return [
     'lead_note' => 'Бележка',
     'lead_created' => 'Лийдът е добавен.',
     'lead_email_taken' => 'Вече има лийд с този имейл.',
+    'lead_city_invalid' => 'Изберете град от списъка.',
     'lead_manual' => 'Добавен ръчно',
     'website' => 'Уебсайт',
     'address' => 'Адрес',

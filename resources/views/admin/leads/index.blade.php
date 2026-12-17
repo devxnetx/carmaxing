@@ -5,7 +5,10 @@
 @section('content')
 <div class="w-full">
     <div class="mb-6">
-        <h1 class="text-2xl font-bold">{{ __('admin.nav_leads') }}</h1>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold">{{ __('admin.nav_leads') }}</h1>
+            <a href="{{ route('admin.leads.create') }}" class="btn-primary shrink-0 text-sm">{{ __('admin.add_lead') }}</a>
+        </div>
         <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('admin.leads_subtitle') }}</p>
     </div>
 
@@ -83,61 +86,11 @@
         @endif
     </div>
 
-    <div class="card mb-6 p-5">
-        <h2 class="font-semibold">{{ __('admin.add_lead') }}</h2>
-        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('admin.add_lead_help') }}</p>
-
-        <form method="POST" action="{{ route('admin.leads.store-manual') }}" class="mt-4 grid gap-4 sm:grid-cols-2">
-            @csrf
-            <div>
-                <label class="label" for="lead_name">{{ __('admin.company') }}</label>
-                <input type="text" name="name" id="lead_name" class="input" value="{{ old('name') }}" required maxlength="255">
-                @error('name')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-            </div>
-            <div>
-                <label class="label" for="lead_email">{{ __('admin.email') }}</label>
-                <input type="email" name="email" id="lead_email" class="input" value="{{ old('email') }}" placeholder="{{ __('admin.lead_email_placeholder') }}" required maxlength="255">
-                @error('email')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-            </div>
-            <div>
-                <label class="label" for="lead_phone">{{ __('messages.phone') }}</label>
-                <input type="text" name="phone" id="lead_phone" class="input" value="{{ old('phone') }}" maxlength="30">
-                @error('phone')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-            </div>
-            <div>
-                <label class="label" for="lead_city">{{ __('admin.city') }}</label>
-                <input type="text" name="city" id="lead_city" class="input" value="{{ old('city') }}" maxlength="255">
-                @error('city')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-            </div>
-            <div>
-                <label class="label" for="lead_website">{{ __('admin.website') }}</label>
-                <input type="text" name="website" id="lead_website" class="input" value="{{ old('website') }}" maxlength="255" placeholder="https://">
-                @error('website')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-            </div>
-            <div>
-                <label class="label" for="lead_address">{{ __('admin.address') }}</label>
-                <input type="text" name="address" id="lead_address" class="input" value="{{ old('address') }}" maxlength="255">
-                @error('address')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-            </div>
-            <div class="sm:col-span-2">
-                <label class="label" for="lead_description">{{ __('admin.lead_note') }}</label>
-                <textarea name="description" id="lead_description" class="input min-h-24" maxlength="2000">{{ old('description') }}</textarea>
-                @error('description')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-            </div>
-            <div>
-                <button type="submit" class="btn-primary text-sm">{{ __('admin.add_lead') }}</button>
-            </div>
-        </form>
-    </div>
-
     <x-admin-filters :action="route('admin.leads.index')">
         <div class="min-w-[180px]">
             <label class="label">{{ __('admin.city') }}</label>
             <select name="city" class="input">
-                <option value="">{{ __('admin.all') }}</option>
-                @foreach($cities as $city)
-                    <option value="{{ $city }}" @selected(request('city') === $city)>{{ $city }}</option>
-                @endforeach
+                @include('admin.leads._city-options', ['placeholder' => __('admin.all'), 'selected' => request('city')])
             </select>
         </div>
         <div>

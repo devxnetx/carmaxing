@@ -61,6 +61,7 @@ Route::middleware(['auth', 'onboarding', 'admin'])
         Route::get('/logs', [LogController::class, 'index'])->name('logs.index');
 
         Route::get('/leads', [LeadController::class, 'index'])->name('leads.index');
+        Route::get('/leads/create', [LeadController::class, 'create'])->name('leads.create');
         Route::post('/leads/extract', [LeadController::class, 'store'])->name('leads.extract');
         Route::post('/leads/manual', [LeadController::class, 'storeManual'])->name('leads.store-manual');
         Route::post('/leads/refresh-counts', [LeadController::class, 'refreshListingCounts'])->name('leads.refresh-counts');

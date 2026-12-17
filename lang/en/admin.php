@@ -242,6 +242,7 @@ return [
     'lead_note' => 'Note',
     'lead_created' => 'Lead added.',
     'lead_email_taken' => 'A lead with this email already exists.',
+    'lead_city_invalid' => 'Choose a city from the list.',
     'lead_manual' => 'Added by hand',
     'website' => 'Website',
     'address' => 'Address',

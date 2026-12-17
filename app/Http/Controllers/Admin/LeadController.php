@@ -9,12 +9,15 @@ use App\Jobs\SyncLeadListingCounts;
 use App\Mail\LeadInviteMail;
 use App\Models\Lead;
 use App\Models\LeadExtractionRun;
+use App\Models\Region;
 use App\Services\MobileBg\MobileBgDealersDirectoryScraper;
+use App\Support\LocationCatalog;
 use App\Support\ManagedQueue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class LeadController extends Controller
@@ -29,7 +32,9 @@ class LeadController extends Controller
         $this->applySort($query, $sort);
 
         if ($city = $request->string('city')->trim()->toString()) {
-            $query->where('source_city', $city);
+            $query->where(function ($cityQuery) use ($city) {
+                $cityQuery->where('city', $city)->orWhere('source_city', $city);
+            });
         }
 
         if ($request->string('contacted')->toString() === LeadContactedStatus::PendingInvite->value) {
@@ -56,12 +61,6 @@ class LeadController extends Controller
 
         $leads = $query->paginate(25)->withQueryString();
 
-        $cities = Lead::query()
-            ->whereNotNull('source_city')
-            ->distinct()
-            ->orderBy('source_city')
-            ->pluck('source_city');
-
         $activeRun = LeadExtractionRun::query()
             ->whereIn('status', [LeadExtractionRun::STATUS_PENDING, LeadExtractionRun::STATUS_RUNNING])
             ->latest()
@@ -69,7 +68,12 @@ class LeadController extends Controller
 
         $recentRuns = LeadExtractionRun::query()->latest()->limit(5)->get();
 
-        return view('admin.leads.index', compact('leads', 'cities', 'activeRun', 'recentRuns', 'sort'));
+        return view('admin.leads.index', compact('leads', 'activeRun', 'recentRuns', 'sort'));
+    }
+
+    public function create(): View
+    {
+        return view('admin.leads.create');
     }
 
     private function uniqueLeadSlug(string $name): string
@@ -143,12 +147,13 @@ class LeadController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:leads,email'],
             'phone' => ['nullable', 'string', 'max:30'],
-            'city' => ['nullable', 'string', 'max:255'],
+            'city' => ['nullable', 'string', 'max:255', Rule::in(LocationCatalog::allCities())],
             'website' => ['nullable', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
         ], [
             'email.unique' => __('admin.lead_email_taken'),
+            'city.in' => __('admin.lead_city_invalid'),
         ]);
 
         $website = filled($data['website'] ?? null) ? trim($data['website']) : null;
@@ -156,12 +161,20 @@ class LeadController extends Controller
             $website = 'https://'.$website;
         }
 
+        $city = filled($data['city'] ?? null) ? $data['city'] : null;
+        $regionId = null;
+
+        if ($city && ($regionSlug = LocationCatalog::regionSlugForCity($city))) {
+            $regionId = Region::query()->where('slug', $regionSlug)->value('id');
+        }
+
         Lead::query()->create([
             'name' => $data['name'],
             'slug' => $this->uniqueLeadSlug($data['name']),
             'email' => $data['email'],
             'phone' => filled($data['phone'] ?? null) ? $data['phone'] : null,
-            'city' => filled($data['city'] ?? null) ? $data['city'] : null,
+            'city' => $city,
+            'region_id' => $regionId,
             'website' => $website,
             'address' => filled($data['address'] ?? null) ? $data['address'] : null,
             'description' => filled($data['description'] ?? null) ? $data['description'] : null,
@@ -169,7 +182,9 @@ class LeadController extends Controller
             'contacted_status' => LeadContactedStatus::PendingInvite,
         ]);
 
-        return back()->with('success', __('admin.lead_created'));
+        return redirect()
+            ->route('admin.leads.index')
+            ->with('success', __('admin.lead_created'));
     }
 
     public function refreshListingCounts(Request $request): RedirectResponse
