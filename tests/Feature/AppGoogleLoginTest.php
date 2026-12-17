@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\SocialAccount;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use PHPUnit\Framework\Attributes\Test;
@@ -88,6 +89,27 @@ class AppGoogleLoginTest extends TestCase
     #[Test]
     public function test_website_google_callback_still_opens_onboarding(): void
     {
+        Socialite::fake('google', SocialiteUser::fake([
+            'id' => 'google-ada',
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.com',
+            'avatar' => null,
+        ]));
+
+        $this->get('/auth/google/callback')
+            ->assertRedirect(route('onboarding.show'));
+
+        $this->assertAuthenticatedAs(User::query()->where('email', 'ada@example.com')->first());
+    }
+
+    #[Test]
+    public function test_website_google_login_continues_when_welcome_mail_fails(): void
+    {
+        Mail::shouldReceive('to')->once()->andReturnSelf();
+        Mail::shouldReceive('send')->once()->andThrow(new \RuntimeException(
+            'Request to Resend API failed. Reason: You can only send testing emails to your own email address.'
+        ));
+
         Socialite::fake('google', SocialiteUser::fake([
             'id' => 'google-ada',
             'name' => 'Ada Lovelace',

@@ -149,7 +149,11 @@ class SocialAuthController extends Controller
         $this->syncUserAvatar($user, $remoteAvatar);
 
         if ($isNewUser && $user->email) {
-            Mail::to($user->email)->send(new WelcomeMail($user));
+            try {
+                Mail::to($user->email)->send(new WelcomeMail($user));
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
         }
 
         return $user;
