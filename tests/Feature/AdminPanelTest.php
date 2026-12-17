@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\AccountType;
 use App\Enums\ListingStatus;
+use App\Mail\LoginCodeMail;
 use App\Models\Company;
 use App\Models\CompanyApiKey;
 use App\Models\Listing;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class AdminPanelTest extends TestCase
@@ -44,16 +46,27 @@ class AdminPanelTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_admin_can_sign_in_with_password_and_open_the_panel(): void
+    public function test_admin_can_sign_in_with_an_email_code_and_open_the_panel(): void
     {
+        Mail::fake();
+
         $admin = User::factory()->admin()->create([
             'email' => 'admin@carmaxing.local',
-            'password' => '123456',
         ]);
 
         $this->post(route('login.store'), [
             'email' => 'admin@carmaxing.local',
-            'password' => '123456',
+        ])->assertRedirect(route('login.code.show'));
+
+        $code = null;
+        Mail::assertSent(LoginCodeMail::class, function (LoginCodeMail $mail) use (&$code) {
+            $code = $mail->code;
+
+            return $mail->hasTo('admin@carmaxing.local');
+        });
+
+        $this->post(route('login.code'), [
+            'code' => $code,
         ])->assertRedirect(route('admin.dashboard'));
 
         $this->assertAuthenticatedAs($admin);

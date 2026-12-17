@@ -159,6 +159,7 @@ class ListingPayload
             'avatar_url' => PublicUrl::storage($user->avatarUrl()),
             'account_type' => $user->account_type?->value,
             'locale' => $user->locale,
+            'needs_onboarding' => $user->needsOnboarding(),
         ];
     }
 }

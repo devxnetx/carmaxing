@@ -10,20 +10,16 @@
 <div class="mx-auto flex min-h-[60vh] max-w-md items-center px-4 py-12">
     <div class="card w-full p-8">
         <h1 class="text-2xl font-bold text-center">{{ __('messages.login') }}</h1>
-        <p class="mt-2 text-center text-sm text-[var(--color-text-muted)]">{{ __('messages.tagline') }}</p>
+        <p class="mt-2 text-center text-sm text-[var(--color-text-muted)]">{{ __('messages.login_email_subtitle') }}</p>
 
         <form method="POST" action="{{ route('login.store') }}" class="mt-8 space-y-4">
             @csrf
             <div>
                 <label class="label" for="email">{{ __('messages.email') }}</label>
-                <input id="email" type="email" name="email" value="{{ old('email') }}" class="input" required autofocus autocomplete="username">
+                <input id="email" type="email" name="email" value="{{ old('email') }}" class="input" required autofocus autocomplete="email" placeholder="name@email.com">
                 @error('email')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
             </div>
-            <div>
-                <label class="label" for="password">{{ __('messages.password') }}</label>
-                <input id="password" type="password" name="password" class="input" required autocomplete="current-password">
-            </div>
-            <button type="submit" class="btn-primary w-full">{{ __('messages.login') }}</button>
+            <button type="submit" class="btn-primary w-full">{{ __('messages.login_code_send') }}</button>
         </form>
 
         <div class="mt-8 space-y-3">

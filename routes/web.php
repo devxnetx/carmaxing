@@ -71,6 +71,8 @@ Route::post('/cookie-consent', [CookieConsentController::class, 'store'])->name(
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
+    Route::get('/login/code', [LoginController::class, 'showCode'])->name('login.code.show');
+    Route::post('/login/code', [LoginController::class, 'verifyCode'])->middleware('throttle:10,1')->name('login.code');
 });
 
 Route::get('/auth/{provider}', [SocialAuthController::class, 'redirect'])->name('auth.redirect');

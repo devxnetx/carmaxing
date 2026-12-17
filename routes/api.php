@@ -26,6 +26,8 @@ Route::prefix('v1')->middleware(['company.api', 'throttle:company-api'])->group(
 
 Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(function () {
     Route::post('/login', [AppAuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('/login/email', [AppAuthController::class, 'sendEmailCode'])->middleware('throttle:5,1');
+    Route::post('/login/email-code', [AppAuthController::class, 'emailCode'])->middleware('throttle:10,1');
     Route::post('/login/google', [AppAuthController::class, 'google'])->middleware('throttle:5,1');
     Route::get('/catalog/counts', [AppCatalogController::class, 'counts']);
     Route::get('/catalog', [AppCatalogController::class, 'show']);
@@ -41,6 +43,7 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AppAuthController::class, 'logout']);
         Route::get('/me', [AppAuthController::class, 'me']);
+        Route::post('/onboarding', [AppAuthController::class, 'onboarding']);
         Route::get('/favorites', [AppFavoriteController::class, 'index']);
         Route::post('/listings/{id}/favorite', [AppFavoriteController::class, 'toggle']);
         Route::post('/listings/{id}/contact', [AppListingController::class, 'contact']);
