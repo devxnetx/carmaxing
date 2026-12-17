@@ -17,9 +17,12 @@
     <div class="flex min-h-screen">
         <aside class="hidden w-64 shrink-0 border-r border-[var(--color-border)] bg-[var(--color-surface)] lg:block">
             <div class="sticky top-0 flex h-screen flex-col">
-                <div class="border-b border-[var(--color-border)] px-5 py-4">
-                    <a href="{{ route('admin.dashboard') }}" class="text-lg font-bold text-brand-600">{{ __('admin.title') }}</a>
-                    <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ config('app.name') }}</p>
+                <div class="flex items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-4">
+                    <div class="min-w-0">
+                        <a href="{{ route('admin.dashboard') }}" class="text-lg font-bold text-brand-600">{{ __('admin.title') }}</a>
+                        <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ config('app.name') }}</p>
+                    </div>
+                    <x-theme-switch />
                 </div>
                 <nav class="flex-1 space-y-1 overflow-y-auto p-3">
                     <x-admin-nav />
@@ -36,7 +39,10 @@
         <div class="flex min-w-0 flex-1 flex-col">
             <header class="sticky top-0 z-20 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 lg:px-8">
                 <div class="flex items-center justify-between gap-3">
-                    <a href="{{ route('admin.dashboard') }}" class="font-bold text-brand-600 lg:hidden">{{ __('admin.title') }}</a>
+                    <div class="flex items-center gap-3 lg:hidden">
+                        <a href="{{ route('admin.dashboard') }}" class="font-bold text-brand-600">{{ __('admin.title') }}</a>
+                        <x-theme-switch />
+                    </div>
                     <div class="hidden text-sm text-[var(--color-text-muted)] lg:block">{{ config('app.name') }} {{ __('admin.title') }}</div>
                     <a href="{{ route('home') }}" class="btn-secondary shrink-0 text-sm">
                         <x-icon name="home" class="h-4 w-4" />
