@@ -2,10 +2,10 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SocialAuthController;
-use App\Http\Controllers\CompareController;
-use App\Http\Controllers\CookieConsentController;
 use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\CompareController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CookieConsentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DealersController;
 use App\Http\Controllers\DocsApiPlaygroundController;
@@ -15,21 +15,21 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ListingContactController;
 use App\Http\Controllers\ListingController;
-use App\Http\Controllers\NewestListingsController;
 use App\Http\Controllers\ListingPhoneClickController;
 use App\Http\Controllers\ListingReportController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MobileBgImportController;
 use App\Http\Controllers\MobileBgProfileController;
+use App\Http\Controllers\MyTenderController;
+use App\Http\Controllers\NewestListingsController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SearchHistoryController;
-use App\Http\Controllers\MyTenderController;
 use App\Http\Controllers\SettingsController;
-use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TenderBidController;
 use App\Http\Controllers\TenderController;
 use App\Http\Controllers\TenderRulesController;
@@ -71,9 +71,10 @@ Route::post('/cookie-consent', [CookieConsentController::class, 'store'])->name(
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
-    Route::get('/auth/{provider}', [SocialAuthController::class, 'redirect'])->name('auth.redirect');
-    Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'])->name('auth.callback');
 });
+
+Route::get('/auth/{provider}', [SocialAuthController::class, 'redirect'])->name('auth.redirect');
+Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'])->name('auth.callback');
 
 Route::post('/logout', [SocialAuthController::class, 'logout'])->middleware('auth')->name('logout');
 

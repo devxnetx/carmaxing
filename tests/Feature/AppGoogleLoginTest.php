@@ -102,6 +102,41 @@ class AppGoogleLoginTest extends TestCase
     }
 
     #[Test]
+    public function test_app_google_starts_when_the_browser_is_already_logged_into_the_site(): void
+    {
+        Socialite::fake('google', SocialiteUser::fake([
+            'id' => 'google-ada',
+            'email' => 'ada@example.com',
+            'avatar' => null,
+        ]));
+
+        $user = User::factory()->create();
+        $return = 'exp://127.0.0.1:8081/--/auth';
+
+        $this->actingAs($user)
+            ->get('/auth/google?app_redirect='.urlencode($return))
+            ->assertRedirect('https://socialite.fake/google/authorize');
+
+        $location = $this->actingAs($user)
+            ->withSession(['app.auth_redirect' => $return])
+            ->get('/auth/google/callback')
+            ->headers->get('Location');
+
+        $this->assertIsString($location);
+        $this->assertStringStartsWith($return.'?code=', $location);
+    }
+
+    #[Test]
+    public function test_logged_in_website_visit_does_not_start_google_again(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/auth/google')
+            ->assertRedirect(route('dashboard'));
+    }
+
+    #[Test]
     public function test_app_redirect_rejects_web_addresses(): void
     {
         $this->get('/auth/google?app_redirect='.urlencode('https://evil.example/steal'))

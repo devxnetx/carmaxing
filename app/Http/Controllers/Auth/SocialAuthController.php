@@ -32,6 +32,12 @@ class SocialAuthController extends Controller
             abort(400);
         }
 
+        $currentUser = Auth::user();
+
+        if ($appRedirect === null && $currentUser instanceof User) {
+            return $this->postLoginRedirect($currentUser);
+        }
+
         if ($appRedirect !== null) {
             session(['app.auth_redirect' => $appRedirect]);
         } elseif ($redirect = request()->query('redirect')) {
