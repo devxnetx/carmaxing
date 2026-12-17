@@ -51,13 +51,13 @@ class CookieConsent
 
     public function guestTheme(?string $fallback = 'light'): string
     {
-        if (! $this->allowsFunctional()) {
-            return $fallback;
+        $theme = request()->cookie('theme');
+
+        if (in_array($theme, ['light', 'dark'], true)) {
+            return $theme;
         }
 
-        $theme = request()->cookie('theme', $fallback);
-
-        return in_array($theme, ['light', 'dark'], true) ? $theme : $fallback;
+        return in_array($fallback, ['light', 'dark'], true) ? $fallback : 'light';
     }
 
     public function toFrontend(): array

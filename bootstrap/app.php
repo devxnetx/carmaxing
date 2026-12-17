@@ -37,6 +37,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 : route('dashboard', absolute: false);
         });
 
+        $middleware->encryptCookies(except: [
+            'theme',
+        ]);
+
         $middleware->web(append: [
             SetLocale::class,
         ]);

@@ -9,15 +9,7 @@ import '../css/quill.css';
 
 window.Alpine = Alpine;
 
-function functionalCookiesAllowed() {
-    return document.documentElement.dataset.functionalCookies === '1';
-}
-
 function persistThemeCookie(theme) {
-    if (!functionalCookiesAllowed()) {
-        return;
-    }
-
     document.cookie = `theme=${theme};path=/;max-age=31536000;SameSite=Lax`;
 }
 
