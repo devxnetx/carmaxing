@@ -6,6 +6,7 @@ use App\Models\Listing;
 use App\Models\ListingImage;
 use App\Models\User;
 use App\Services\MarketValueService;
+use App\Services\PlatformSettings;
 use App\Support\HtmlToPlainText;
 use App\Support\ListingPresenter;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -151,6 +152,9 @@ class ListingPayload
 
     public static function user(User $user): array
     {
+        $user->loadMissing('company');
+        $company = $user->company;
+
         return [
             'id' => $user->id,
             'name' => $user->name,
@@ -160,6 +164,17 @@ class ListingPayload
             'account_type' => $user->account_type?->value,
             'locale' => $user->locale,
             'needs_onboarding' => $user->needsOnboarding(),
+            'tenders_enabled' => app(PlatformSettings::class)->tendersEnabled(),
+            'company' => $company ? [
+                'id' => $company->id,
+                'name' => $company->name,
+                'slug' => $company->slug,
+            ] : null,
+            'subscriptions' => [
+                'price_digest' => (bool) $user->subscribe_price_digest,
+                'new_listings' => (bool) $user->subscribe_new_listings_digest,
+                'news' => (bool) $user->subscribe_news,
+            ],
         ];
     }
 }

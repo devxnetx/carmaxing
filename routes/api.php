@@ -8,6 +8,7 @@ use App\Http\Controllers\AppApi\CompanyController as AppCompanyController;
 use App\Http\Controllers\AppApi\DealerController as AppDealerController;
 use App\Http\Controllers\AppApi\FavoriteController as AppFavoriteController;
 use App\Http\Controllers\AppApi\ListingController as AppListingController;
+use App\Http\Controllers\AppApi\ProfileController as AppProfileController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +45,12 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
         Route::post('/logout', [AppAuthController::class, 'logout']);
         Route::get('/me', [AppAuthController::class, 'me']);
         Route::post('/onboarding', [AppAuthController::class, 'onboarding']);
+        Route::get('/my/listings', [AppProfileController::class, 'listings']);
+        Route::get('/saved-searches', [AppProfileController::class, 'savedSearches']);
+        Route::get('/search-history', [AppProfileController::class, 'searchHistory']);
+        Route::get('/tenders', [AppProfileController::class, 'tenders']);
+        Route::put('/settings', [AppProfileController::class, 'updateSettings']);
+        Route::put('/subscriptions', [AppProfileController::class, 'updateSubscription']);
         Route::get('/favorites', [AppFavoriteController::class, 'index']);
         Route::post('/listings/{id}/favorite', [AppFavoriteController::class, 'toggle']);
         Route::post('/listings/{id}/contact', [AppListingController::class, 'contact']);
