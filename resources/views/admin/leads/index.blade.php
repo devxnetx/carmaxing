@@ -83,6 +83,53 @@
         @endif
     </div>
 
+    <div class="card mb-6 p-5">
+        <h2 class="font-semibold">{{ __('admin.add_lead') }}</h2>
+        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('admin.add_lead_help') }}</p>
+
+        <form method="POST" action="{{ route('admin.leads.store-manual') }}" class="mt-4 grid gap-4 sm:grid-cols-2">
+            @csrf
+            <div>
+                <label class="label" for="lead_name">{{ __('admin.company') }}</label>
+                <input type="text" name="name" id="lead_name" class="input" value="{{ old('name') }}" required maxlength="255">
+                @error('name')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <label class="label" for="lead_email">{{ __('admin.email') }}</label>
+                <input type="email" name="email" id="lead_email" class="input" value="{{ old('email') }}" placeholder="{{ __('admin.lead_email_placeholder') }}" required maxlength="255">
+                @error('email')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <label class="label" for="lead_phone">{{ __('messages.phone') }}</label>
+                <input type="text" name="phone" id="lead_phone" class="input" value="{{ old('phone') }}" maxlength="30">
+                @error('phone')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <label class="label" for="lead_city">{{ __('admin.city') }}</label>
+                <input type="text" name="city" id="lead_city" class="input" value="{{ old('city') }}" maxlength="255">
+                @error('city')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <label class="label" for="lead_website">{{ __('admin.website') }}</label>
+                <input type="text" name="website" id="lead_website" class="input" value="{{ old('website') }}" maxlength="255" placeholder="https://">
+                @error('website')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <label class="label" for="lead_address">{{ __('admin.address') }}</label>
+                <input type="text" name="address" id="lead_address" class="input" value="{{ old('address') }}" maxlength="255">
+                @error('address')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            </div>
+            <div class="sm:col-span-2">
+                <label class="label" for="lead_description">{{ __('admin.lead_note') }}</label>
+                <textarea name="description" id="lead_description" class="input min-h-24" maxlength="2000">{{ old('description') }}</textarea>
+                @error('description')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <button type="submit" class="btn-primary text-sm">{{ __('admin.add_lead') }}</button>
+            </div>
+        </form>
+    </div>
+
     <x-admin-filters :action="route('admin.leads.index')">
         <div class="min-w-[180px]">
             <label class="label">{{ __('admin.city') }}</label>
@@ -134,7 +181,11 @@
             <tr class="hover:bg-[var(--color-surface-3)]">
                 <td class="max-w-[4.5rem] px-4 py-3">
                     <div class="truncate font-medium" title="{{ $lead->name }}">{{ $lead->name }}</div>
-                    <a href="{{ $lead->mobile_bg_url }}" target="_blank" class="block truncate text-xs text-brand-600 hover:underline" title="{{ $lead->mobile_bg_url }}">{{ $lead->mobile_bg_url }}</a>
+                    @if($lead->mobile_bg_url)
+                        <a href="{{ $lead->mobile_bg_url }}" target="_blank" class="block truncate text-xs text-brand-600 hover:underline" title="{{ $lead->mobile_bg_url }}">{{ $lead->mobile_bg_url }}</a>
+                    @else
+                        <div class="text-xs text-[var(--color-text-muted)]">{{ __('admin.lead_manual') }}</div>
+                    @endif
                 </td>
                 <td class="px-4 py-3 text-[var(--color-text-muted)]">
                     <div>{{ $lead->city ?: '—' }}</div>

@@ -14,6 +14,7 @@ use App\Support\ManagedQueue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class LeadController extends Controller
@@ -71,6 +72,20 @@ class LeadController extends Controller
         return view('admin.leads.index', compact('leads', 'cities', 'activeRun', 'recentRuns', 'sort'));
     }
 
+    private function uniqueLeadSlug(string $name): string
+    {
+        $base = Str::slug($name) ?: 'lead';
+        $slug = $base;
+        $suffix = 1;
+
+        while (Lead::query()->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
+    }
+
     private function applySort(\Illuminate\Database\Eloquent\Builder $query, string $sort): void
     {
         match ($sort) {
@@ -120,6 +135,41 @@ class LeadController extends Controller
             : __('admin.lead_extraction_started');
 
         return back()->with('success', $message);
+    }
+
+    public function storeManual(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:leads,email'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'city' => ['nullable', 'string', 'max:255'],
+            'website' => ['nullable', 'string', 'max:255'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'email.unique' => __('admin.lead_email_taken'),
+        ]);
+
+        $website = filled($data['website'] ?? null) ? trim($data['website']) : null;
+        if ($website && ! str_contains($website, '://')) {
+            $website = 'https://'.$website;
+        }
+
+        Lead::query()->create([
+            'name' => $data['name'],
+            'slug' => $this->uniqueLeadSlug($data['name']),
+            'email' => $data['email'],
+            'phone' => filled($data['phone'] ?? null) ? $data['phone'] : null,
+            'city' => filled($data['city'] ?? null) ? $data['city'] : null,
+            'website' => $website,
+            'address' => filled($data['address'] ?? null) ? $data['address'] : null,
+            'description' => filled($data['description'] ?? null) ? $data['description'] : null,
+            'listings_count' => 0,
+            'contacted_status' => LeadContactedStatus::PendingInvite,
+        ]);
+
+        return back()->with('success', __('admin.lead_created'));
     }
 
     public function refreshListingCounts(Request $request): RedirectResponse

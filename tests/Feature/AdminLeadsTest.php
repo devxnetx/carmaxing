@@ -143,6 +143,38 @@ class AdminLeadsTest extends TestCase
         Mail::assertNothingSent();
     }
 
+    public function test_admin_can_add_a_lead_by_hand(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->post(route('admin.leads.store-manual'), [
+                'name' => 'Ръчна автокъща',
+                'email' => 'manual@dealer.test',
+                'phone' => '0888123456',
+                'city' => 'Пловдив',
+                'website' => 'dealer.test',
+                'description' => 'Met at the yard.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $lead = Lead::query()->where('email', 'manual@dealer.test')->first();
+
+        $this->assertNotNull($lead);
+        $this->assertNull($lead->mobile_bg_url);
+        $this->assertSame('https://dealer.test', $lead->website);
+        $this->assertSame('Пловдив', $lead->city);
+        $this->assertSame(LeadContactedStatus::PendingInvite, $lead->contacted_status);
+
+        $this->actingAs($admin)
+            ->post(route('admin.leads.store-manual'), [
+                'name' => 'Друга',
+                'email' => 'manual@dealer.test',
+            ])
+            ->assertSessionHasErrors('email');
+    }
+
     public function test_lead_matches_existing_company_as_onboarded(): void
     {
         $owner = User::factory()->create(['onboarding_completed_at' => now()]);
