@@ -41,6 +41,17 @@ class SettingsController extends Controller
         return back()->with('success', __('messages.settings_saved'));
     }
 
+    public function updateTheme(Request $request)
+    {
+        $data = $request->validate([
+            'theme' => ['required', 'in:light,dark'],
+        ]);
+
+        $request->user()->update(['theme' => $data['theme']]);
+
+        return response()->json(['theme' => $data['theme']]);
+    }
+
     public function generateApiKey(Request $request)
     {
         $company = $request->user()->company;

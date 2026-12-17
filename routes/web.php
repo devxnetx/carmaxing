@@ -80,6 +80,7 @@ Route::post('/logout', [SocialAuthController::class, 'logout'])->middleware('aut
 Route::middleware('auth')->group(function () {
     Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding.show');
     Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
+    Route::post('/theme', [SettingsController::class, 'updateTheme'])->name('theme.update');
 
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
     Route::patch('/subscriptions', [SubscriptionController::class, 'update'])->name('subscriptions.update');

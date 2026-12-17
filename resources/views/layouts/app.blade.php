@@ -1,7 +1,7 @@
 @php
     use App\Support\CookieConsent;
     $cookieConsent = CookieConsent::fromRequest();
-    $activeTheme = auth()->user()?->theme ?? $cookieConsent->guestTheme('light');
+    $activeTheme = $cookieConsent->guestTheme(auth()->user()?->theme ?: 'light');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
@@ -48,9 +48,10 @@
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
             <div class="flex items-center gap-2">
                 <x-mobile-nav />
-                <a href="{{ route('home') }}" class="hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }} — {{ __('messages.tagline') }}">
-                    <x-logo size="md" :show-icon="false" />
+                <a href="{{ route('home') }}" class="hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }}">
+                    <x-logo size="lg" />
                 </a>
+                <x-theme-switch />
             </div>
 
             <div class="flex items-center gap-2 sm:gap-3">
@@ -58,13 +59,6 @@
                     <a href="{{ route('locale.switch', 'bg') }}" class="px-2 py-1.5 {{ app()->getLocale() === 'bg' ? 'bg-brand-600 text-white rounded-lg' : '' }}">BG</a>
                     <a href="{{ route('locale.switch', 'en') }}" class="px-2 py-1.5 {{ app()->getLocale() === 'en' ? 'bg-brand-600 text-white rounded-lg' : '' }}">EN</a>
                 </div>
-
-                {{-- Day/night mode — disabled for now, will return later
-                <div x-data="themeToggle" class="hidden rounded-lg border border-[var(--color-border)] p-0.5 sm:flex">
-                    <button @click="theme !== 'light' && toggle()" :class="theme === 'light' ? 'bg-brand-600 text-white' : ''" class="rounded-md px-2 py-1 text-xs">☀</button>
-                    <button @click="theme !== 'dark' && toggle()" :class="theme === 'dark' ? 'bg-brand-600 text-white' : ''" class="rounded-md px-2 py-1 text-xs">☾</button>
-                </div>
-                --}}
 
                 <nav class="hidden items-center gap-1 lg:flex">
                     <a href="{{ route('search.form') }}" class="btn-secondary text-sm">{{ __('messages.search') }}</a>

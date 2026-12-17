@@ -21,12 +21,32 @@ function persistThemeCookie(theme) {
     document.cookie = `theme=${theme};path=/;max-age=31536000;SameSite=Lax`;
 }
 
-Alpine.data('themeToggle', () => ({
+Alpine.data('themeToggle', (updateUrl = null) => ({
     theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
-    toggle() {
+    async toggle() {
         this.theme = this.theme === 'light' ? 'dark' : 'light';
         document.documentElement.classList.toggle('dark', this.theme === 'dark');
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) {
+            themeColor.setAttribute('content', this.theme === 'dark' ? '#0f172a' : '#2563eb');
+        }
         persistThemeCookie(this.theme);
+        if (!updateUrl) {
+            return;
+        }
+        try {
+            await fetch(updateUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    Accept: 'application/json',
+                },
+                body: JSON.stringify({ theme: this.theme }),
+            });
+        } catch {
+            // The page already shows the chosen theme.
+        }
     },
 }));
 

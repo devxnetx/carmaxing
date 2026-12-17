@@ -2,7 +2,7 @@
     use App\Support\CookieConsent;
     use App\Support\RequestLocale;
     RequestLocale::apply(request());
-    $activeTheme = auth()->user()?->theme ?? CookieConsent::fromRequest()->guestTheme('light');
+    $activeTheme = CookieConsent::fromRequest()->guestTheme(auth()->user()?->theme ?: 'light');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => $activeTheme === 'dark'])>
@@ -20,7 +20,7 @@
     <header class="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4">
             <a href="{{ route('home') }}" class="hover:opacity-90" aria-label="{{ config('app.name') }}">
-                <x-logo size="md" />
+                <x-logo size="lg" />
             </a>
 
             <div class="flex items-center gap-2 rounded-lg border border-[var(--color-border)] text-xs">

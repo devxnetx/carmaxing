@@ -1,9 +1,8 @@
 <footer class="mt-auto hidden bg-[var(--color-surface-2)] lg:block">
     <div class="mx-auto max-w-7xl px-4 py-10">
         <div class="flex flex-col items-center text-center">
-            <a href="{{ route('home') }}" class="inline-block hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }} — {{ __('messages.tagline') }}">
-                <span class="text-lg font-semibold">{{ config('app.name', 'CARMAXING') }}</span>
-                <span class="mt-1 block text-xs text-[var(--color-text-muted)]">{{ __('messages.tagline') }}</span>
+            <a href="{{ route('home') }}" class="inline-block hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }}">
+                <x-logo size="md" />
             </a>
 
             <div class="mt-4 flex flex-wrap items-center justify-center gap-3">

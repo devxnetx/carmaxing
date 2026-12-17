@@ -7,10 +7,7 @@
 @section('content')
 <div class="mx-auto max-w-7xl px-4 py-8">
     <section class="mb-10">
-        <h1 class="text-3xl font-bold tracking-tight">
-            {{ config('app.name', 'CARMAXING') }}
-            <span class="mt-1 block text-lg font-medium text-[var(--color-text-muted)] sm:text-xl">{{ __('messages.tagline') }}</span>
-        </h1>
+        <h1 class="text-3xl font-bold tracking-tight">{{ config('app.name', 'CARMAXING') }}</h1>
         @if($stats['total'] > 0)
             <p class="mt-1 text-sm text-brand-600">{{ number_format($stats['total']) }} {{ __('messages.results') }}</p>
         @endif

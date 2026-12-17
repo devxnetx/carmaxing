@@ -1,7 +1,7 @@
 @php
     use App\Support\CookieConsent;
     $cookieConsent = CookieConsent::fromRequest();
-    $activeTheme = auth()->user()?->theme ?? $cookieConsent->guestTheme('light');
+    $activeTheme = $cookieConsent->guestTheme(auth()->user()?->theme ?: 'light');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
