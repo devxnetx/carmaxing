@@ -4,8 +4,8 @@ use App\Http\Controllers\Api\BidCarsImportApiController;
 use App\Http\Controllers\Api\ListingApiController;
 use App\Http\Controllers\AppApi\AuthController as AppAuthController;
 use App\Http\Controllers\AppApi\CatalogController as AppCatalogController;
-use App\Http\Controllers\AppApi\DealerController as AppDealerController;
 use App\Http\Controllers\AppApi\CompanyController as AppCompanyController;
+use App\Http\Controllers\AppApi\DealerController as AppDealerController;
 use App\Http\Controllers\AppApi\FavoriteController as AppFavoriteController;
 use App\Http\Controllers\AppApi\ListingController as AppListingController;
 use App\Http\Middleware\SetLocale;
@@ -26,6 +26,7 @@ Route::prefix('v1')->middleware(['company.api', 'throttle:company-api'])->group(
 
 Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(function () {
     Route::post('/login', [AppAuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('/login/google', [AppAuthController::class, 'google'])->middleware('throttle:5,1');
     Route::get('/catalog/counts', [AppCatalogController::class, 'counts']);
     Route::get('/catalog', [AppCatalogController::class, 'show']);
     Route::get('/companies/{id}', [AppCompanyController::class, 'show']);

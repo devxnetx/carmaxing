@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Mail\WelcomeMail;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Services\AppLoginCode;
 use App\Services\SocialAvatarService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 
 class SocialAuthController extends Controller
@@ -24,7 +26,15 @@ class SocialAuthController extends Controller
     {
         $this->validateProvider($provider);
 
-        if ($redirect = request()->query('redirect')) {
+        $appRedirect = $this->validatedAppRedirect(request()->query('app_redirect'));
+
+        if (request()->filled('app_redirect') && $appRedirect === null) {
+            abort(400);
+        }
+
+        if ($appRedirect !== null) {
+            session(['app.auth_redirect' => $appRedirect]);
+        } elseif ($redirect = request()->query('redirect')) {
             $appHost = parse_url(config('app.url'), PHP_URL_HOST);
             $redirectHost = parse_url($redirect, PHP_URL_HOST);
 
@@ -42,60 +52,31 @@ class SocialAuthController extends Controller
         return $driver->redirect();
     }
 
-    public function callback(string $provider): RedirectResponse
+    public function callback(string $provider, AppLoginCode $codes): RedirectResponse
     {
         $this->validateProvider($provider);
 
-        $socialUser = Socialite::driver($provider)->user();
+        $appRedirect = session()->pull('app.auth_redirect');
 
-        $account = SocialAccount::query()
-            ->where('provider', $provider)
-            ->where('provider_id', $socialUser->getId())
-            ->first();
+        try {
+            $socialUser = Socialite::driver($provider)->user();
+        } catch (\Throwable $exception) {
+            if (is_string($appRedirect)) {
+                return $this->redirectToApp($appRedirect, ['error' => 'google']);
+            }
 
-        $remoteAvatar = $socialUser->getAvatar();
-
-        if ($account) {
-            $account->update([
-                'avatar' => $remoteAvatar,
-                'token' => $socialUser->token,
-                'refresh_token' => $socialUser->refreshToken,
-            ]);
-
-            $this->syncUserAvatar($account->user, $remoteAvatar);
-
-            Auth::login($account->user, remember: true);
-
-            return $this->postLoginRedirect($account->user);
+            throw $exception;
         }
 
-        $user = User::query()->where('email', $socialUser->getEmail())->first();
-        $isNewUser = false;
+        $user = $this->findOrCreateFromSocial($provider, $socialUser);
 
-        if (! $user) {
-            $user = User::query()->create([
-                'name' => $socialUser->getName() ?? $socialUser->getNickname() ?? 'User',
-                'email' => $socialUser->getEmail(),
-                'email_verified_at' => now(),
+        if (is_string($appRedirect)) {
+            return $this->redirectToApp($appRedirect, [
+                'code' => $codes->issue($user),
             ]);
-            $isNewUser = true;
         }
-
-        $user->socialAccounts()->create([
-            'provider' => $provider,
-            'provider_id' => $socialUser->getId(),
-            'avatar' => $remoteAvatar,
-            'token' => $socialUser->token,
-            'refresh_token' => $socialUser->refreshToken,
-        ]);
-
-        $this->syncUserAvatar($user, $remoteAvatar);
 
         Auth::login($user, remember: true);
-
-        if ($isNewUser && $user->email) {
-            Mail::to($user->email)->send(new WelcomeMail($user));
-        }
 
         return $this->postLoginRedirect($user);
     }
@@ -116,6 +97,85 @@ class SocialAuthController extends Controller
         }
 
         return redirect()->intended(route('dashboard'));
+    }
+
+    private function findOrCreateFromSocial(string $provider, SocialiteUser $socialUser): User
+    {
+        $account = SocialAccount::query()
+            ->where('provider', $provider)
+            ->where('provider_id', (string) $socialUser->getId())
+            ->first();
+
+        $remoteAvatar = $socialUser->getAvatar();
+
+        if ($account) {
+            $account->update([
+                'avatar' => $remoteAvatar,
+                'token' => $socialUser->token,
+                'refresh_token' => $socialUser->refreshToken,
+            ]);
+
+            $this->syncUserAvatar($account->user, $remoteAvatar);
+
+            return $account->user;
+        }
+
+        $user = User::query()->where('email', $socialUser->getEmail())->first();
+        $isNewUser = false;
+
+        if (! $user) {
+            $user = User::query()->create([
+                'name' => $socialUser->getName() ?? $socialUser->getNickname() ?? 'User',
+                'email' => $socialUser->getEmail(),
+                'email_verified_at' => now(),
+            ]);
+            $isNewUser = true;
+        }
+
+        $user->socialAccounts()->create([
+            'provider' => $provider,
+            'provider_id' => (string) $socialUser->getId(),
+            'avatar' => $remoteAvatar,
+            'token' => $socialUser->token,
+            'refresh_token' => $socialUser->refreshToken,
+        ]);
+
+        $this->syncUserAvatar($user, $remoteAvatar);
+
+        if ($isNewUser && $user->email) {
+            Mail::to($user->email)->send(new WelcomeMail($user));
+        }
+
+        return $user;
+    }
+
+    private function validatedAppRedirect(mixed $url): ?string
+    {
+        if (! is_string($url) || strlen($url) < 8 || strlen($url) > 500 || preg_match('/[\s\x00-\x1f]/', $url)) {
+            return null;
+        }
+
+        $parts = parse_url($url);
+
+        if (! is_array($parts)) {
+            return null;
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = (string) ($parts['host'] ?? '');
+
+        if (! in_array($scheme, ['exp', 'exps', 'carmaxing'], true) || $host === '' || isset($parts['user']) || isset($parts['pass'])) {
+            return null;
+        }
+
+        return $url;
+    }
+
+    private function redirectToApp(string $url, array $query): RedirectResponse
+    {
+        $separator = str_contains($url, '?') ? '&' : '?';
+
+        return redirect()->away($url.$separator.http_build_query($query));
     }
 
     private function validateProvider(string $provider): void

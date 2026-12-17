@@ -4,6 +4,7 @@ namespace App\Http\Controllers\AppApi;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AppLoginCode;
 use App\Support\AppApi\ListingPayload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,28 @@ class AuthController extends Controller
 
         return response()->json([
             'token' => $token,
+            'token_type' => 'Bearer',
+            'user' => ListingPayload::user($user),
+        ]);
+    }
+
+    public function google(Request $request, AppLoginCode $codes): JsonResponse
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'min:32', 'max:200'],
+        ]);
+
+        $userId = $codes->pullUserId($data['code']);
+        $user = $userId ? User::query()->find($userId) : null;
+
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'code' => __('messages.login_failed'),
+            ]);
+        }
+
+        return response()->json([
+            'token' => $user->createToken('app')->plainTextToken,
             'token_type' => 'Bearer',
             'user' => ListingPayload::user($user),
         ]);
