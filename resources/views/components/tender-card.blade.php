@@ -39,7 +39,7 @@
     ];
 @endphp
 
-<article class="card group flex h-full flex-col overflow-hidden transition hover:border-brand-500/40 hover:shadow-md">
+<article class="card group flex h-full flex-col overflow-hidden transition hover:shadow-md">
     <a href="{{ route('tenders.show', $tender) }}" class="tender-card-photos">
         <div class="tender-card-photos-main">
             @if($mainImage)

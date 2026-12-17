@@ -23,7 +23,7 @@
         aria-describedby="cookie-consent-desc"
         aria-modal="true"
     >
-        <div class="card border border-[var(--color-border)] p-5 shadow-2xl sm:p-6">
+        <div class="card p-5 shadow-2xl sm:p-6">
             <template x-if="!customizing">
                 <div>
                     <h2 id="cookie-consent-title" class="text-base font-semibold sm:text-lg">{{ __('messages.cookie_consent_title') }}</h2>

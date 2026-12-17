@@ -12,7 +12,7 @@
         : null;
 @endphp
 
-<article class="card group overflow-hidden transition hover:border-brand-500/40 hover:shadow-md">
+<article class="card group overflow-hidden transition hover:shadow-md">
     <div class="flex flex-col gap-4 p-3 sm:flex-row sm:items-stretch sm:gap-5 sm:p-4">
         <a href="{{ route('listings.show', $listing) }}" class="listing-row-photos">
             <div class="listing-row-photos-main">

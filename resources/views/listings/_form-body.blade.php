@@ -87,7 +87,7 @@
 @endphp
 
 @if($errors->any())
-    <div class="card mb-6 border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+    <div class="card mb-6 border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
         <p class="font-medium">{{ __('messages.form_validation_summary') }}</p>
         <ul class="mt-2 list-inside list-disc space-y-1">
             @foreach($errors->all() as $error)

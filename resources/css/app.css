@@ -60,7 +60,13 @@
     }
 
     .card {
-        @apply rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm;
+        border-radius: 0.75rem;
+        background-color: var(--color-surface);
+        box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 4px 12px rgb(15 23 42 / 0.06);
+    }
+
+    .dark .card {
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 6px 16px rgb(0 0 0 / 0.35);
     }
 
     .tender-spec-grid {
@@ -608,7 +614,7 @@
 
     .card {
         box-shadow: none !important;
-        border-color: #ddd !important;
+        border: 1px solid #ddd !important;
         background: white !important;
     }
 

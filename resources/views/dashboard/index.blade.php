@@ -41,27 +41,27 @@
     </div>
 
     <div class="mt-6 grid gap-3 sm:grid-cols-4">
-        <a href="{{ route('listings.create') }}" class="card flex items-center gap-3 p-4 transition hover:border-brand-500">
+        <a href="{{ route('listings.create') }}" class="card flex items-center gap-3 p-4 transition hover:shadow-md">
             <x-icon name="plus" class="h-5 w-5 text-brand-600" />
             <span class="text-sm font-medium">{{ __('messages.new_listing') }}</span>
         </a>
-        <a href="{{ route('favorites.index') }}" class="card flex items-center gap-3 p-4 transition hover:border-brand-500">
+        <a href="{{ route('favorites.index') }}" class="card flex items-center gap-3 p-4 transition hover:shadow-md">
             <x-icon name="heart" class="h-5 w-5 text-brand-600" />
             <span class="text-sm font-medium">{{ __('messages.my_favorites') }}</span>
         </a>
-        <a href="{{ route('saved-searches.index') }}" class="card flex items-center gap-3 p-4 transition hover:border-brand-500">
+        <a href="{{ route('saved-searches.index') }}" class="card flex items-center gap-3 p-4 transition hover:shadow-md">
             <x-icon name="bell" class="h-5 w-5 text-brand-600" />
             <span class="text-sm font-medium">{{ __('messages.saved_searches') }}</span>
         </a>
-        <a href="{{ route('subscriptions.index') }}" class="card flex items-center gap-3 p-4 transition hover:border-brand-500">
+        <a href="{{ route('subscriptions.index') }}" class="card flex items-center gap-3 p-4 transition hover:shadow-md">
             <x-icon name="bell" class="h-5 w-5 text-brand-600" />
             <span class="text-sm font-medium">{{ __('messages.subscriptions') }}</span>
         </a>
-        <a href="{{ route('search-history.index') }}" class="card flex items-center gap-3 p-4 transition hover:border-brand-500">
+        <a href="{{ route('search-history.index') }}" class="card flex items-center gap-3 p-4 transition hover:shadow-md">
             <x-icon name="clock" class="h-5 w-5 text-brand-600" />
             <span class="text-sm font-medium">{{ __('messages.search_history') }}</span>
         </a>
-        <a href="{{ route('settings') }}" class="card flex items-center gap-3 p-4 transition hover:border-brand-500">
+        <a href="{{ route('settings') }}" class="card flex items-center gap-3 p-4 transition hover:shadow-md">
             <x-icon name="cog" class="h-5 w-5 text-brand-600" />
             <span class="text-sm font-medium">{{ __('messages.settings') }}</span>
         </a>

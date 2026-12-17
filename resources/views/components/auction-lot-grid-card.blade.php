@@ -9,7 +9,7 @@
     $auctionTime = $lot->auctionTimeLabel();
 @endphp
 
-<article class="listing-grid-card card group flex h-full flex-col overflow-hidden transition hover:border-brand-500/40 hover:shadow-md">
+<article class="listing-grid-card card group flex h-full flex-col overflow-hidden transition hover:shadow-md">
     <div class="relative">
         <a href="{{ $detailUrl }}" target="_blank" rel="noopener noreferrer" class="listing-grid-card-photos block w-full">
             <div class="listing-grid-card-photos-main">

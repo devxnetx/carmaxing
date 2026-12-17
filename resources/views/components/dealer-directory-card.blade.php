@@ -5,7 +5,7 @@
     $location = $company->locationLabel();
 @endphp
 
-<article class="card p-4 transition hover:border-brand-500/40 hover:shadow-md">
+<article class="card p-4 transition hover:shadow-md">
     <div class="flex gap-3">
         <a href="{{ route('company.show', $company) }}" class="shrink-0">
             <div class="flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-3)] text-sm font-bold text-brand-600">
