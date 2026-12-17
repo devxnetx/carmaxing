@@ -33,7 +33,13 @@ class SocialAuthController extends Controller
             }
         }
 
-        return Socialite::driver($provider)->redirect();
+        $driver = Socialite::driver($provider);
+
+        if ($provider === 'google') {
+            $driver->with(['prompt' => 'select_account']);
+        }
+
+        return $driver->redirect();
     }
 
     public function callback(string $provider): RedirectResponse
