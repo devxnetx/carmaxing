@@ -10,12 +10,14 @@ use App\Services\PlatformSettings;
 use App\Support\HtmlToPlainText;
 use App\Support\ListingPresenter;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 class ListingPayload
 {
     /** @param  list<int>  $favoritedIds */
     public static function page(LengthAwarePaginator $page, array $favoritedIds): array
     {
+        self::loadCardRelations($page->getCollection());
         $favorited = array_fill_keys($favoritedIds, true);
 
         return [
@@ -42,12 +44,17 @@ class ListingPayload
             'currency' => $listing->currency,
             'price_bgn' => $listing->price_on_request ? null : $listing->priceInBgn(),
             'price_on_request' => $listing->price_on_request,
-            'price_negotiable' => $listing->price_negotiable,
+            'price_negotiable' => (bool) $listing->price_negotiable,
             'mileage' => $listing->mileage,
             'fuel_type' => $listing->fuel_type,
             'fuel_label' => ListingPresenter::fuelLabel($listing->fuel_type),
             'transmission' => $listing->transmission,
             'transmission_label' => ListingPresenter::transmissionLabel($listing->transmission),
+            'engine_power_hp' => $listing->engine_power_hp,
+            'engine_displacement_cc' => $listing->engine_displacement_cc,
+            'euro_label' => ListingPresenter::euroLabel($listing->euro_standard),
+            'spec_line' => ListingPresenter::specLine($listing),
+            'ad_name' => $listing->ad_name,
             'location' => $listing->locationLabel(),
             'city' => $listing->city,
             'brand' => [
@@ -59,10 +66,54 @@ class ListingPayload
                 'name' => $listing->model?->name,
             ],
             'thumbnail_url' => PublicUrl::storage($listing->images->first()?->url('medium')),
+            'images' => $listing->images->take(4)->map(fn (ListingImage $image) => [
+                'id' => $image->id,
+                'thumb_url' => PublicUrl::storage($image->url('thumb')),
+                'medium_url' => PublicUrl::storage($image->url('medium')),
+            ])->values()->all(),
+            'image_count' => $listing->images->count(),
+            'feature_names' => $listing->relationLoaded('features')
+                ? $listing->features->take(5)->map(fn ($feature) => $feature->name)->values()->all()
+                : [],
+            'posted_label' => self::postedLabel($listing),
             'is_new' => $listing->isNewAd(),
             'favorited' => $favorited,
             'published_at' => $listing->published_at?->toIso8601String(),
         ];
+    }
+
+    /** @param  Collection<int, mixed>  $listings */
+    public static function loadCardRelations(Collection $listings): void
+    {
+        $models = $listings->filter(fn ($listing) => $listing instanceof Listing)->values();
+        if ($models->isEmpty()) {
+            return;
+        }
+
+        $records = new \Illuminate\Database\Eloquent\Collection($models->all());
+        $records->load('features');
+        $records->each(fn (Listing $listing) => $listing->unsetRelation('images'));
+        $records->load('images');
+    }
+
+    private static function postedLabel(Listing $listing): ?string
+    {
+        $postedAt = $listing->published_at ?? $listing->created_at;
+        if ($postedAt === null) {
+            return null;
+        }
+
+        $label = __('messages.listing_posted_ago', [
+            'time' => $postedAt->copy()->locale(app()->getLocale())->diffForHumans(),
+        ]);
+
+        if ($listing->updated_at && $listing->updated_at->gt($postedAt->copy()->addMinute())) {
+            $label .= ', '.__('messages.listing_updated_ago', [
+                'time' => $listing->updated_at->copy()->locale(app()->getLocale())->diffForHumans(),
+            ]);
+        }
+
+        return $label;
     }
 
     /** @param  list<array<string, mixed>>  $similar

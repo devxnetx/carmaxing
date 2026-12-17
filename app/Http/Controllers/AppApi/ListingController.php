@@ -153,6 +153,7 @@ class ListingController extends Controller
         }
 
         $items = $query->get();
+        ListingPayload::loadCardRelations($items);
         $favorited = array_fill_keys($this->favoritedIds($items->pluck('id')->all()), true);
 
         return $items

@@ -9,9 +9,12 @@ use App\Models\ListingImage;
 use App\Models\Region;
 use App\Models\User;
 use App\Models\VehicleBrand;
+use App\Models\VehicleFeature;
 use App\Models\VehicleModel;
+use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -22,10 +25,27 @@ class AppApiTest extends TestCase
     #[Test]
     public function test_listings_are_public_and_hide_unpublished_ads(): void
     {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
 
         $published = $this->createListing(ListingStatus::Published, 'Published car', [
             'ad_name' => 'VisibleToken',
+            'engine_power_hp' => 150,
+        ]);
+        $feature = VehicleFeature::query()->first();
+        $published->features()->attach($feature->id);
+        ListingImage::query()->create([
+            'listing_id' => $published->id,
+            'path' => 'listings/one.jpg',
+            'path_medium' => 'listings/one-m.jpg',
+            'path_thumb' => 'listings/one-t.jpg',
+            'sort_order' => 0,
+        ]);
+        ListingImage::query()->create([
+            'listing_id' => $published->id,
+            'path' => 'listings/two.jpg',
+            'path_medium' => 'listings/two-m.jpg',
+            'path_thumb' => 'listings/two-t.jpg',
+            'sort_order' => 1,
         ]);
         $draft = $this->createListing(ListingStatus::Draft, 'Hidden draft', [
             'ad_name' => 'HiddenToken',
@@ -35,7 +55,14 @@ class AppApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.id', $published->id)
             ->assertJsonPath('data.0.favorited', false)
+            ->assertJsonPath('data.0.ad_name', 'VisibleToken')
+            ->assertJsonPath('data.0.image_count', 2)
+            ->assertJsonCount(2, 'data.0.images')
+            ->assertJsonPath('data.0.feature_names.0', app()->getLocale() === 'en' ? $feature->name_en : $feature->name_bg)
             ->assertJsonPath('meta.total', 1);
+
+        $this->assertStringContainsString('2019', (string) $response->json('data.0.spec_line'));
+        $this->assertStringContainsString('150', (string) $response->json('data.0.spec_line'));
 
         $ids = collect($response->json('data'))->pluck('id');
         $this->assertFalse($ids->contains($draft->id));
@@ -44,7 +71,7 @@ class AppApiTest extends TestCase
     #[Test]
     public function test_listing_detail_includes_photos_and_seller_phone(): void
     {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
 
         $listing = $this->createListing(ListingStatus::Published, 'Detail car', [
             'description' => '<p>Clean car</p>',
@@ -118,7 +145,7 @@ class AppApiTest extends TestCase
             ->assertJsonPath('data.email', $user->email);
 
         $this->withToken($token)->postJson('/api/app/logout')->assertOk();
-        $this->assertSame(0, \Laravel\Sanctum\PersonalAccessToken::query()->count());
+        $this->assertSame(0, PersonalAccessToken::query()->count());
 
         // This test process keeps the resolved Sanctum user between calls.
         $this->app['auth']->forgetGuards();
@@ -129,7 +156,7 @@ class AppApiTest extends TestCase
     #[Test]
     public function test_favorites_require_login_and_toggle_a_published_ad(): void
     {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
 
         $user = User::factory()->create(['password' => 'secret-pass']);
         $listing = $this->createListing(ListingStatus::Published, 'Favorite car', [
@@ -172,7 +199,7 @@ class AppApiTest extends TestCase
     #[Test]
     public function test_catalog_lists_brands_for_filters(): void
     {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
 
         $brand = VehicleBrand::query()->whereHas('models')->first();
 
@@ -185,7 +212,7 @@ class AppApiTest extends TestCase
     #[Test]
     public function test_catalog_caches_published_car_counts_per_city(): void
     {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
 
         $sofia = Region::query()->where('slug', 'sofia-grad')->firstOrFail();
         $varna = Region::query()->where('slug', 'varna')->firstOrFail();
@@ -219,7 +246,7 @@ class AppApiTest extends TestCase
     #[Test]
     public function test_brand_counts_follow_the_selected_region_and_keep_series(): void
     {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
 
         $bmw = VehicleBrand::query()->where('name', 'BMW')->firstOrFail();
         $series = VehicleModel::query()->where('brand_id', $bmw->id)->where('name', '3 Series')->firstOrFail();
@@ -268,7 +295,7 @@ class AppApiTest extends TestCase
     #[Test]
     public function test_company_profile_lists_published_ads_and_dealer_info(): void
     {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
 
         $dealer = User::factory()->create();
         $region = Region::query()->where('slug', 'sofia-grad')->firstOrFail();
@@ -359,7 +386,7 @@ class AppApiTest extends TestCase
     #[Test]
     public function test_dealers_directory_filters_by_city_and_returns_map_markers(): void
     {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
 
         $region = Region::query()->where('slug', 'sofia-grad')->firstOrFail();
         $sofia = $this->createDealer('Sofia Motors', $region->id, 'София', 42.7, 23.32);
