@@ -4,67 +4,158 @@ namespace App\Support;
 
 class AdminNavigation
 {
+    public const ADMIN = 'admin';
+
+    public const MARKETING = 'marketing';
+
+    public const DEVELOPER = 'developer';
+
+    public const SALES = 'sales';
+
     /**
-     * @return array<int, array{route?: string, url?: string, path?: string, label: string, icon: string, external?: bool}>
+     * The four admin parts. Each `url` is where that part opens.
+     *
+     * @return array<int, array{key: string, label: string, description: string, icon: string, url: string, items: array<int, array<string, mixed>>}>
+     */
+    public static function areas(): array
+    {
+        return [
+            [
+                'key' => self::ADMIN,
+                'label' => __('admin.area_admin'),
+                'description' => __('admin.area_admin_hint'),
+                'icon' => 'dashboard',
+                'url' => route('admin.dashboard', ['area' => self::ADMIN]),
+                'items' => [
+                    self::dashboardItem(self::ADMIN),
+                    ['route' => 'admin.users.index', 'label' => __('admin.nav_users'), 'icon' => 'user'],
+                    ['route' => 'admin.listings.index', 'label' => __('admin.nav_listings'), 'icon' => 'list'],
+                    ['route' => 'admin.reports.index', 'label' => __('admin.nav_reports'), 'icon' => 'flag'],
+                ],
+            ],
+            [
+                'key' => self::MARKETING,
+                'label' => __('admin.area_marketing'),
+                'description' => __('admin.area_marketing_hint'),
+                'icon' => 'bell',
+                'url' => route('admin.companies.index'),
+                'items' => [
+                    ['route' => 'admin.companies.index', 'label' => __('admin.nav_companies'), 'icon' => 'building'],
+                    ['route' => 'admin.leads.index', 'label' => __('admin.nav_leads'), 'icon' => 'user'],
+                ],
+            ],
+            [
+                'key' => self::DEVELOPER,
+                'label' => __('admin.area_developer'),
+                'description' => __('admin.area_developer_hint'),
+                'icon' => 'activity',
+                'url' => route('admin.dashboard', ['area' => self::DEVELOPER]),
+                'items' => [
+                    self::dashboardItem(self::DEVELOPER),
+                    ['route' => 'admin.imports.index', 'label' => __('admin.nav_imports'), 'icon' => 'share'],
+                    ['route' => 'admin.settings.index', 'label' => __('admin.nav_settings'), 'icon' => 'cog'],
+                    ['route' => 'admin.api-keys.index', 'label' => __('admin.nav_api_keys'), 'icon' => 'link'],
+                    ['route' => 'admin.logs.index', 'label' => __('admin.nav_logs'), 'icon' => 'list'],
+                    ...self::pulseItem(),
+                ],
+            ],
+            [
+                'key' => self::SALES,
+                'label' => __('admin.area_sales'),
+                'description' => __('admin.area_sales_hint'),
+                'icon' => 'store',
+                'url' => route('admin.sales'),
+                'items' => [
+                    ['route' => 'admin.sales', 'label' => __('admin.area_sales'), 'icon' => 'store'],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Sidebar links for the screen you are on.
+     * Outside a part, this is the list of parts.
+     *
+     * @return array<int, array<string, mixed>>
      */
     public static function items(): array
     {
-        return [
-            ...self::coreItems(),
-            ...self::monitoringItems(),
-        ];
-    }
+        $area = self::current();
 
-    /**
-     * @return array<int, array{route: string, label: string, icon: string}>
-     */
-    private static function coreItems(): array
-    {
-        return [
-            ['route' => 'admin.dashboard', 'label' => __('admin.nav_dashboard'), 'icon' => 'dashboard'],
-            ['route' => 'admin.users.index', 'label' => __('admin.nav_users'), 'icon' => 'user'],
-            ['route' => 'admin.companies.index', 'label' => __('admin.nav_companies'), 'icon' => 'building'],
-            ['route' => 'admin.leads.index', 'label' => __('admin.nav_leads'), 'icon' => 'user'],
-            ['route' => 'admin.listings.index', 'label' => __('admin.nav_listings'), 'icon' => 'list'],
-            ['route' => 'admin.reports.index', 'label' => __('admin.nav_reports'), 'icon' => 'flag'],
-            ['route' => 'admin.contact-messages.index', 'label' => __('admin.nav_contact_messages'), 'icon' => 'send'],
-            // Hidden until the mailing template is ready. The /site-news routes stay in place.
-            // ['route' => 'admin.site-news.index', 'label' => __('admin.nav_email_campaigns'), 'icon' => 'bell'],
-            ['route' => 'admin.api-keys.index', 'label' => __('admin.nav_api_keys'), 'icon' => 'link'],
-            ['route' => 'admin.imports.index', 'label' => __('admin.nav_imports'), 'icon' => 'share'],
-            ['route' => 'admin.settings.index', 'label' => __('admin.nav_settings'), 'icon' => 'cog'],
-        ];
-    }
-
-    /**
-     * @return array<int, array{url: string, path: string, label: string, icon: string, external: bool}>
-     */
-    private static function monitoringItems(): array
-    {
-        $items = [
-            ['route' => 'admin.logs.index', 'label' => __('admin.nav_logs'), 'icon' => 'list'],
-        ];
-
-        if (class_exists(\Laravel\Pulse\Pulse::class)) {
-            $path = trim(config('pulse.path', 'pulse'), '/');
-
-            $items[] = [
-                'url' => url('/'.$path),
-                'path' => $path,
-                'label' => __('admin.nav_pulse'),
-                'icon' => 'activity',
-                'external' => true,
-                'route' => 'pulse'
-            ];
+        if ($area === null) {
+            return array_map(fn (array $area) => [
+                'key' => $area['key'],
+                'url' => $area['url'],
+                'label' => $area['label'],
+                'icon' => $area['icon'],
+            ], self::areas());
         }
 
-        return $items;
+        return $area['items'];
+    }
+
+    /**
+     * @return array{key: string, label: string, description: string, icon: string, url: string, items: array<int, array<string, mixed>>}|null
+     */
+    public static function current(): ?array
+    {
+        $key = self::currentKey();
+
+        if ($key === null) {
+            return null;
+        }
+
+        foreach (self::areas() as $area) {
+            if ($area['key'] === $key) {
+                return $area;
+            }
+        }
+
+        return null;
+    }
+
+    public static function currentKey(): ?string
+    {
+        $name = request()->route()?->getName();
+
+        if (! is_string($name) || ! str_starts_with($name, 'admin.') || $name === 'admin.home') {
+            return null;
+        }
+
+        if ($name === 'admin.dashboard') {
+            return request()->route('area') === self::DEVELOPER ? self::DEVELOPER : self::ADMIN;
+        }
+
+        foreach (self::routeAreas() as $prefix => $key) {
+            if ($name === $prefix || str_starts_with($name, $prefix.'.')) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
+    public static function href(array $link): string
+    {
+        if (isset($link['url'])) {
+            return $link['url'];
+        }
+
+        return route($link['route'], $link['params'] ?? []);
     }
 
     public static function isActive(array $link): bool
     {
+        if (isset($link['key']) && ! isset($link['route']) && ! isset($link['path'])) {
+            return self::currentKey() === $link['key'];
+        }
+
         if (isset($link['path'])) {
             return request()->is($link['path'].'*');
+        }
+
+        if (! isset($link['route'])) {
+            return false;
         }
 
         $route = $link['route'];
@@ -72,6 +163,75 @@ class AdminNavigation
             ? str_replace('.index', '.*', $route)
             : $route;
 
-        return request()->routeIs($pattern) || request()->routeIs($route);
+        $matches = request()->routeIs($pattern) || request()->routeIs($route);
+
+        if (! $matches) {
+            return false;
+        }
+
+        if (! isset($link['params']['area'])) {
+            return true;
+        }
+
+        $current = request()->route('area');
+        $expected = $link['params']['area'];
+
+        if ($expected === self::ADMIN) {
+            return $current === null || $current === self::ADMIN;
+        }
+
+        return $current === $expected;
+    }
+
+    /**
+     * @return array{route: string, params: array{area: string}, label: string, icon: string}
+     */
+    private static function dashboardItem(string $area): array
+    {
+        return [
+            'route' => 'admin.dashboard',
+            'params' => ['area' => $area],
+            'label' => __('admin.nav_dashboard'),
+            'icon' => 'dashboard',
+        ];
+    }
+
+    /**
+     * @return array<int, array{url: string, path: string, label: string, icon: string, external: bool}>
+     */
+    private static function pulseItem(): array
+    {
+        if (! class_exists(\Laravel\Pulse\Pulse::class)) {
+            return [];
+        }
+
+        $path = trim((string) config('pulse.path', 'pulse'), '/');
+
+        return [[
+            'url' => url('/'.$path),
+            'path' => $path,
+            'label' => __('admin.nav_pulse'),
+            'icon' => 'activity',
+            'external' => true,
+        ]];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function routeAreas(): array
+    {
+        return [
+            'admin.users' => self::ADMIN,
+            'admin.listings' => self::ADMIN,
+            'admin.reports' => self::ADMIN,
+            'admin.companies' => self::MARKETING,
+            'admin.leads' => self::MARKETING,
+            'admin.imports' => self::DEVELOPER,
+            'admin.settings' => self::DEVELOPER,
+            'admin.api-keys' => self::DEVELOPER,
+            'admin.logs' => self::DEVELOPER,
+            'admin.sales' => self::SALES,
+        ];
     }
 }

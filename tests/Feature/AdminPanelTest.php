@@ -67,7 +67,7 @@ class AdminPanelTest extends TestCase
 
         $this->post(route('login.code'), [
             'code' => $code,
-        ])->assertRedirect(route('admin.dashboard'));
+        ])->assertRedirect(route('admin.home'));
 
         $this->assertAuthenticatedAs($admin);
         $this->get(route('admin.dashboard'))->assertOk();
@@ -81,6 +81,77 @@ class AdminPanelTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee(__('admin.dashboard_heading'));
+    }
+
+    public function test_admin_entry_lets_you_choose_a_section(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.home'))
+            ->assertOk()
+            ->assertSee(__('admin.choose_area'))
+            ->assertSee(__('admin.area_admin'))
+            ->assertSee(__('admin.area_marketing'))
+            ->assertSee(__('admin.area_developer'))
+            ->assertSee(__('admin.area_sales'))
+            ->assertSee(route('admin.dashboard', ['area' => 'admin']), false)
+            ->assertSee(route('admin.dashboard', ['area' => 'developer']), false)
+            ->assertSee(route('admin.companies.index'), false)
+            ->assertSee(route('admin.sales'), false)
+            ->assertDontSee(route('admin.users.index'), false)
+            ->assertDontSee(route('admin.imports.index'), false);
+
+        $menu = $this->blade('<x-admin-menu />');
+        $menu->assertSee(__('admin.area_marketing'))
+            ->assertSee(route('admin.sales'), false)
+            ->assertDontSee(route('admin.users.index'), false)
+            ->assertDontSee(route('admin.logs.index'), false);
+
+        $this->blade('<x-mobile-nav />')
+            ->assertSee(__('admin.area_developer'))
+            ->assertSee(route('admin.companies.index'), false)
+            ->assertDontSee(route('admin.leads.index'), false);
+    }
+
+    public function test_each_admin_section_shows_only_its_own_links(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.listings.index'))
+            ->assertOk()
+            ->assertSee(route('admin.users.index'), false)
+            ->assertSee(route('admin.reports.index'), false)
+            ->assertSee(route('admin.dashboard', ['area' => 'admin']), false)
+            ->assertDontSee(route('admin.leads.index'), false)
+            ->assertDontSee(route('admin.imports.index'), false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.companies.index'))
+            ->assertOk()
+            ->assertSee(route('admin.leads.index'), false)
+            ->assertDontSee(route('admin.users.index'), false)
+            ->assertDontSee(route('admin.logs.index'), false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard', ['area' => 'developer']))
+            ->assertOk()
+            ->assertSee(__('admin.dashboard_heading'))
+            ->assertSee(route('admin.imports.index'), false)
+            ->assertSee(route('admin.settings.index'), false)
+            ->assertSee(route('admin.api-keys.index'), false)
+            ->assertSee(route('admin.logs.index'), false)
+            ->assertSee('/pulse', false)
+            ->assertDontSee(route('admin.leads.index'), false)
+            ->assertDontSee(route('admin.companies.index'), false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.sales'))
+            ->assertOk()
+            ->assertSee(__('admin.sales_empty'))
+            ->assertDontSee(route('admin.users.index'), false)
+            ->assertDontSee(route('admin.leads.index'), false);
     }
 
     public function test_admin_can_update_company_profile(): void

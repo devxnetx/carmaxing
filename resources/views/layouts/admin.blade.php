@@ -1,7 +1,10 @@
 @php
+    use App\Support\AdminNavigation;
     use App\Support\CookieConsent;
     $cookieConsent = CookieConsent::fromRequest();
     $activeTheme = $cookieConsent->guestTheme(auth()->user()?->theme ?: 'light');
+    $adminArea = AdminNavigation::current();
+    $adminHeading = $adminArea['label'] ?? __('admin.title');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
@@ -10,7 +13,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', __('admin.title')) — {{ config('app.name') }}</title>
+    <title>@yield('title', $adminHeading) — {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
@@ -19,7 +22,7 @@
             <div class="sticky top-0 flex h-screen flex-col">
                 <div class="flex items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-4">
                     <div class="min-w-0">
-                        <a href="{{ route('admin.dashboard') }}" class="text-lg font-bold text-brand-600">{{ __('admin.title') }}</a>
+                        <a href="{{ route('admin.home') }}" class="text-lg font-bold text-brand-600">{{ $adminHeading }}</a>
                         <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ config('app.name') }}</p>
                     </div>
                     <x-theme-switch />
@@ -40,10 +43,10 @@
             <header class="sticky top-0 z-20 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 lg:px-8">
                 <div class="flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 lg:hidden">
-                        <a href="{{ route('admin.dashboard') }}" class="font-bold text-brand-600">{{ __('admin.title') }}</a>
+                        <a href="{{ route('admin.home') }}" class="font-bold text-brand-600">{{ $adminHeading }}</a>
                         <x-theme-switch />
                     </div>
-                    <div class="hidden text-sm text-[var(--color-text-muted)] lg:block">{{ config('app.name') }} {{ __('admin.title') }}</div>
+                    <div class="hidden text-sm text-[var(--color-text-muted)] lg:block">{{ config('app.name') }} · {{ $adminHeading }}</div>
                     <a href="{{ route('home') }}" class="btn-secondary shrink-0 text-sm">
                         <x-icon name="home" class="h-4 w-4" />
                         <span class="hidden sm:inline">{{ __('admin.back_to_site') }}</span>

@@ -129,7 +129,7 @@ class LoginController extends Controller
         }
 
         return $user->isAdmin()
-            ? route('admin.dashboard')
+            ? route('admin.home')
             : route('dashboard');
     }
 }

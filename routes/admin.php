@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ApiKeyController;
+use App\Http\Controllers\Admin\AreaController;
 use App\Http\Controllers\Admin\CompanyController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -18,7 +19,11 @@ Route::middleware(['auth', 'onboarding', 'admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/', [AreaController::class, 'index'])->name('home');
+        Route::get('/dashboard/{area?}', [DashboardController::class, 'index'])
+            ->whereIn('area', ['admin', 'developer'])
+            ->name('dashboard');
+        Route::get('/sales', [AreaController::class, 'sales'])->name('sales');
 
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
