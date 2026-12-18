@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ImportRunController;
 use App\Http\Controllers\Admin\LeadController;
 use App\Http\Controllers\Admin\ListingController;
 use App\Http\Controllers\Admin\LogController;
+use App\Http\Controllers\Admin\PromotionPlanController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SiteNewsController;
@@ -23,7 +24,10 @@ Route::middleware(['auth', 'onboarding', 'admin'])
         Route::get('/dashboard/{area?}', [DashboardController::class, 'index'])
             ->whereIn('area', ['admin', 'developer'])
             ->name('dashboard');
-        Route::get('/sales', [AreaController::class, 'sales'])->name('sales');
+        Route::get('/sales', [PromotionPlanController::class, 'index'])->name('sales');
+        Route::post('/sales', [PromotionPlanController::class, 'store'])->name('sales.store');
+        Route::get('/sales/{plan}/edit', [PromotionPlanController::class, 'edit'])->name('sales.edit');
+        Route::put('/sales/{plan}', [PromotionPlanController::class, 'update'])->name('sales.update');
 
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');

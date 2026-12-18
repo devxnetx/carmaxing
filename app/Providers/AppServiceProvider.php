@@ -6,6 +6,8 @@ use App\Models\Listing;
 use App\Models\ListingPriceChange;
 use App\Observers\ListingObserver;
 use App\Observers\ListingPriceChangeObserver;
+use App\Services\Promotions\PromotionCheckoutGateway;
+use App\Services\Promotions\StripePromotionCheckoutGateway;
 use App\Support\CloudConfiguration;
 use App\View\Composers\FooterComposer;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -22,6 +24,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         CloudConfiguration::apply($this->app);
+
+        $this->app->bind(PromotionCheckoutGateway::class, StripePromotionCheckoutGateway::class);
     }
 
     public function boot(): void

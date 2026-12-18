@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class Listing extends Model
@@ -65,7 +67,7 @@ class Listing extends Model
     {
         static::saved(function (Listing $listing) {
             if ($listing->wasChanged('status')) {
-                \Illuminate\Support\Facades\Cache::forget('stats:published_listings');
+                Cache::forget('stats:published_listings');
             }
         });
 
@@ -223,6 +225,38 @@ class Listing extends Model
     public function favorites(): HasMany
     {
         return $this->hasMany(FavoriteListing::class);
+    }
+
+    public function promotions(): HasMany
+    {
+        return $this->hasMany(ListingPromotion::class);
+    }
+
+    public function activePromotion(): HasOne
+    {
+        return $this->hasOne(ListingPromotion::class)->ofMany(
+            ['id' => 'max'],
+            function ($query) {
+                $query->where('status', ListingPromotion::ACTIVE)
+                    ->where('ends_at', '>', now());
+            },
+        );
+    }
+
+    /** @return array{name: string, border_color: string}|null */
+    public function promotionHighlight(): ?array
+    {
+        $promotion = $this->relationLoaded('activePromotion') ? $this->activePromotion : null;
+        $color = $promotion?->safeBorderColor();
+
+        if (! $promotion || ! $color) {
+            return null;
+        }
+
+        return [
+            'name' => $promotion->plan_name,
+            'border_color' => $color,
+        ];
     }
 
     public function features(): BelongsToMany

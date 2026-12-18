@@ -3,7 +3,7 @@
 @section('title', __('messages.dashboard'))
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-6 sm:py-8">
+<div class="mx-auto max-w-7xl px-4 py-6 sm:py-8" x-data="{ boostOpen: false, boostAction: '' }">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold">{{ __('messages.my_listings') }}</h1>
@@ -112,7 +112,8 @@
                     <span>{{ __('messages.stats_inquiries') }}: <strong class="text-[var(--color-text)]">{{ number_format($stats['inquiries']) }}</strong></span>
                     <span>{{ __('messages.stats_phone_clicks') }}: <strong class="text-[var(--color-text)]">{{ number_format($stats['phone_clicks']) }}</strong></span>
                 </div>
-                <div class="mt-3 flex flex-wrap gap-3 text-sm">
+                <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                    @include('dashboard.boost-button', ['listing' => $listing])
                     @if($listing->status->isInactive())
                         <form method="POST" action="{{ route('listings.unarchive', $listing) }}" class="inline">
                             @csrf
@@ -168,6 +169,8 @@
                             <span class="badge bg-[var(--color-surface-3)]">{{ $listing->status->value }}</span>
                         </td>
                         <td class="px-4 py-3 text-right">
+                            <div class="flex flex-wrap items-center justify-end gap-3">
+                                @include('dashboard.boost-button', ['listing' => $listing])
                             @if($listing->status->isInactive())
                                 <form method="POST" action="{{ route('listings.unarchive', $listing) }}" class="inline">
                                     @csrf
@@ -176,6 +179,7 @@
                             @else
                                 <a href="{{ route('listings.edit', $listing) }}" class="text-brand-600 hover:underline">{{ __('messages.edit') }}</a>
                             @endif
+                            </div>
                         </td>
                     </tr>
                 @empty
@@ -185,6 +189,47 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
+
+    <div
+        x-show="boostOpen"
+        x-cloak
+        class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center"
+        @click.self="boostOpen = false"
+        @keydown.escape.window="boostOpen = false"
+    >
+        <div class="card max-h-[85vh] w-full max-w-lg overflow-y-auto border border-[var(--color-border)] p-5" role="dialog" aria-modal="true" aria-labelledby="boost-title">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h2 id="boost-title" class="text-lg font-bold">{{ __('messages.boost_this_ad') }}</h2>
+                    <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.boost_choose_hint') }}</p>
+                </div>
+                <button type="button" class="text-sm text-[var(--color-text-muted)]" @click="boostOpen = false">{{ __('messages.close') }}</button>
+            </div>
+
+            @if($promotionPlans->isEmpty())
+                <p class="mt-6 text-sm text-[var(--color-text-muted)]">{{ __('messages.boost_empty') }}</p>
+            @else
+                <div class="mt-5 space-y-3">
+                    @foreach($promotionPlans as $plan)
+                        <form method="POST" :action="boostAction">
+                            @csrf
+                            <input type="hidden" name="plan_id" value="{{ $plan->id }}">
+                            <button type="submit" class="w-full rounded-xl border p-4 text-left transition hover:bg-[var(--color-surface-3)]" style="border-color: {{ $plan->safeBorderColor() }}">
+                                <span class="flex items-center justify-between gap-3">
+                                    <span class="font-semibold">{{ $plan->name }}</span>
+                                    <span class="shrink-0 text-sm font-semibold text-brand-600">{{ $plan->priceLabel() }}</span>
+                                </span>
+                                <span class="mt-1 block text-xs text-[var(--color-text-muted)]">{{ __('messages.boost_days', ['days' => $plan->duration_days]) }}</span>
+                                @if($plan->description)
+                                    <span class="mt-2 block text-sm text-[var(--color-text)]">{{ $plan->description }}</span>
+                                @endif
+                            </button>
+                        </form>
+                    @endforeach
+                </div>
+            @endif
+        </div>
     </div>
 </div>
 @endsection

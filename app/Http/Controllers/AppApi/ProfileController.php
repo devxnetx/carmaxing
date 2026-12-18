@@ -22,7 +22,7 @@ class ProfileController extends Controller
         $perPage = min(max($request->integer('per_page', 20), 1), 50);
         $page = Listing::query()
             ->where('user_id', $request->user()->id)
-            ->with(['brand', 'model', 'images'])
+            ->with(['brand', 'model', 'images', 'activePromotion'])
             ->latest()
             ->paginate($perPage);
 

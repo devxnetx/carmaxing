@@ -80,6 +80,24 @@ class ListingPayload
             'is_new' => $listing->isNewAd(),
             'favorited' => $favorited,
             'published_at' => $listing->published_at?->toIso8601String(),
+            'list_key' => (string) ($listing->getAttribute('promotion_list_key') ?: $listing->id),
+            'promotion' => self::promotion($listing),
+        ];
+    }
+
+    /** @return array{name: string, border_color: string, ends_at: ?string}|null */
+    private static function promotion(Listing $listing): ?array
+    {
+        $highlight = $listing->promotionHighlight();
+
+        if (! $highlight) {
+            return null;
+        }
+
+        return [
+            'name' => $highlight['name'],
+            'border_color' => $highlight['border_color'],
+            'ends_at' => $listing->activePromotion?->ends_at?->toIso8601String(),
         ];
     }
 

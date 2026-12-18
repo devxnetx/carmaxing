@@ -10,6 +10,8 @@ use App\Http\Controllers\AppApi\DealerController as AppDealerController;
 use App\Http\Controllers\AppApi\FavoriteController as AppFavoriteController;
 use App\Http\Controllers\AppApi\ListingController as AppListingController;
 use App\Http\Controllers\AppApi\ProfileController as AppProfileController;
+use App\Http\Controllers\AppApi\PromotionController as AppPromotionController;
+use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +28,8 @@ Route::prefix('v1')->middleware(['company.api', 'throttle:company-api'])->group(
     Route::delete('/listings/{id}', [ListingApiController::class, 'archive']);
 });
 
+Route::post('/stripe/webhook', [StripeWebhookController::class, 'store']);
+
 Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(function () {
     Route::post('/login', [AppAuthController::class, 'login'])->middleware('throttle:5,1');
     Route::post('/login/email', [AppAuthController::class, 'sendEmailCode'])->middleware('throttle:5,1');
@@ -37,6 +41,7 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
     Route::get('/dealers/cities', [AppDealerController::class, 'cities']);
     Route::get('/dealers/map', [AppDealerController::class, 'map']);
     Route::get('/dealers', [AppDealerController::class, 'index']);
+    Route::get('/promotion-plans', [AppPromotionController::class, 'plans']);
     Route::get('/listings', [AppListingController::class, 'index']);
     Route::get('/listings/{id}', [AppListingController::class, 'show']);
     Route::post('/listings/{id}/phone', [AppListingController::class, 'phoneClick']);
@@ -54,6 +59,7 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
         Route::post('/my/listings/{id}/archive', [AppProfileController::class, 'archiveListing']);
         Route::post('/my/listings/{id}/sold', [AppProfileController::class, 'sellListing']);
         Route::post('/my/listings/{id}/publish', [AppProfileController::class, 'publishListing']);
+        Route::post('/my/listings/{id}/promote', [AppPromotionController::class, 'store']);
         Route::get('/conversations', [AppChatController::class, 'index']);
         Route::get('/conversations/{conversation}', [AppChatController::class, 'show']);
         Route::post('/conversations/{conversation}', [AppChatController::class, 'reply']);

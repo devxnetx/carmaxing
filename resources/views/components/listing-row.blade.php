@@ -10,9 +10,10 @@
     $featureExcerpt = $listing->relationLoaded('features')
         ? $listing->features->take(6)->pluck('name')->join(' · ')
         : null;
+    $highlight = $listing->promotionHighlight();
 @endphp
 
-<article class="card group overflow-hidden transition hover:shadow-md">
+<article class="card group overflow-hidden transition hover:shadow-md" @if($highlight) style="border: 2px solid {{ $highlight['border_color'] }}" @endif>
     <div class="flex flex-col gap-4 p-3 sm:flex-row sm:items-stretch sm:gap-5 sm:p-4">
         <a href="{{ route('listings.show', $listing) }}" class="listing-row-photos">
             <div class="listing-row-photos-main">
@@ -29,6 +30,9 @@
                     <div class="flex h-full items-center justify-center px-2 text-center text-xs text-[var(--color-text-muted)]">{{ __('messages.no_photo') }}</div>
                 @endif
                 <x-new-ad-badge :listing="$listing" class="absolute left-1.5 top-1.5 z-10 sm:left-2 sm:top-2" />
+                @if($highlight)
+                    <span class="absolute right-1.5 top-1.5 z-10 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-white" style="background: {{ $highlight['border_color'] }}">{{ $highlight['name'] }}</span>
+                @endif
                 @if($photoCount > 0)
                     <span class="absolute bottom-1.5 left-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] text-white sm:text-xs">
                         <x-icon name="image" class="mr-0.5 inline h-3 w-3 sm:mr-1 sm:h-3.5 sm:w-3.5" />{{ $photoCount }}

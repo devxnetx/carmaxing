@@ -11,9 +11,4 @@ class AreaController extends Controller
     {
         return view('admin.areas');
     }
-
-    public function sales(): View
-    {
-        return view('admin.sales');
-    }
 }

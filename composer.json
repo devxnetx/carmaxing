@@ -16,7 +16,8 @@
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
         "resend/resend-php": "^1.21",
-        "socialiteproviders/apple": "^5.10"
+        "socialiteproviders/apple": "^5.10",
+        "stripe/stripe-php": "^17.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

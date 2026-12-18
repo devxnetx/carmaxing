@@ -70,6 +70,7 @@ class SearchController extends Controller
     private function listingResults(Request $request, array $data): View
     {
         $listings = $this->listingSearch->search($request);
+        $promoted = $this->listingSearch->pinnedPromotions($request);
 
         $favoritedIds = auth()->check()
             ? auth()->user()->favorites()->pluck('listing_id')->all()
@@ -81,6 +82,7 @@ class SearchController extends Controller
 
         return view('search.index', array_merge($data, [
             'listings' => $listings,
+            'promoted' => $promoted,
             'favoritedIds' => $favoritedIds,
             'searchSeo' => $searchSeo,
             'viewMode' => $viewMode,

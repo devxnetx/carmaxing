@@ -25,9 +25,23 @@ class ListingController extends Controller
     {
         $perPage = min(max($request->integer('per_page', 20), 1), 50);
         $page = $this->search->search($request, $perPage);
-        $ids = $page->getCollection()->pluck('id')->all();
+        $pinned = $this->search->pinnedPromotions($request);
+        $pinned->each(fn (Listing $listing) => $listing->setAttribute('promotion_list_key', 'pin-'.$listing->id));
+        $ids = $page->getCollection()->pluck('id')
+            ->merge($pinned->pluck('id'))
+            ->unique()
+            ->all();
+        $favorited = array_fill_keys($this->favoritedIds($ids), true);
+        $payload = ListingPayload::page($page, array_keys($favorited));
 
-        return response()->json(ListingPayload::page($page, $this->favoritedIds($ids)));
+        if ($pinned->isNotEmpty()) {
+            $payload['data'] = [
+                ...$pinned->map(fn (Listing $listing) => ListingPayload::card($listing, isset($favorited[$listing->id])))->all(),
+                ...$payload['data'],
+            ];
+        }
+
+        return response()->json($payload);
     }
 
     public function show(string $id): JsonResponse

@@ -24,7 +24,7 @@ class ListingAnalyticsService
     public function statsForUser(User $user, string $tab = 'active'): Collection
     {
         $query = $user->listings()
-            ->with(['brand', 'model.parent', 'images'])
+            ->with(['brand', 'model.parent', 'images', 'activePromotion'])
             ->withCount('favorites')
             ->latest();
 

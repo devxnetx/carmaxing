@@ -16,6 +16,7 @@ use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ListingContactController;
 use App\Http\Controllers\ListingController;
 use App\Http\Controllers\ListingPhoneClickController;
+use App\Http\Controllers\ListingPromotionController;
 use App\Http\Controllers\ListingReportController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MessageController;
@@ -91,6 +92,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/subscriptions/dismiss-prompt', [SubscriptionController::class, 'dismissPrompt'])->name('subscriptions.dismiss-prompt');
 });
 
+Route::get('/promote/success', [ListingPromotionController::class, 'success'])->name('listings.promote.success');
+Route::get('/promote/cancel', [ListingPromotionController::class, 'cancel'])->name('listings.promote.cancel');
+
 Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
@@ -105,6 +109,8 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('/messages/{conversation}', [MessageController::class, 'show'])->name('messages.show')->whereNumber('conversation');
     Route::post('/messages/{conversation}', [MessageController::class, 'store'])->name('messages.store')->whereNumber('conversation');
+
+    Route::post('/listings/{listing}/promote', [ListingPromotionController::class, 'store'])->name('listings.promote');
 
     Route::get('/listings/create', [ListingController::class, 'create'])->name('listings.create');
     Route::post('/listings', [ListingController::class, 'store'])->name('listings.store');

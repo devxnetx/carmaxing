@@ -32,6 +32,9 @@
         <div class="card mt-6 p-12 text-center text-[var(--color-text-muted)]">{{ __('messages.no_results') }}</div>
     @elseif($viewMode === 'grid')
         <div class="listing-cards-grid mt-6">
+            @foreach($promoted as $listing)
+                <x-listing-grid-card :listing="$listing" :favorited="in_array($listing->id, $favoritedIds)" />
+            @endforeach
             @foreach($listings as $listing)
                 <x-listing-grid-card :listing="$listing" :favorited="in_array($listing->id, $favoritedIds)" />
             @endforeach
@@ -39,6 +42,9 @@
         <div class="mt-8">{{ $listings->links() }}</div>
     @else
         <div class="mt-6 flex flex-col gap-3">
+            @foreach($promoted as $listing)
+                <x-listing-result :listing="$listing" :favorited="in_array($listing->id, $favoritedIds)" />
+            @endforeach
             @foreach($listings as $listing)
                 <x-listing-result :listing="$listing" :favorited="in_array($listing->id, $favoritedIds)" />
             @endforeach

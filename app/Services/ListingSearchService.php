@@ -33,7 +33,37 @@ class ListingSearchService
             default => $query->orderByDesc('published_at'),
         };
 
-        return $query->paginate($perPage ?? 24)->withQueryString();
+        return $query
+            ->paginate($perPage ?? 24, ['*'], 'page', max(1, $request->integer('page', 1)))
+            ->withQueryString();
+    }
+
+    /**
+     * Paid ads that match this model search. The website and the app repeat
+     * them at the top of every page, and the same ads stay in the normal list.
+     *
+     * @return Collection<int, Listing>
+     */
+    public function pinnedPromotions(Request $request): Collection
+    {
+        if (SearchModelFilter::resolveIds($request) === []) {
+            return collect();
+        }
+
+        $query = Listing::query()
+            ->with($this->gridRelations())
+            ->where('status', ListingStatus::Published)
+            ->whereHas('promotions', fn ($query) => $query->active());
+
+        $this->applyFilters($query, $request);
+
+        return $query->get()->sort(function (Listing $left, Listing $right) {
+            $byPriority = ($right->activePromotion?->priority <=> $left->activePromotion?->priority);
+
+            return $byPriority !== 0
+                ? $byPriority
+                : ($right->activePromotion?->id <=> $left->activePromotion?->id);
+        })->values();
     }
 
     public function count(Request $request): int
@@ -245,6 +275,7 @@ class ListingSearchService
             'company',
             'user',
             'features',
+            'activePromotion',
         ];
     }
 }

@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ListingPromotion extends Model
+{
+    public const PENDING = 'pending';
+
+    public const ACTIVE = 'active';
+
+    public const CANCELED = 'canceled';
+
+    protected $fillable = [
+        'listing_id',
+        'promotion_plan_id',
+        'user_id',
+        'plan_name',
+        'plan_description',
+        'price_cents',
+        'currency',
+        'duration_days',
+        'border_color',
+        'priority',
+        'status',
+        'starts_at',
+        'ends_at',
+        'stripe_checkout_session_id',
+        'stripe_payment_intent_id',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'price_cents' => 'integer',
+            'duration_days' => 'integer',
+            'priority' => 'integer',
+            'starts_at' => 'datetime',
+            'ends_at' => 'datetime',
+        ];
+    }
+
+    public function listing(): BelongsTo
+    {
+        return $this->belongsTo(Listing::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(PromotionPlan::class, 'promotion_plan_id');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query
+            ->where('status', self::ACTIVE)
+            ->where('ends_at', '>', now());
+    }
+
+    public function safeBorderColor(): ?string
+    {
+        return is_string($this->border_color) && preg_match('/^#[0-9A-Fa-f]{6}$/', $this->border_color)
+            ? $this->border_color
+            : null;
+    }
+}

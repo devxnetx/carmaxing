@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PromotionPlan;
 use App\Services\ListingAnalyticsService;
 use Illuminate\View\View;
 
@@ -27,6 +28,12 @@ class DashboardController extends Controller
             'phone_clicks' => $listingStats->sum(fn ($row) => $row['stats']['phone_clicks']),
         ];
 
-        return view('dashboard.index', compact('listingStats', 'totals', 'user', 'tab'));
+        $promotionPlans = PromotionPlan::query()
+            ->where('is_active', true)
+            ->orderByDesc('priority')
+            ->orderBy('price_cents')
+            ->get();
+
+        return view('dashboard.index', compact('listingStats', 'totals', 'user', 'tab', 'promotionPlans'));
     }
 }

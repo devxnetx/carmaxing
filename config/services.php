@@ -55,4 +55,10 @@ return [
 
     'bid_cars' => require __DIR__.'/bid_cars.php',
 
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
 ];

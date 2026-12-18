@@ -10,9 +10,10 @@
     $featureExcerpt = $listing->relationLoaded('features')
         ? $listing->features->take(5)->pluck('name')->join(' · ')
         : null;
+    $highlight = $listing->promotionHighlight();
 @endphp
 
-<article class="listing-grid-card card group flex h-full flex-col overflow-hidden transition hover:shadow-md">
+<article class="listing-grid-card card group flex h-full flex-col overflow-hidden transition hover:shadow-md" @if($highlight) style="border: 2px solid {{ $highlight['border_color'] }}" @endif>
     <div class="relative">
         <a href="{{ route('listings.show', $listing) }}" class="listing-grid-card-photos block w-full">
             <div class="listing-grid-card-photos-main">
@@ -29,6 +30,9 @@
                     <div class="flex h-full items-center justify-center text-xs text-[var(--color-text-muted)]">{{ __('messages.no_photo') }}</div>
                 @endif
                 <x-new-ad-badge :listing="$listing" class="pointer-events-none absolute left-2 top-2 z-10" />
+                @if($highlight)
+                    <span class="pointer-events-none absolute right-2 top-2 z-10 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-white" style="background: {{ $highlight['border_color'] }}">{{ $highlight['name'] }}</span>
+                @endif
                 @if($showFavorite)
                     <div class="listing-card-actions">
                         <div x-data="compareButton('{{ $listing->slug }}', '{{ route('compare.add', $listing) }}')">
