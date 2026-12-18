@@ -60,16 +60,18 @@ class PromotionController extends Controller
     public function store(Request $request, string $id): JsonResponse
     {
         $listing = Listing::query()->whereKey($id)->firstOrFail();
-        $plan = PromotionPlan::query()->find($request->validate([
+        $data = $request->validate([
             'plan_id' => ['required', 'integer'],
-        ])['plan_id']);
+            'return_url' => ['nullable', 'string', 'max:500'],
+        ]);
+        $plan = PromotionPlan::query()->find($data['plan_id']);
 
         if (! $plan) {
             return response()->json(['message' => __('messages.boost_plan_unavailable')], 422);
         }
 
         try {
-            $url = $this->checkout->start($request->user(), $listing, $plan);
+            $url = $this->checkout->start($request->user(), $listing, $plan, $data['return_url'] ?? null);
         } catch (PromotionCheckoutException $exception) {
             $status = match ($exception->translationKey) {
                 'boost_forbidden' => 403,

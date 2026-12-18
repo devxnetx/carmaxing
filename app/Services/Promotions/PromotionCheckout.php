@@ -11,7 +11,7 @@ class PromotionCheckout
 {
     public function __construct(private PromotionCheckoutGateway $gateway) {}
 
-    public function start(User $user, Listing $listing, PromotionPlan $plan): string
+    public function start(User $user, Listing $listing, PromotionPlan $plan, ?string $returnUrl = null): string
     {
         if ($listing->user_id !== $user->id) {
             throw new PromotionCheckoutException('boost_forbidden');
@@ -47,11 +47,13 @@ class PromotionCheckout
             'status' => ListingPromotion::PENDING,
         ]);
 
+        $returnUrl = $this->appReturnUrl($returnUrl);
+
         try {
             $session = $this->gateway->createSession(
                 $promotion,
-                route('listings.promote.success').'?session_id={CHECKOUT_SESSION_ID}',
-                route('listings.promote.cancel').'?session_id={CHECKOUT_SESSION_ID}',
+                $this->callbackUrl('listings.promote.success', $returnUrl),
+                $this->callbackUrl('listings.promote.cancel', $returnUrl),
             );
         } catch (\Throwable $exception) {
             $promotion->delete();
@@ -62,6 +64,28 @@ class PromotionCheckout
         $promotion->update(['stripe_checkout_session_id' => $session['id']]);
 
         return $session['url'];
+    }
+
+    public function appReturnUrl(mixed $url): ?string
+    {
+        if (! is_string($url) || strlen($url) < 8 || strlen($url) > 500 || preg_match('/[\s\x00-\x1f]/', $url)) {
+            return null;
+        }
+
+        $parts = parse_url($url);
+
+        if (! is_array($parts)) {
+            return null;
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = (string) ($parts['host'] ?? '');
+
+        if (! in_array($scheme, ['exp', 'exps', 'carmaxing'], true) || $host === '' || isset($parts['user']) || isset($parts['pass'])) {
+            return null;
+        }
+
+        return $url;
     }
 
     public function activatePaidSession(string $sessionId, ?string $paymentIntent): void
@@ -90,5 +114,16 @@ class PromotionCheckout
             ->where('stripe_checkout_session_id', $sessionId)
             ->where('status', ListingPromotion::PENDING)
             ->update(['status' => ListingPromotion::CANCELED]);
+    }
+
+    private function callbackUrl(string $routeName, ?string $returnUrl): string
+    {
+        $url = route($routeName).'?session_id={CHECKOUT_SESSION_ID}';
+
+        if ($returnUrl !== null) {
+            $url .= '&app_return='.rawurlencode($returnUrl);
+        }
+
+        return $url;
     }
 }

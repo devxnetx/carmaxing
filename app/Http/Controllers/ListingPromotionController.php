@@ -43,22 +43,22 @@ class ListingPromotionController extends Controller
         $sessionId = $request->string('session_id')->toString();
 
         if ($sessionId === '') {
-            return redirect()->route('dashboard')->with('error', __('messages.boost_unpaid'));
+            return $this->finish($request, 'failed', 'boost_unpaid', 'error');
         }
 
         try {
             $remote = $this->gateway->retrieve($sessionId);
         } catch (\Throwable) {
-            return redirect()->route('dashboard')->with('error', __('messages.boost_failed'));
+            return $this->finish($request, 'failed', 'boost_failed', 'error');
         }
 
         if (($remote['payment_status'] ?? '') !== 'paid') {
-            return redirect()->route('dashboard')->with('error', __('messages.boost_unpaid'));
+            return $this->finish($request, 'failed', 'boost_unpaid', 'error');
         }
 
         $this->checkout->activatePaidSession($sessionId, $remote['payment_intent'] ?? null);
 
-        return redirect()->route('dashboard')->with('success', __('messages.boost_started'));
+        return $this->finish($request, 'paid', 'boost_started', 'success');
     }
 
     public function cancel(Request $request): RedirectResponse
@@ -69,6 +69,19 @@ class ListingPromotionController extends Controller
             $this->checkout->cancelSession($sessionId);
         }
 
-        return redirect()->route('dashboard')->with('error', __('messages.boost_canceled'));
+        return $this->finish($request, 'cancel', 'boost_canceled', 'error');
+    }
+
+    private function finish(Request $request, string $result, string $messageKey, string $flash): RedirectResponse
+    {
+        $target = $this->checkout->appReturnUrl($request->query('app_return'));
+
+        if ($target !== null) {
+            $separator = str_contains($target, '?') ? '&' : '?';
+
+            return redirect()->away($target.$separator.http_build_query(['result' => $result]));
+        }
+
+        return redirect()->route('dashboard')->with($flash, __('messages.'.$messageKey));
     }
 }
