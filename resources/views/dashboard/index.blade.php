@@ -3,7 +3,7 @@
 @section('title', __('messages.dashboard'))
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-6 sm:py-8" x-data="{ boostOpen: false, boostAction: '' }">
+<div class="mx-auto max-w-7xl px-4 py-6 sm:py-8" x-data="{ boostOpen: @js((bool) ($openBoost ?? null)), boostAction: @js($openBoost ? route('listings.promote', $openBoost) : '') }">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold">{{ __('messages.my_listings') }}</h1>

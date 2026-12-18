@@ -92,7 +92,8 @@ class ListingPromotionTest extends TestCase
         $this->assertSame('cs_test_boost', $promotion->stripe_checkout_session_id);
 
         $this->get(route('listings.promote.success', ['session_id' => 'cs_test_boost']))
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('toast', __('messages.boost_started'));
 
         $promotion->refresh();
         $this->assertSame(ListingPromotion::ACTIVE, $promotion->status);
@@ -216,8 +217,18 @@ class ListingPromotionTest extends TestCase
         $this->assertStringNotContainsString('app_return', $gateway->successUrls[0]);
 
         $this->get(route('listings.promote.cancel', ['session_id' => 'cs_return_1']))
-            ->assertRedirect(route('dashboard'));
+            ->assertOk()
+            ->assertSee(__('messages.payment_failed_title'))
+            ->assertSee(__('messages.boost_canceled'))
+            ->assertSee(__('messages.payment_retry'))
+            ->assertSee(__('messages.payment_back'))
+            ->assertSee(route('dashboard', ['boost' => $listing->id]), false);
         $this->assertSame(ListingPromotion::CANCELED, ListingPromotion::query()->value('status'));
+
+        $this->actingAs($owner)
+            ->get(route('dashboard', ['boost' => $listing->id]))
+            ->assertOk()
+            ->assertSee('boostOpen: true', false);
 
         $this->actingAs($owner, 'sanctum')
             ->postJson('/api/app/my/listings/'.$listing->id.'/promote', [

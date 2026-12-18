@@ -34,6 +34,15 @@ class DashboardController extends Controller
             ->orderBy('price_cents')
             ->get();
 
-        return view('dashboard.index', compact('listingStats', 'totals', 'user', 'tab', 'promotionPlans'));
+        $openBoost = null;
+        $boostId = (int) request()->query('boost', 0);
+        if ($boostId > 0) {
+            $candidate = $user->listings()->whereKey($boostId)->first();
+            if ($candidate && $candidate->status->isPublic() && ! $candidate->activePromotion()->exists()) {
+                $openBoost = $candidate;
+            }
+        }
+
+        return view('dashboard.index', compact('listingStats', 'totals', 'user', 'tab', 'promotionPlans', 'openBoost'));
     }
 }

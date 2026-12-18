@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Listing;
+use App\Models\ListingPromotion;
 use App\Models\PromotionPlan;
 use App\Services\Promotions\PromotionCheckout;
 use App\Services\Promotions\PromotionCheckoutException;
 use App\Services\Promotions\PromotionCheckoutGateway;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -38,30 +40,30 @@ class ListingPromotionController extends Controller
         return redirect()->away($url);
     }
 
-    public function success(Request $request): RedirectResponse
+    public function success(Request $request): RedirectResponse|View
     {
         $sessionId = $request->string('session_id')->toString();
 
         if ($sessionId === '') {
-            return $this->finish($request, 'failed', 'boost_unpaid', 'error');
+            return $this->finish($request, 'failed', 'boost_unpaid');
         }
 
         try {
             $remote = $this->gateway->retrieve($sessionId);
         } catch (\Throwable) {
-            return $this->finish($request, 'failed', 'boost_failed', 'error');
+            return $this->finish($request, 'failed', 'boost_failed');
         }
 
         if (($remote['payment_status'] ?? '') !== 'paid') {
-            return $this->finish($request, 'failed', 'boost_unpaid', 'error');
+            return $this->finish($request, 'failed', 'boost_unpaid');
         }
 
         $this->checkout->activatePaidSession($sessionId, $remote['payment_intent'] ?? null);
 
-        return $this->finish($request, 'paid', 'boost_started', 'success');
+        return $this->finish($request, 'paid', 'boost_started');
     }
 
-    public function cancel(Request $request): RedirectResponse
+    public function cancel(Request $request): RedirectResponse|View
     {
         $sessionId = $request->string('session_id')->toString();
 
@@ -69,10 +71,10 @@ class ListingPromotionController extends Controller
             $this->checkout->cancelSession($sessionId);
         }
 
-        return $this->finish($request, 'cancel', 'boost_canceled', 'error');
+        return $this->finish($request, 'cancel', 'boost_canceled');
     }
 
-    private function finish(Request $request, string $result, string $messageKey, string $flash): RedirectResponse
+    private function finish(Request $request, string $result, string $messageKey): RedirectResponse|View
     {
         $target = $this->checkout->appReturnUrl($request->query('app_return'));
 
@@ -82,6 +84,26 @@ class ListingPromotionController extends Controller
             return redirect()->away($target.$separator.http_build_query(['result' => $result]));
         }
 
-        return redirect()->route('dashboard')->with($flash, __('messages.'.$messageKey));
+        if ($result === 'paid') {
+            return redirect()->route('dashboard')->with('toast', __('messages.boost_started'));
+        }
+
+        return view('promotions.result', [
+            'message' => __('messages.'.$messageKey),
+            'listing' => $this->promotionListing($request->string('session_id')->toString()),
+        ]);
+    }
+
+    private function promotionListing(string $sessionId): ?Listing
+    {
+        if ($sessionId === '') {
+            return null;
+        }
+
+        return ListingPromotion::query()
+            ->with('listing')
+            ->where('stripe_checkout_session_id', $sessionId)
+            ->first()
+            ?->listing;
     }
 }

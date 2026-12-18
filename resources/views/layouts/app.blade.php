@@ -90,6 +90,20 @@
         </div>
     </header>
 
+    @if(session('toast'))
+        <div
+            class="no-print"
+            style="position:fixed;top:1rem;left:1rem;right:1rem;z-index:80;display:flex;justify-content:center;"
+            x-data="{ show: true }"
+            x-show="show"
+            x-init="setTimeout(() => show = false, 3200)"
+        >
+            <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200" style="max-width:28rem;">
+                {{ session('toast') }}
+            </div>
+        </div>
+    @endif
+
     @if(session('success'))
         <div class="no-print mx-auto mt-4 max-w-7xl px-4">
             <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200">
