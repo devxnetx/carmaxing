@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Laravel\Pulse\Pulse;
+
 class AdminNavigation
 {
     public const ADMIN = 'admin';
@@ -163,7 +165,7 @@ class AdminNavigation
             ? str_replace('.index', '.*', $route)
             : $route;
 
-        $matches = request()->routeIs($pattern) || request()->routeIs($route);
+        $matches = request()->routeIs($pattern) || request()->routeIs($route) || request()->routeIs($route.'.*');
 
         if (! $matches) {
             return false;
@@ -201,7 +203,7 @@ class AdminNavigation
      */
     private static function pulseItem(): array
     {
-        if (! class_exists(\Laravel\Pulse\Pulse::class)) {
+        if (! class_exists(Pulse::class)) {
             return [];
         }
 

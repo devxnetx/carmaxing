@@ -25,6 +25,7 @@ Route::middleware(['auth', 'onboarding', 'admin'])
             ->whereIn('area', ['admin', 'developer'])
             ->name('dashboard');
         Route::get('/sales', [PromotionPlanController::class, 'index'])->name('sales');
+        Route::get('/sales/create', [PromotionPlanController::class, 'create'])->name('sales.create');
         Route::post('/sales', [PromotionPlanController::class, 'store'])->name('sales.store');
         Route::get('/sales/{plan}/edit', [PromotionPlanController::class, 'edit'])->name('sales.edit');
         Route::put('/sales/{plan}', [PromotionPlanController::class, 'update'])->name('sales.update');

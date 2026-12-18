@@ -11,7 +11,7 @@ return [
     'area_marketing_hint' => 'Dealers and leads.',
     'area_developer' => 'Developer',
     'area_developer_hint' => 'Imports, settings, API keys, error logs, Pulse, and the dashboard.',
-    'area_sales' => 'Sales',
+    'area_sales' => 'Packages',
     'area_sales_hint' => 'Boost plans for listings: price, length, color, description, and priority.',
     'sales_empty' => 'No boost plans yet.',
     'sales_empty_hint' => 'Add a plan such as Gold or Platinum. Sellers buy it from their own ads.',

@@ -11,7 +11,7 @@ return [
     'area_marketing_hint' => 'Автокъщи и лийдове.',
     'area_developer' => 'Разработка',
     'area_developer_hint' => 'Импорти, настройки, API ключове, грешки, Pulse и таблото.',
-    'area_sales' => 'Продажби',
+    'area_sales' => 'Пакети',
     'area_sales_hint' => 'Планове за бууст: цена, срок, цвят, описание и приоритет.',
     'sales_empty' => 'Все още няма планове за бууст.',
     'sales_empty_hint' => 'Добави план, например Gold или Platinum. Продавачът го купува от своите обяви.',

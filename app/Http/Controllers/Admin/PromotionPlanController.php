@@ -37,6 +37,11 @@ class PromotionPlanController extends Controller
         ]);
     }
 
+    public function create(): View
+    {
+        return view('admin.sales-create');
+    }
+
     public function store(Request $request): RedirectResponse
     {
         PromotionPlan::query()->create($this->validated($request));

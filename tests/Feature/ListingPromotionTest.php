@@ -26,6 +26,18 @@ class ListingPromotionTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)
+            ->get(route('admin.sales'))
+            ->assertOk()
+            ->assertSee(__('admin.area_sales'))
+            ->assertSee(route('admin.sales.create'), false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.sales.create'))
+            ->assertOk()
+            ->assertSee(__('admin.plan_name'))
+            ->assertSee(route('admin.sales.store'), false);
+
+        $this->actingAs($admin)
             ->post(route('admin.sales.store'), [
                 'name' => 'Gold',
                 'description' => 'Shown first with a gold border.',

@@ -4,16 +4,13 @@
 
 @section('content')
 <div class="w-full">
-    <div class="mb-8">
-        <h1 class="text-2xl font-bold">{{ __('admin.plans_heading') }}</h1>
-        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('admin.area_sales_hint') }}</p>
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold">{{ __('admin.area_sales') }}</h1>
+            <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('admin.area_sales_hint') }}</p>
+        </div>
+        <a href="{{ route('admin.sales.create') }}" class="btn-primary">{{ __('admin.plan_create') }}</a>
     </div>
-
-    <form method="POST" action="{{ route('admin.sales.store') }}" class="card mb-8 space-y-4 border border-[var(--color-border)] p-5">
-        @csrf
-        @include('admin.sales-fields', ['plan' => null])
-        <button type="submit" class="btn-primary">{{ __('admin.plan_create') }}</button>
-    </form>
 
     @if($plans->isEmpty())
         <div class="card border border-dashed border-[var(--color-border)] p-8">
