@@ -1,19 +1,13 @@
-@php
-    $wide = $stack ?? false;
-    $button = $wide
-        ? 'btn w-full justify-start'
-        : 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold';
-@endphp
+@php $wide = $stack ?? false; @endphp
 @if($listing->status->isPublic())
     @if($listing->activePromotion)
-        <span class="{{ $button }} border" style="border-color: {{ $listing->activePromotion->safeBorderColor() }}; color: {{ $listing->activePromotion->safeBorderColor() }}">
-            <x-icon name="megaphone" class="h-4 w-4" />
+        <p class="{{ $wide ? 'px-1 text-sm' : 'text-xs' }} font-semibold" style="color: {{ $listing->activePromotion->safeBorderColor() }}">
             {{ __('messages.boost_active_until', ['name' => $listing->activePromotion->plan_name, 'date' => $listing->activePromotion->ends_at?->format('d.m.Y')]) }}
-        </span>
+        </p>
     @else
         <button
             type="button"
-            class="{{ $button }} bg-neutral-900 text-amber-300 hover:bg-neutral-800"
+            class="{{ $wide ? 'btn-primary w-full' : 'btn-primary px-3 py-1.5 text-xs' }}"
             @click="boostAction = '{{ route('listings.promote', $listing) }}'; boostOpen = true"
         >
             <x-icon name="megaphone" class="h-4 w-4" />
