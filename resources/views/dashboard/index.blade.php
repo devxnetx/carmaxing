@@ -112,17 +112,26 @@
                     <span>{{ __('messages.stats_inquiries') }}: <strong class="text-[var(--color-text)]">{{ number_format($stats['inquiries']) }}</strong></span>
                     <span>{{ __('messages.stats_phone_clicks') }}: <strong class="text-[var(--color-text)]">{{ number_format($stats['phone_clicks']) }}</strong></span>
                 </div>
-                <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                    @include('dashboard.boost-button', ['listing' => $listing])
+                <div class="mt-4 flex flex-col gap-2 border-t border-[var(--color-border)] pt-3">
+                    @include('dashboard.boost-button', ['listing' => $listing, 'stack' => true])
                     @if($listing->status->isInactive())
-                        <form method="POST" action="{{ route('listings.unarchive', $listing) }}" class="inline">
+                        <form method="POST" action="{{ route('listings.unarchive', $listing) }}">
                             @csrf
-                            <button type="submit" class="text-brand-600 hover:underline">{{ __('messages.unarchive') }}</button>
+                            <button type="submit" class="btn-secondary w-full justify-start">
+                                <x-icon name="arrow-up" class="h-4 w-4" />
+                                {{ __('messages.unarchive') }}
+                            </button>
                         </form>
                     @else
-                        <a href="{{ route('listings.edit', $listing) }}" class="text-brand-600 hover:underline">{{ __('messages.edit') }}</a>
+                        <a href="{{ route('listings.edit', $listing) }}" class="btn-secondary w-full justify-start">
+                            <x-icon name="pencil" class="h-4 w-4" />
+                            {{ __('messages.edit') }}
+                        </a>
                     @endif
-                    <a href="{{ route('listings.show', $listing) }}" class="text-[var(--color-text-muted)] hover:underline">{{ __('messages.view') }}</a>
+                    <a href="{{ route('listings.show', $listing) }}" class="btn-secondary w-full justify-start">
+                        <x-icon name="eye" class="h-4 w-4" />
+                        {{ __('messages.view') }}
+                    </a>
                 </div>
             </div>
         @empty
@@ -169,16 +178,22 @@
                             <span class="badge bg-[var(--color-surface-3)]">{{ $listing->status->value }}</span>
                         </td>
                         <td class="px-4 py-3 text-right">
-                            <div class="flex flex-wrap items-center justify-end gap-3">
+                            <div class="flex flex-wrap items-center justify-end gap-2">
                                 @include('dashboard.boost-button', ['listing' => $listing])
-                            @if($listing->status->isInactive())
-                                <form method="POST" action="{{ route('listings.unarchive', $listing) }}" class="inline">
-                                    @csrf
-                                    <button type="submit" class="text-brand-600 hover:underline">{{ __('messages.unarchive') }}</button>
-                                </form>
-                            @else
-                                <a href="{{ route('listings.edit', $listing) }}" class="text-brand-600 hover:underline">{{ __('messages.edit') }}</a>
-                            @endif
+                                @if($listing->status->isInactive())
+                                    <form method="POST" action="{{ route('listings.unarchive', $listing) }}">
+                                        @csrf
+                                        <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-surface-3)]">
+                                            <x-icon name="arrow-up" class="h-4 w-4" />
+                                            {{ __('messages.unarchive') }}
+                                        </button>
+                                    </form>
+                                @else
+                                    <a href="{{ route('listings.edit', $listing) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-surface-3)]">
+                                        <x-icon name="pencil" class="h-4 w-4" />
+                                        {{ __('messages.edit') }}
+                                    </a>
+                                @endif
                             </div>
                         </td>
                     </tr>

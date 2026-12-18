@@ -13,7 +13,7 @@ return [
     'ad_name_hint' => 'e.g. full leasing, down piped, panorama',
     'ad_name_help' => 'Listing title — shown after the vehicle name on the listing page and in breadcrumbs.',
     'search' => 'Search',
-    'boost_this_ad' => 'BOOST THIS AD',
+    'boost_this_ad' => 'Sponsor this ad',
     'boost_choose_hint' => 'Pick a plan. The next page is the payment.',
     'boost_days' => ':days days',
     'boost_empty' => 'No boost plans yet.',

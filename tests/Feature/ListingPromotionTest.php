@@ -79,7 +79,7 @@ class ListingPromotionTest extends TestCase
         $this->actingAs($owner)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('BOOST THIS AD')
+            ->assertSee('Спонсорирай')
             ->assertSee('Highest place on this model.');
 
         $this->actingAs($owner)
