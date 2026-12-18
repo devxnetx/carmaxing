@@ -193,6 +193,13 @@ class ListingPromotionTest extends TestCase
         $this->assertTrue($page->getCollection()->contains('id', $promoted->id));
         $this->assertTrue($pinned->contains('id', $promoted->id));
         $this->assertFalse($pinned->contains('id', $other->id));
+
+        $brandPins = $service->pinnedPromotions(Request::create('/search', 'GET', [
+            'brand_id' => $promoted->brand_id,
+        ]));
+        $this->assertTrue($brandPins->contains('id', $promoted->id));
+        $this->assertTrue($brandPins->contains('id', $other->id));
+
         $this->assertSame(
             [],
             $service->pinnedPromotions(Request::create('/search', 'GET'))->pluck('id')->all(),

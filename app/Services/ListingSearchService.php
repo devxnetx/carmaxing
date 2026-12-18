@@ -39,14 +39,14 @@ class ListingSearchService
     }
 
     /**
-     * Paid ads that match this model search. The website and the app repeat
-     * them at the top of every page, and the same ads stay in the normal list.
+     * Paid ads that match this brand or model search. The website and the app
+     * repeat them at the top of every page, and the same ads stay in the normal list.
      *
      * @return Collection<int, Listing>
      */
     public function pinnedPromotions(Request $request): Collection
     {
-        if (SearchModelFilter::resolveIds($request) === []) {
+        if ($request->integer('brand_id') < 1 && SearchModelFilter::resolveIds($request) === []) {
             return collect();
         }
 
