@@ -54,7 +54,8 @@ class AppListingChatTest extends TestCase
                 'prompt' => 'interest',
             ])
             ->assertCreated()
-            ->assertJsonPath('data.messages.0.body', 'Интересувам се от тази обява.');
+            ->assertJsonPath('data.messages.0.body', 'Интересувам се от тази обява.')
+            ->assertJsonPath('data.photo_url', null);
 
         $conversationId = $thread->json('data.id');
 

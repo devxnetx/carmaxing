@@ -157,7 +157,6 @@ class ListingChat
         return $conversations->map(function (Conversation $conversation) use ($user) {
             $other = $conversation->otherUser($user);
             $latest = $conversation->latestMessage;
-            $image = $conversation->listing?->images->first();
 
             return [
                 'id' => $conversation->id,
@@ -168,7 +167,7 @@ class ListingChat
                 'ago' => $latest?->created_at ? $this->ago($latest->created_at) : '',
                 'unread' => $this->isUnread($user, $conversation, $latest),
                 'closed' => $conversation->isClosed(),
-                'photo_url' => $image ? PublicUrl::storage($image->url('thumb')) : null,
+                'photo_url' => $this->coverUrl($conversation),
             ];
         })->values()->all();
     }
@@ -188,6 +187,7 @@ class ListingChat
             'listing_id' => $conversation->listing_id,
             'listing_slug' => $conversation->listing?->slug,
             'listing_title' => $conversation->listing?->title,
+            'photo_url' => $this->coverUrl($conversation),
             'name' => $conversation->otherUser($user)->name,
             'closed' => $conversation->isClosed(),
             'closed_label' => $conversation->isClosed() ? self::SOLD_PLACEHOLDER : null,
@@ -307,6 +307,13 @@ class ListingChat
             ->value('last_read_message_id');
 
         return (int) $latest->id > (int) $read;
+    }
+
+    private function coverUrl(Conversation $conversation): ?string
+    {
+        $image = $conversation->listing?->images->first();
+
+        return $image ? PublicUrl::storage($image->url('thumb')) : null;
     }
 
     private function ago(\DateTimeInterface $time): string
