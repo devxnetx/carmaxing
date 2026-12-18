@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\AppApi;
 
+use App\Enums\ListingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\FavoriteListing;
 use App\Models\Listing;
 use App\Models\Tender;
 use App\Rules\BulgarianPhoneLocal;
+use App\Services\ListingChat;
+use App\Services\ListingPersistenceService;
 use App\Support\AppApi\ListingPayload;
 use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
@@ -134,5 +137,59 @@ class ProfileController extends Controller
         return response()->json([
             'data' => ListingPayload::user($user->fresh()),
         ]);
+    }
+
+    public function storeListing(Request $request, ListingPersistenceService $persistence): JsonResponse
+    {
+        $this->readyToPublish($request);
+
+        $listing = $persistence->persist(new Listing, $request, $request->user());
+        $listing->publish();
+        $listing->load(['brand', 'model', 'images']);
+
+        return response()->json([
+            'data' => ListingPayload::card($listing, false),
+        ], 201);
+    }
+
+    public function archiveListing(Request $request, string $id): JsonResponse
+    {
+        $listing = $this->ownedListing($request, $id);
+        $listing->archive();
+
+        return response()->json(['data' => ['id' => $listing->id, 'status' => $listing->status->value]]);
+    }
+
+    public function sellListing(Request $request, string $id, ListingChat $chat): JsonResponse
+    {
+        $listing = $this->ownedListing($request, $id);
+        $listing->update([
+            'status' => ListingStatus::Sold,
+            'archived_at' => now(),
+        ]);
+        $chat->closeForListing($listing);
+
+        return response()->json(['data' => ['id' => $listing->id, 'status' => $listing->status->value]]);
+    }
+
+    public function publishListing(Request $request, string $id): JsonResponse
+    {
+        $listing = $this->ownedListing($request, $id);
+        abort_unless($listing->status->isInactive(), 422);
+        $listing->publish();
+
+        return response()->json(['data' => ['id' => $listing->id, 'status' => $listing->status->value]]);
+    }
+
+    private function readyToPublish(Request $request): void
+    {
+        abort_unless($request->user()->onboarding_completed_at, 403, 'Завършете профила преди да публикувате.');
+    }
+
+    private function ownedListing(Request $request, string $id): Listing
+    {
+        return Listing::query()
+            ->where('user_id', $request->user()->id)
+            ->findOrFail($id);
     }
 }

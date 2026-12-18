@@ -188,6 +188,7 @@
             <div class="no-print space-y-8">
                 <x-listing-seller-info :listing="$listing" />
                 <x-listing-contact-form :listing="$listing" />
+                <x-listing-chat :listing="$listing" />
             </div>
         </div>
 

@@ -51,14 +51,16 @@ class ListingController extends Controller
         }
 
         $favorited = $this->favoritedIds([$listing->id]) !== [];
+        $data = ListingPayload::detail(
+            $listing,
+            $favorited,
+            $this->relatedCards($listing, 'similar'),
+            $listing->company_id ? $this->relatedCards($listing, 'dealer') : [],
+        );
+        $data['owned'] = (bool) ($viewer && $viewer->id === $listing->user_id);
 
         return response()->json([
-            'data' => ListingPayload::detail(
-                $listing,
-                $favorited,
-                $this->relatedCards($listing, 'similar'),
-                $listing->company_id ? $this->relatedCards($listing, 'dealer') : [],
-            ),
+            'data' => $data,
         ]);
     }
 

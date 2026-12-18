@@ -27,7 +27,7 @@ class CatalogController extends Controller
     public function show(): JsonResponse
     {
         $payload = Cache::remember(
-            'app-api:catalog:'.app()->getLocale(),
+            'app-api:catalog:v2:'.app()->getLocale(),
             3600,
             fn () => $this->payload(),
         );
@@ -111,6 +111,7 @@ class CatalogController extends Controller
                 fn (string $code) => ListingPresenter::bodyLabel($code),
             ),
             'features' => $features,
+            'countries' => LocationCatalog::countriesForLocale(),
         ];
     }
 

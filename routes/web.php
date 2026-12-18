@@ -18,6 +18,7 @@ use App\Http\Controllers\ListingController;
 use App\Http\Controllers\ListingPhoneClickController;
 use App\Http\Controllers\ListingReportController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MobileBgImportController;
 use App\Http\Controllers\MobileBgProfileController;
 use App\Http\Controllers\MyTenderController;
@@ -101,6 +102,10 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::delete('/search-history/{searchHistory}', [SearchHistoryController::class, 'destroy'])->name('search-history.destroy');
     Route::delete('/search-history', [SearchHistoryController::class, 'destroyAll'])->name('search-history.destroy-all');
 
+    Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::get('/messages/{conversation}', [MessageController::class, 'show'])->name('messages.show')->whereNumber('conversation');
+    Route::post('/messages/{conversation}', [MessageController::class, 'store'])->name('messages.store')->whereNumber('conversation');
+
     Route::get('/listings/create', [ListingController::class, 'create'])->name('listings.create');
     Route::post('/listings', [ListingController::class, 'store'])->name('listings.store');
     Route::get('/listings/{listing:slug}/edit', [ListingController::class, 'edit'])->name('listings.edit');
@@ -150,6 +155,10 @@ Route::get('/avtomobil/{listing}', [ListingController::class, 'show'])
 Route::post('/avtomobil/{listing}/favorite', [FavoriteController::class, 'toggle'])
     ->where('listing', '.+-\d+')
     ->name('listings.favorite');
+Route::post('/avtomobil/{listing}/messages', [MessageController::class, 'start'])
+    ->middleware(['auth', 'onboarding'])
+    ->where('listing', '.+-\d+')
+    ->name('listings.messages.start');
 Route::post('/avtomobil/{listing}/contact', [ListingContactController::class, 'store'])
     ->middleware('auth')
     ->where('listing', '.+-\d+')
