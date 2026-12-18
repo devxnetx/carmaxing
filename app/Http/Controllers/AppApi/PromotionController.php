@@ -7,12 +7,34 @@ use App\Models\Listing;
 use App\Models\PromotionPlan;
 use App\Services\Promotions\PromotionCheckout;
 use App\Services\Promotions\PromotionCheckoutException;
+use App\Services\Promotions\PromotionInvoice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 
 class PromotionController extends Controller
 {
-    public function __construct(private PromotionCheckout $checkout) {}
+    public function __construct(
+        private PromotionCheckout $checkout,
+        private PromotionInvoice $invoices,
+    ) {}
+
+    public function history(Request $request): JsonResponse
+    {
+        return response()->json([
+            'data' => $this->invoices->history($request->user())->map(fn ($promotion) => [
+                'id' => $promotion->id,
+                'plan_name' => $promotion->plan_name,
+                'listing_title' => $promotion->listing?->title,
+                'price_label' => $promotion->priceLabel(),
+                'paid_at' => $promotion->starts_at?->toIso8601String(),
+                'ends_at' => $promotion->ends_at?->toIso8601String(),
+                'state' => $promotion->paymentState(),
+                'invoice_number' => $promotion->invoice_number,
+                'invoice_url' => URL::temporarySignedRoute('payments.invoice', now()->addHour(), $promotion),
+            ])->values()->all(),
+        ]);
+    }
 
     public function plans(): JsonResponse
     {

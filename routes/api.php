@@ -60,6 +60,7 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
         Route::post('/my/listings/{id}/sold', [AppProfileController::class, 'sellListing']);
         Route::post('/my/listings/{id}/publish', [AppProfileController::class, 'publishListing']);
         Route::post('/my/listings/{id}/promote', [AppPromotionController::class, 'store']);
+        Route::get('/my/payments', [AppPromotionController::class, 'history']);
         Route::get('/conversations', [AppChatController::class, 'index']);
         Route::get('/conversations/{conversation}', [AppChatController::class, 'show']);
         Route::post('/conversations/{conversation}', [AppChatController::class, 'reply']);

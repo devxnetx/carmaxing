@@ -80,6 +80,8 @@ class PromotionCheckout
             'ends_at' => now()->addDays((int) $promotion->duration_days),
             'stripe_payment_intent_id' => $paymentIntent,
         ])->save();
+
+        app(PromotionInvoice::class)->issue($promotion);
     }
 
     public function cancelSession(string $sessionId): void

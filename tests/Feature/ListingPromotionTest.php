@@ -13,6 +13,7 @@ use App\Services\ListingSearchService;
 use App\Services\Promotions\PromotionCheckoutGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class ListingPromotionTest extends TestCase
@@ -204,6 +205,45 @@ class ListingPromotionTest extends TestCase
             [],
             $service->pinnedPromotions(Request::create('/search', 'GET'))->pluck('id')->all(),
         );
+    }
+
+    public function test_payment_history_lists_paid_boosts_and_downloads_an_invoice(): void
+    {
+        [$owner, $listing] = $this->ownerListing();
+        $this->activate($listing, $owner, 'Gold', '#D4AF37', 10);
+        $other = User::factory()->create(['onboarding_completed_at' => now()]);
+
+        $this->actingAs($owner)
+            ->get(route('payments.index'))
+            ->assertOk()
+            ->assertSee(__('messages.payment_history'))
+            ->assertSee('Gold')
+            ->assertSee(__('messages.payment_invoice'))
+            ->assertSee($listing->title);
+
+        $promotion = ListingPromotion::query()->first();
+        $this->assertNotNull($promotion->invoice_number);
+
+        $this->actingAs($owner)
+            ->get(route('payments.invoice', $promotion))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->actingAs($other)
+            ->get(route('payments.invoice', $promotion))
+            ->assertNotFound();
+
+        auth()->logout();
+        $signed = URL::temporarySignedRoute('payments.invoice', now()->addMinutes(5), $promotion);
+        $parts = parse_url($signed);
+        $this->get($parts['path'].'?'.$parts['query'])->assertOk();
+
+        $this->actingAs($owner, 'sanctum')
+            ->getJson('/api/app/my/payments')
+            ->assertOk()
+            ->assertJsonPath('data.0.plan_name', 'Gold')
+            ->assertJsonPath('data.0.state', 'active')
+            ->assertJsonPath('data.0.invoice_number', $promotion->invoice_number);
     }
 
     /** @return array{0: User, 1: Listing} */

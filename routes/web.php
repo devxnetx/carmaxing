@@ -26,6 +26,7 @@ use App\Http\Controllers\MyTenderController;
 use App\Http\Controllers\NewestListingsController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\PaymentHistoryController;
 use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SearchHistoryController;
@@ -92,11 +93,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/subscriptions/dismiss-prompt', [SubscriptionController::class, 'dismissPrompt'])->name('subscriptions.dismiss-prompt');
 });
 
+Route::get('/payments/{promotion}/invoice', [PaymentHistoryController::class, 'invoice'])->name('payments.invoice');
 Route::get('/promote/success', [ListingPromotionController::class, 'success'])->name('listings.promote.success');
 Route::get('/promote/cancel', [ListingPromotionController::class, 'cancel'])->name('listings.promote.cancel');
 
 Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/payments', [PaymentHistoryController::class, 'index'])->name('payments.index');
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::get('/saved-searches', [SavedSearchController::class, 'index'])->name('saved-searches.index');
     Route::post('/saved-searches', [SavedSearchController::class, 'store'])->name('saved-searches.store');

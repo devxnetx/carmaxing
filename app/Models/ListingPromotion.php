@@ -30,6 +30,8 @@ class ListingPromotion extends Model
         'ends_at',
         'stripe_checkout_session_id',
         'stripe_payment_intent_id',
+        'invoice_number',
+        'issued_at',
     ];
 
     protected function casts(): array
@@ -40,6 +42,7 @@ class ListingPromotion extends Model
             'priority' => 'integer',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'issued_at' => 'datetime',
         ];
     }
 
@@ -63,6 +66,24 @@ class ListingPromotion extends Model
         return $query
             ->where('status', self::ACTIVE)
             ->where('ends_at', '>', now());
+    }
+
+    public function priceLabel(): string
+    {
+        return number_format($this->price_cents / 100, 2).' '.($this->currency ?: 'EUR');
+    }
+
+    public function paymentState(): string
+    {
+        if ($this->status === self::ACTIVE && $this->ends_at?->isFuture()) {
+            return 'active';
+        }
+
+        if ($this->status === self::ACTIVE) {
+            return 'expired';
+        }
+
+        return (string) $this->status;
     }
 
     public function safeBorderColor(): ?string

@@ -173,6 +173,10 @@
             <path d="M12 20h9" />
             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z" />
             @break
+        @case('receipt')
+            <path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21V3z" />
+            <path d="M9 8h6M9 12h6M9 16h4" />
+            @break
         @case('megaphone')
             <path d="M5 9v6h3l5 4V5L8 9H5z" />
             <path d="M16 9.5a3.5 3.5 0 0 1 0 5" />

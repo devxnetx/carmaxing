@@ -40,6 +40,7 @@
                     <div class="mt-6 border-t border-[var(--color-border)] pt-4">
                         <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{{ __('messages.my_account') }}</p>
                         <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.my_listings') }}</a>
+                        <a href="{{ route('payments.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.payment_history') }}</a>
                         <a href="{{ route('listings.create') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.publish_listing') }}</a>
                         <a href="{{ route('favorites.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.my_favorites') }}</a>
                         <a href="{{ route('saved-searches.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.saved_searches') }}</a>
