@@ -86,6 +86,44 @@ class ListingPromotion extends Model
         return (string) $this->status;
     }
 
+    public function isPaid(): bool
+    {
+        return $this->status === self::ACTIVE;
+    }
+
+    public function paymentStatusLabel(): string
+    {
+        return match (true) {
+            $this->status === self::PENDING => __('admin.sales_status_pending'),
+            $this->status === self::CANCELED => __('admin.sales_status_canceled'),
+            $this->isPaid() && $this->ends_at?->isFuture() => __('admin.sales_status_paid'),
+            $this->isPaid() => __('admin.sales_status_expired'),
+            default => (string) $this->status,
+        };
+    }
+
+    public function timeLeftLabel(): string
+    {
+        if (! $this->ends_at || $this->ends_at->isPast()) {
+            return __('admin.time_left_minutes', ['minutes' => 0]);
+        }
+
+        $seconds = $this->ends_at->getTimestamp() - now()->getTimestamp();
+        $days = intdiv($seconds, 86400);
+        $hours = intdiv($seconds % 86400, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+
+        if ($days > 0) {
+            return __('admin.time_left_days', ['days' => $days, 'hours' => $hours]);
+        }
+
+        if ($hours > 0) {
+            return __('admin.time_left_hours', ['hours' => $hours, 'minutes' => $minutes]);
+        }
+
+        return __('admin.time_left_minutes', ['minutes' => max(1, $minutes)]);
+    }
+
     public function safeBorderColor(): ?string
     {
         return is_string($this->border_color) && preg_match('/^#[0-9A-Fa-f]{6}$/', $this->border_color)

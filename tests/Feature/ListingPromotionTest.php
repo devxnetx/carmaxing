@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\ListingStatus;
+use App\Models\Company;
 use App\Models\Listing;
 use App\Models\ListingPromotion;
 use App\Models\PromotionPlan;
@@ -357,6 +358,59 @@ class ListingPromotionTest extends TestCase
             ->assertJsonPath('data.0.plan_name', 'Gold')
             ->assertJsonPath('data.0.state', 'active')
             ->assertJsonPath('data.0.invoice_number', $promotion->invoice_number);
+    }
+
+    public function test_sales_admin_lists_payments_and_active_sponsorships(): void
+    {
+        $this->travelTo(now());
+        $admin = User::factory()->admin()->create();
+        [$owner, $listing] = $this->ownerListing();
+        $owner->update(['name' => 'Dev Seller']);
+        $listing->update(['ad_name' => 'Actyon']);
+        Company::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'Няква Фирма',
+            'slug' => 'niakva-firma-sales',
+        ]);
+        $this->activate($listing, $owner, 'Gold', '#D4AF37', 10);
+        $canceled = ListingPromotion::query()->create([
+            'listing_id' => $listing->id,
+            'user_id' => $owner->id,
+            'plan_name' => 'Silver',
+            'price_cents' => 200,
+            'currency' => 'EUR',
+            'duration_days' => 3,
+            'border_color' => '#C0C0C0',
+            'priority' => 1,
+            'status' => ListingPromotion::CANCELED,
+        ]);
+        $active = ListingPromotion::query()->where('status', ListingPromotion::ACTIVE)->first();
+
+        $this->actingAs($admin)
+            ->get(route('admin.sales'))
+            ->assertOk()
+            ->assertSee(__('admin.sales_active_heading'))
+            ->assertSee(__('admin.sales_payments_heading'))
+            ->assertSee('BMW 3 Series Actyon')
+            ->assertSee('BMW')
+            ->assertSee('Dev Seller')
+            ->assertSee('Няква Фирма')
+            ->assertSee($owner->email)
+            ->assertSee(__('admin.sales_status_paid'))
+            ->assertSee(__('admin.sales_status_canceled'))
+            ->assertSee(__('admin.time_left_days', ['days' => 7, 'hours' => 0]))
+            ->assertSee(route('admin.sales').'#payment-'.$active->id, false)
+            ->assertSee(route('admin.users.show', $owner), false)
+            ->assertSee(route('admin.companies.show', $owner->company), false)
+            ->assertSee(route('listings.show', $listing), false)
+            ->assertSee(route('payments.invoice', $active), false)
+            ->assertSee(now()->year.'-0001')
+            ->assertDontSee(route('payments.invoice', $canceled), false);
+
+        $this->actingAs($admin)
+            ->get(route('payments.invoice', $active))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
     }
 
     /** @return array{0: User, 1: Listing} */

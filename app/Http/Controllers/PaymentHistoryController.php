@@ -22,7 +22,8 @@ class PaymentHistoryController extends Controller
 
     public function invoice(Request $request, ListingPromotion $promotion): Response
     {
-        $allowed = ($request->user() && $request->user()->id === $promotion->user_id)
+        $user = $request->user();
+        $allowed = ($user && ($user->id === $promotion->user_id || $user->isAdmin()))
             || $request->hasValidSignature();
 
         abort_unless($allowed && $promotion->status === ListingPromotion::ACTIVE, 404);
