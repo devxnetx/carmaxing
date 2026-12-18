@@ -77,6 +77,27 @@ class AppListingChatTest extends TestCase
             ->assertSee('Да, налична е.');
 
         $this->actingAs($seller, 'sanctum')
+            ->getJson('/api/app/my/listings/'.$listingId)
+            ->assertOk()
+            ->assertJsonPath('data.brand_id', $brand->id)
+            ->assertJsonPath('data.description', 'Чиста кола');
+
+        $this->actingAs($seller, 'sanctum')
+            ->putJson('/api/app/my/listings/'.$listingId, [
+                'brand_id' => $brand->id,
+                'model_id' => $model->id,
+                'price' => 11000,
+                'currency' => 'EUR',
+                'year' => 2018,
+                'location_type' => 'bg',
+                'region_id' => $region->id,
+                'city' => $city,
+                'description' => '<p><strong>Чиста</strong> кола</p>',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'published');
+
+        $this->actingAs($seller, 'sanctum')
             ->getJson('/api/app/listings/'.$listingId)
             ->assertOk()
             ->assertJsonPath('data.owned', true);

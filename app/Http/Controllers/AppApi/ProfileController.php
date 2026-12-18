@@ -139,6 +139,25 @@ class ProfileController extends Controller
         ]);
     }
 
+    public function showListing(Request $request, string $id): JsonResponse
+    {
+        $listing = $this->ownedListing($request, $id);
+
+        return response()->json([
+            'data' => ListingPayload::editor($listing),
+        ]);
+    }
+
+    public function updateListing(Request $request, string $id, ListingPersistenceService $persistence): JsonResponse
+    {
+        $listing = $this->ownedListing($request, $id);
+        $persistence->persist($listing, $request, $request->user());
+
+        return response()->json([
+            'data' => ['id' => $listing->id, 'status' => $listing->fresh()->status->value],
+        ]);
+    }
+
     public function storeListing(Request $request, ListingPersistenceService $persistence): JsonResponse
     {
         $this->readyToPublish($request);

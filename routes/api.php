@@ -48,6 +48,9 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
         Route::post('/onboarding', [AppAuthController::class, 'onboarding']);
         Route::get('/my/listings', [AppProfileController::class, 'listings']);
         Route::post('/my/listings', [AppProfileController::class, 'storeListing']);
+        Route::get('/my/listings/{id}', [AppProfileController::class, 'showListing']);
+        Route::put('/my/listings/{id}', [AppProfileController::class, 'updateListing']);
+        Route::post('/my/listings/{id}', [AppProfileController::class, 'updateListing']);
         Route::post('/my/listings/{id}/archive', [AppProfileController::class, 'archiveListing']);
         Route::post('/my/listings/{id}/sold', [AppProfileController::class, 'sellListing']);
         Route::post('/my/listings/{id}/publish', [AppProfileController::class, 'publishListing']);

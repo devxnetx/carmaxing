@@ -9,6 +9,7 @@ use App\Services\MarketValueService;
 use App\Services\PlatformSettings;
 use App\Support\HtmlToPlainText;
 use App\Support\ListingPresenter;
+use App\Support\LocationCatalog;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -79,6 +80,48 @@ class ListingPayload
             'is_new' => $listing->isNewAd(),
             'favorited' => $favorited,
             'published_at' => $listing->published_at?->toIso8601String(),
+        ];
+    }
+
+    public static function editor(Listing $listing): array
+    {
+        $listing->loadMissing(['images', 'features']);
+        $bulgaria = LocationCatalog::isBulgaria($listing->country_code);
+
+        return [
+            'id' => $listing->id,
+            'status' => $listing->status?->value,
+            'brand_id' => $listing->brand_id,
+            'model_id' => $listing->model_id,
+            'car_variant' => $listing->car_variant,
+            'year' => $listing->year ? (int) $listing->year : null,
+            'mileage' => $listing->mileage,
+            'description' => $listing->description,
+            'price' => $listing->price_on_request ? null : (int) $listing->price,
+            'price_on_request' => (bool) $listing->price_on_request,
+            'price_negotiable' => (bool) $listing->price_negotiable,
+            'location_type' => $bulgaria ? 'bg' : 'abroad',
+            'region_id' => $listing->region_id,
+            'city' => $listing->city,
+            'country_code' => $bulgaria ? null : $listing->country_code,
+            'fuel_type' => $listing->fuel_type,
+            'transmission' => $listing->transmission,
+            'drivetrain' => $listing->drivetrain,
+            'body_type' => $listing->body_type,
+            'condition' => $listing->condition ?: 'used',
+            'engine_power_hp' => $listing->engine_power_hp,
+            'engine_displacement_cc' => $listing->engine_displacement_cc,
+            'color_exterior' => $listing->color_exterior,
+            'color_interior' => $listing->color_interior,
+            'doors' => $listing->doors,
+            'seats' => $listing->seats,
+            'euro_standard' => $listing->euro_standard,
+            'vin' => $listing->vin,
+            'features' => $listing->features->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+            'images' => $listing->images->map(fn (ListingImage $image) => [
+                'id' => $image->id,
+                'url' => PublicUrl::storage($image->url('thumb')),
+            ])->values()->all(),
         ];
     }
 
