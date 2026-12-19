@@ -51,25 +51,21 @@
     </style>
     @vite(['resources/css/app.css'])
     <style>
-        .site-rails { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; }
-        .site-rails-center { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; width: 100%; }
         .site-rail { display: none; }
-        @media (min-width: 1440px) {
-            .site-rails {
-                display: grid;
-                grid-template-columns: 160px minmax(0, 1fr) 160px;
-                column-gap: 16px;
-                align-items: stretch;
-                max-width: 1664px;
-                margin-inline: auto;
-                padding-inline: 16px;
+        @media (min-width: 1664px) {
+            .site-rail {
+                display: block;
+                position: fixed;
+                top: 5rem;
+                z-index: 30;
+                width: 160px;
             }
-            .site-rail { display: block; }
-            .site-rail-stick { position: sticky; top: 16px; width: 160px; }
+            .site-rail-left { left: calc(50vw - 640px - 176px); }
+            .site-rail-right { right: calc(50vw - 640px - 176px); }
+            .site-rail-stick { width: 160px; }
         }
         @media print {
             .site-rail { display: none !important; }
-            .site-rails { display: block !important; max-width: none !important; padding: 0 !important; }
         }
     </style>
     <x-seo.website-jsonld />
@@ -77,11 +73,12 @@
 </head>
 <body class="flex min-h-screen flex-col pb-16 lg:pb-0{{ $chatInbox ? ' chat-inbox' : '' }}">
     @if($showRails)
-        <div class="site-rails">
-            <div class="site-rail">
-                <div class="site-rail-stick" data-rail-url="{{ route('ads.rail', 'rail_left') }}"></div>
-            </div>
-            <div class="site-rails-center">
+        <div class="site-rail site-rail-left">
+            <div class="site-rail-stick" data-rail-url="{{ route('ads.rail', 'rail_left') }}"></div>
+        </div>
+        <div class="site-rail site-rail-right">
+            <div class="site-rail-stick" data-rail-url="{{ route('ads.rail', 'rail_right') }}"></div>
+        </div>
     @endif
     <header class="site-header sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
@@ -187,13 +184,6 @@
     @unless($chatInbox)
         <x-footer />
     @endunless
-    @if($showRails)
-            </div>
-            <div class="site-rail">
-                <div class="site-rail-stick" data-rail-url="{{ route('ads.rail', 'rail_right') }}"></div>
-            </div>
-        </div>
-    @endif
     <x-bottom-nav :favorites="$favoriteCount" :messages="$messageCount" />
     <x-compare-tray />
     <x-cookie-consent />
@@ -202,7 +192,7 @@
     @vite(['resources/js/app.js'])
     <script>
         (function () {
-            var query = window.matchMedia('(min-width: 1440px)');
+            var query = window.matchMedia('(min-width: 1664px)');
 
             function visible(el) {
                 var node = el;
