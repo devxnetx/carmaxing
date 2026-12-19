@@ -74,10 +74,10 @@
 <body class="flex min-h-screen flex-col pb-16 lg:pb-0{{ $chatInbox ? ' chat-inbox' : '' }}">
     @if($showRails)
         <div class="site-rail site-rail-left">
-            <div class="site-rail-stick" data-rail-url="{{ route('ads.rail', 'rail_left') }}"></div>
+            <div class="site-rail-stick" data-rail-url="{{ route('ads.rail') }}"></div>
         </div>
         <div class="site-rail site-rail-right">
-            <div class="site-rail-stick" data-rail-url="{{ route('ads.rail', 'rail_right') }}"></div>
+            <div class="site-rail-stick"></div>
         </div>
     @endif
     <header class="site-header sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
@@ -247,25 +247,26 @@
                 if (!query.matches) {
                     return;
                 }
-                document.querySelectorAll('[data-rail-url]').forEach(function (el) {
-                    if (el.getAttribute('data-rail-state') === 'done') {
+                var source = document.querySelector('[data-rail-url]');
+                if (!source || source.getAttribute('data-rail-state') === 'done') {
+                    return;
+                }
+                source.setAttribute('data-rail-state', 'done');
+                fetch(source.getAttribute('data-rail-url'), {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
+                    credentials: 'same-origin',
+                }).then(function (response) {
+                    return response.text();
+                }).then(function (html) {
+                    if (!html) {
                         return;
                     }
-                    el.setAttribute('data-rail-state', 'done');
-                    fetch(el.getAttribute('data-rail-url'), {
-                        headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
-                        credentials: 'same-origin',
-                    }).then(function (response) {
-                        return response.text();
-                    }).then(function (html) {
-                        if (!html) {
-                            return;
-                        }
+                    document.querySelectorAll('.site-rail-stick').forEach(function (el) {
                         el.innerHTML = html;
                         mount(el);
-                    }).catch(function () {
-                        el.setAttribute('data-rail-state', '');
                     });
+                }).catch(function () {
+                    source.setAttribute('data-rail-state', '');
                 });
             }
 

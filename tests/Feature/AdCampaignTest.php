@@ -315,35 +315,35 @@ class AdCampaignTest extends TestCase
     public function test_side_rails_reserve_desktop_space_and_count_an_impression_only_when_requested(): void
     {
         $campaign = $this->campaign([
-            'name' => 'Left rail',
-            'spot' => AdSpot::RailLeft->value,
-            'link' => 'https://profitshare.bg/l/rail-left',
+            'name' => 'Page rails',
+            'spot' => AdSpot::PageRails->value,
+            'link' => 'https://profitshare.bg/l/rails',
             'desktop_image_path' => 'campaigns/rail.jpg',
         ]);
         $phone = ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'];
 
-        $this->get(route('home'))
+        $home = $this->get(route('home'))
             ->assertOk()
             ->assertSee('site-rail-left', false)
-            ->assertSee(route('ads.rail', 'rail_left'), false)
-            ->assertSee(route('ads.rail', 'rail_right'), false)
-            ->assertDontSee('https://profitshare.bg/l/rail-left', false);
+            ->assertSee('site-rail-right', false)
+            ->assertSee(route('ads.rail'), false)
+            ->assertDontSee('https://profitshare.bg/l/rails', false);
 
+        $this->assertSame(1, substr_count($home->getContent(), 'data-rail-url="'));
         $this->assertSame(0, $campaign->refresh()->impressions_served);
 
-        $this->get(route('ads.rail', 'rail_left'))
+        $this->get(route('ads.rail'))
             ->assertOk()
-            ->assertSee('https://profitshare.bg/l/rail-left', false)
+            ->assertSee('https://profitshare.bg/l/rails', false)
             ->assertDontSee('data-adsense-slot', false);
 
         $this->assertSame(1, $campaign->refresh()->impressions_served);
 
         $this->get(route('home'), $phone)
             ->assertOk()
-            ->assertDontSee(route('ads.rail', 'rail_left'), false)
-            ->assertDontSee(route('ads.rail', 'rail_right'), false);
+            ->assertDontSee(route('ads.rail'), false);
 
-        $this->get(route('ads.rail', 'rail_left'), $phone)->assertNoContent();
+        $this->get(route('ads.rail'), $phone)->assertNoContent();
         $this->assertSame(1, $campaign->refresh()->impressions_served);
     }
 
@@ -375,7 +375,7 @@ class AdCampaignTest extends TestCase
             ->assertDontSee('<ins class="adsbygoogle"', false);
 
         $this->withCookie((string) config('cookies.consent_cookie'), $consent)
-            ->get(route('ads.rail', 'rail_left'))
+            ->get(route('ads.rail'))
             ->assertOk()
             ->assertSee('data-adsense-slot="160600"', false)
             ->assertDontSee('src="https://pagead2.googlesyndication.com', false);
@@ -409,14 +409,15 @@ class AdCampaignTest extends TestCase
         $this->actingAs($company)
             ->get(route('campaigns.create'))
             ->assertOk()
-            ->assertSee(__('ads.spot_rail_left').' (160×600)', false)
-            ->assertSee(__('ads.spot_rail_right').' (160×600)', false);
+            ->assertSee(__('ads.spot_page_rails').' (160×600)', false)
+            ->assertDontSee('rail_left', false)
+            ->assertDontSee('rail_right', false);
 
         $this->actingAs($company)
             ->from(route('campaigns.create'))
             ->post(route('campaigns.store'), [
                 'name' => 'Тясна',
-                'spot' => AdSpot::RailLeft->value,
+                'spot' => AdSpot::PageRails->value,
                 'link' => 'https://profitshare.bg/l/rail',
                 'impressions' => 10000,
                 'desktop_image' => UploadedFile::fake()->image('rail.jpg', 300, 250),

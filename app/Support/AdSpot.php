@@ -8,8 +8,7 @@ enum AdSpot: string
     case HomeBelowSearch = 'home_below_search';
     case BetweenListingCards = 'between_listing_cards';
     case ListingSidebar = 'listing_sidebar';
-    case RailLeft = 'rail_left';
-    case RailRight = 'rail_right';
+    case PageRails = 'page_rails';
 
     public function label(): string
     {
@@ -22,7 +21,7 @@ enum AdSpot: string
             self::HomeAboveSearch => 970,
             self::HomeBelowSearch, self::BetweenListingCards => 728,
             self::ListingSidebar => 300,
-            self::RailLeft, self::RailRight => 160,
+            self::PageRails => 160,
         };
     }
 
@@ -31,18 +30,18 @@ enum AdSpot: string
         return match ($this) {
             self::HomeAboveSearch, self::ListingSidebar => 250,
             self::HomeBelowSearch, self::BetweenListingCards => 90,
-            self::RailLeft, self::RailRight => 600,
+            self::PageRails => 600,
         };
     }
 
     public function hasMobile(): bool
     {
-        return ! $this->isRail() && $this !== self::ListingSidebar;
+        return $this !== self::ListingSidebar && $this !== self::PageRails;
     }
 
     public function isRail(): bool
     {
-        return $this === self::RailLeft || $this === self::RailRight;
+        return $this === self::PageRails;
     }
 
     public function mobileWidth(): int

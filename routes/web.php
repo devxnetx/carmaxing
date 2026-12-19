@@ -44,8 +44,7 @@ Route::get('/sitemap.xml', [SitemapController::class, 'xml'])->name('sitemap');
 Route::get('/sitemap', [SitemapController::class, 'html'])->name('sitemap.page');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
-Route::get('/ads/rail/{spot}', [AdRailController::class, 'show'])
-    ->whereIn('spot', ['rail_left', 'rail_right'])
+Route::get('/ads/rail', [AdRailController::class, 'show'])
     ->middleware('throttle:120,1')
     ->name('ads.rail');
 Route::get('/newest', [NewestListingsController::class, 'index'])->name('listings.newest');

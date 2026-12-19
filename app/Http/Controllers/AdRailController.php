@@ -8,15 +8,13 @@ use Illuminate\Http\Response;
 
 class AdRailController extends Controller
 {
-    public function show(string $spot): Response
+    public function show(): Response
     {
-        $adSpot = AdSpot::tryFrom($spot);
-
-        if ($adSpot === null || ! $adSpot->isRail() || Device::isMobile()) {
+        if (Device::isMobile()) {
             return $this->empty();
         }
 
-        $html = trim(view('ads.rail', ['spot' => $adSpot])->render());
+        $html = trim(view('ads.rail', ['spot' => AdSpot::PageRails])->render());
 
         if ($html === '') {
             return $this->empty();
