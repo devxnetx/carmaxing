@@ -271,9 +271,8 @@
                 </div>
             @endif
 
-            <div class="listing-desktop-only no-print space-y-8">
+            <div class="listing-desktop-only no-print">
                 <x-listing-seller-info :listing="$listing" />
-                <x-listing-chat :listing="$listing" />
             </div>
         </div>
 
