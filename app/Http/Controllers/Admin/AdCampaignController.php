@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AdCampaign;
+use App\Support\AdSpot;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class AdCampaignController extends Controller
+{
+    public function index(): View
+    {
+        return view('admin.campaigns.index', [
+            'campaigns' => AdCampaign::query()->with('user.company')->orderByDesc('id')->paginate(20)->withQueryString(),
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('admin.campaigns.form', [
+            'campaign' => new AdCampaign(['provider' => 'profitshare', 'priority' => 1, 'tracking_type' => AdCampaign::AFFILIATE]),
+            'spots' => AdSpot::options(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+        $desktop = $request->file('desktop_image')->store('campaigns', 'public');
+        $mobile = $request->file('mobile_image')?->store('campaigns', 'public');
+
+        AdCampaign::query()->create([
+            ...$this->attributes($data),
+            'desktop_image_path' => $desktop,
+            'mobile_image_path' => $mobile,
+            'status' => AdCampaign::ACTIVE,
+            'price_cents' => null,
+        ]);
+
+        return redirect()->route('admin.campaigns.index')->with('success', __('ads.saved'));
+    }
+
+    public function edit(AdCampaign $campaign): View
+    {
+        return view('admin.campaigns.form', [
+            'campaign' => $campaign,
+            'spots' => AdSpot::options(),
+        ]);
+    }
+
+    public function update(Request $request, AdCampaign $campaign): RedirectResponse
+    {
+        $data = $this->validated($request, $campaign);
+        $attributes = $this->attributes($data);
+
+        if ($request->hasFile('desktop_image')) {
+            Storage::disk('public')->delete($campaign->desktop_image_path);
+            $attributes['desktop_image_path'] = $request->file('desktop_image')->store('campaigns', 'public');
+        }
+
+        if ($request->hasFile('mobile_image')) {
+            Storage::disk('public')->delete($campaign->mobile_image_path);
+            $attributes['mobile_image_path'] = $request->file('mobile_image')->store('campaigns', 'public');
+        }
+
+        $campaign->update($attributes);
+
+        return redirect()->route('admin.campaigns.index')->with('success', __('ads.saved'));
+    }
+
+    /** @return array<string, mixed> */
+    private function validated(Request $request, ?AdCampaign $campaign = null): array
+    {
+        $spot = AdSpot::tryFrom((string) $request->input('spot'));
+
+        return $request->validate([
+            'name' => ['required', 'string', 'max:80'],
+            'provider' => ['required', 'string', 'max:80'],
+            'spot' => ['required', Rule::enum(AdSpot::class)],
+            'tracking_type' => ['required', Rule::in([AdCampaign::AFFILIATE, AdCampaign::IMPRESSIONS])],
+            'link' => ['required', 'url', 'max:500'],
+            'priority' => ['required', 'integer', 'min:1', 'max:1000'],
+            'starts_at' => ['nullable', 'date_format:Y-m-d H:i', 'required_if:tracking_type,'.AdCampaign::AFFILIATE],
+            'ends_at' => ['nullable', 'date_format:Y-m-d H:i', 'required_if:tracking_type,'.AdCampaign::AFFILIATE, 'after:starts_at'],
+            'impression_limit' => ['nullable', 'integer', 'min:1', 'max:10000000', 'required_if:tracking_type,'.AdCampaign::IMPRESSIONS],
+            'desktop_image' => array_filter([
+                $campaign?->desktop_image_path ? 'nullable' : 'required',
+                'image',
+                'max:4096',
+                $spot ? Rule::dimensions()->width($spot->desktopWidth())->height($spot->desktopHeight()) : null,
+            ]),
+            'mobile_image' => array_filter([
+                'nullable',
+                'image',
+                'max:4096',
+                $spot ? Rule::dimensions()->width($spot->mobileWidth())->height($spot->mobileHeight()) : null,
+            ]),
+        ]);
+    }
+
+    /** @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function attributes(array $data): array
+    {
+        $impressions = $data['tracking_type'] === AdCampaign::IMPRESSIONS;
+
+        return [
+            'name' => $data['name'],
+            'provider' => $data['provider'],
+            'spot' => $data['spot'],
+            'tracking_type' => $data['tracking_type'],
+            'link' => $data['link'],
+            'priority' => (int) $data['priority'],
+            'is_paused' => request()->boolean('is_paused'),
+            'starts_at' => $data['starts_at'] ?: null,
+            'ends_at' => $data['ends_at'] ?: null,
+            'impression_limit' => $impressions ? (int) $data['impression_limit'] : null,
+        ];
+    }
+}

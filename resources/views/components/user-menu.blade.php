@@ -49,6 +49,11 @@
             <a href="{{ route('payments.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                 <x-icon name="receipt" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.payment_history') }}
             </a>
+            @if($user->isCompany())
+                <a href="{{ route('campaigns.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
+                    <x-icon name="image" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('ads.nav') }}
+                </a>
+            @endif
             <a href="{{ route('listings.create') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                 <x-icon name="plus" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.new_listing') }}
             </a>

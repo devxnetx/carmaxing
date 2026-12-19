@@ -372,6 +372,51 @@ class ListingPromotionTest extends TestCase
             ->assertJsonPath('data.0.invoice_number', $promotion->invoice_number);
     }
 
+    public function test_admin_sponsorships_and_payments_are_paginated(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$owner, $listing] = $this->ownerListing();
+
+        foreach (range(1, 21) as $i) {
+            ListingPromotion::query()->create([
+                'listing_id' => $listing->id,
+                'user_id' => $owner->id,
+                'plan_name' => $i === 1 ? 'Oldest Pay' : ($i === 21 ? 'Newest Pay' : 'Middle '.$i),
+                'price_cents' => 500,
+                'currency' => 'EUR',
+                'duration_days' => 7,
+                'border_color' => '#112233',
+                'priority' => 1,
+                'status' => ListingPromotion::ACTIVE,
+                'starts_at' => now()->subHour(),
+                'ends_at' => now()->addDays($i),
+            ]);
+        }
+
+        $oldest = ListingPromotion::query()->where('plan_name', 'Oldest Pay')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.payments.index'))
+            ->assertOk()
+            ->assertSee('Newest Pay')
+            ->assertDontSee('Oldest Pay')
+            ->assertSee('page=2', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.payments.index', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Oldest Pay')
+            ->assertDontSee('Newest Pay');
+
+        $this->actingAs($admin)
+            ->get(route('admin.sponsorships.index'))
+            ->assertOk()
+            ->assertSee('Oldest Pay')
+            ->assertDontSee('Newest Pay')
+            ->assertSee($oldest->adminPaymentUrl(), false)
+            ->assertSee('page=2', false);
+    }
+
     public function test_sales_admin_lists_payments_and_active_sponsorships(): void
     {
         $this->travelTo(now());
@@ -401,20 +446,37 @@ class ListingPromotionTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.sales'))
             ->assertOk()
+            ->assertSee(__('admin.sales_empty'))
+            ->assertSee(route('admin.sponsorships.index'), false)
+            ->assertSee(route('admin.payments.index'), false)
+            ->assertDontSee('BMW 3 Series Actyon')
+            ->assertDontSee(route('payments.invoice', $active), false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.sponsorships.index'))
+            ->assertOk()
             ->assertSee(__('admin.sales_active_heading'))
+            ->assertSee('BMW 3 Series Actyon')
+            ->assertSee('Dev Seller')
+            ->assertSee('Няква Фирма')
+            ->assertSee($owner->email)
+            ->assertSee(__('admin.time_left_days', ['days' => 7, 'hours' => 0]))
+            ->assertSee($active->adminPaymentUrl(), false)
+            ->assertSee(route('admin.users.show', $owner), false)
+            ->assertSee(route('admin.companies.show', $owner->company), false)
+            ->assertSee(route('listings.show', $listing), false)
+            ->assertDontSee(__('admin.sales_status_canceled'));
+
+        $this->actingAs($admin)
+            ->get(route('admin.payments.index'))
+            ->assertOk()
             ->assertSee(__('admin.sales_payments_heading'))
             ->assertSee('BMW 3 Series Actyon')
-            ->assertSee('BMW')
             ->assertSee('Dev Seller')
             ->assertSee('Няква Фирма')
             ->assertSee($owner->email)
             ->assertSee(__('admin.sales_status_paid'))
             ->assertSee(__('admin.sales_status_canceled'))
-            ->assertSee(__('admin.time_left_days', ['days' => 7, 'hours' => 0]))
-            ->assertSee(route('admin.sales').'#payment-'.$active->id, false)
-            ->assertSee(route('admin.users.show', $owner), false)
-            ->assertSee(route('admin.companies.show', $owner->company), false)
-            ->assertSee(route('listings.show', $listing), false)
             ->assertSee(route('payments.invoice', $active), false)
             ->assertSee(now()->year.'-0001')
             ->assertDontSee(route('payments.invoice', $canceled), false);

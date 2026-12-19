@@ -1,0 +1,59 @@
+@extends('layouts.app')
+
+@section('title', __('ads.create'))
+
+@section('content')
+<div class="mx-auto max-w-3xl px-4 py-6 sm:py-8">
+    <a href="{{ route('campaigns.index') }}" class="text-sm text-brand-600 hover:underline">← {{ __('ads.nav') }}</a>
+    <h1 class="mt-4 text-2xl font-bold">{{ __('ads.create') }}</h1>
+    <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('ads.company_hint') }}</p>
+
+    <form method="POST" action="{{ route('campaigns.store') }}" enctype="multipart/form-data" class="mt-6 space-y-4">
+        @csrf
+        <div>
+            <label class="label">{{ __('ads.heading') }}</label>
+            <input name="name" value="{{ old('name') }}" class="input" required maxlength="80">
+        </div>
+        <div>
+            <label class="label">{{ __('ads.spot') }}</label>
+            <select name="spot" class="input" required>
+                <option value="">—</option>
+                @foreach($spots as $spot)
+                    <option value="{{ $spot->value }}">{{ $spot->label() }} ({{ $spot->desktopSizeLabel() }} / {{ $spot->mobileSizeLabel() }})</option>
+                @endforeach
+            </select>
+            <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('ads.mobile_hint') }}</p>
+        </div>
+        <div>
+            <label class="label">{{ __('ads.choose_pack') }}</label>
+            <div class="space-y-2">
+                @foreach($quotes as $quote)
+                    <label class="flex items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm">
+                        <span>
+                            <input type="radio" name="impressions" value="{{ $quote['impressions'] }}" @checked((int) old('impressions') === $quote['impressions']) required>
+                            {{ __('ads.pack', ['count' => number_format($quote['impressions'])]) }}
+                            @if($quote['discount_percent'] > 0)
+                                <span class="text-[var(--color-text-muted)]">{{ __('ads.discount_off', ['percent' => $quote['discount_percent']]) }}</span>
+                            @endif
+                        </span>
+                        <span class="font-semibold">{{ number_format($quote['price_cents'] / 100, 2) }} EUR</span>
+                    </label>
+                @endforeach
+            </div>
+        </div>
+        <div>
+            <label class="label">{{ __('ads.link') }}</label>
+            <input name="link" type="url" value="{{ old('link') }}" class="input" required maxlength="500" placeholder="https://profitshare.bg/l/4042825">
+        </div>
+        <div>
+            <label class="label">{{ __('ads.desktop_image') }}</label>
+            <input name="desktop_image" type="file" accept="image/*" class="input" required>
+        </div>
+        <div>
+            <label class="label">{{ __('ads.mobile_image') }}</label>
+            <input name="mobile_image" type="file" accept="image/*" class="input">
+        </div>
+        <button type="submit" class="btn-primary">{{ __('ads.pay') }}</button>
+    </form>
+</div>
+@endsection

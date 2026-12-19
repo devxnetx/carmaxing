@@ -27,7 +27,7 @@
     <x-admin-table
         class="w-full"
         :headers="[__('admin.company'), __('admin.owner'), __('admin.listings'), __('admin.verification'), '']"
-        :column-classes="['w-[4.5rem] max-w-[4.5rem]', null, null, null, 'w-24']"
+        :column-classes="['w-[4.5rem] max-w-[4.5rem]', null, null, null, null]"
     >
         @forelse($companies as $company)
             <tr class="hover:bg-[var(--color-surface-3)]">
@@ -45,7 +45,7 @@
                     @endif
                 </td>
                 <td class="px-4 py-3 text-right">
-                    <a href="{{ route('admin.companies.show', $company) }}" class="text-sm text-brand-600 hover:underline">{{ __('admin.manage') }}</a>
+                    <x-admin-action icon="cog" :href="route('admin.companies.show', $company)">{{ __('admin.manage') }}</x-admin-action>
                 </td>
             </tr>
         @empty

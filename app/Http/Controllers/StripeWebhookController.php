@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Ads\AdCampaignCheckout;
 use App\Services\Promotions\PromotionCheckout;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -9,7 +10,10 @@ use Stripe\Webhook;
 
 class StripeWebhookController extends Controller
 {
-    public function __construct(private PromotionCheckout $checkout) {}
+    public function __construct(
+        private PromotionCheckout $checkout,
+        private AdCampaignCheckout $campaigns,
+    ) {}
 
     public function store(Request $request): JsonResponse
     {
@@ -33,14 +37,14 @@ class StripeWebhookController extends Controller
 
         if ($event->type === 'checkout.session.completed' && ($session->payment_status ?? null) === 'paid') {
             $intent = $session->payment_intent ?? null;
-            $this->checkout->activatePaidSession(
-                (string) $session->id,
-                is_object($intent) ? ($intent->id ?? null) : ($intent ?: null),
-            );
+            $paymentIntent = is_object($intent) ? ($intent->id ?? null) : ($intent ?: null);
+            $this->checkout->activatePaidSession((string) $session->id, $paymentIntent);
+            $this->campaigns->activatePaidSession((string) $session->id, $paymentIntent);
         }
 
         if ($event->type === 'checkout.session.expired') {
             $this->checkout->cancelSession((string) $session->id);
+            $this->campaigns->cancelSession((string) $session->id);
         }
 
         return response()->json(['received' => true]);

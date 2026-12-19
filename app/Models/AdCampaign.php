@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\AdSpot;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
+
+class AdCampaign extends Model
+{
+    public const PENDING = 'pending';
+
+    public const ACTIVE = 'active';
+
+    public const CANCELED = 'canceled';
+
+    public const AFFILIATE = 'affiliate';
+
+    public const IMPRESSIONS = 'impressions';
+
+    protected $fillable = [
+        'user_id',
+        'name',
+        'provider',
+        'spot',
+        'tracking_type',
+        'link',
+        'desktop_image_path',
+        'mobile_image_path',
+        'starts_at',
+        'ends_at',
+        'impression_limit',
+        'impressions_served',
+        'priority',
+        'price_cents',
+        'currency',
+        'status',
+        'is_paused',
+        'stripe_checkout_session_id',
+        'stripe_payment_intent_id',
+        'invoice_number',
+        'issued_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'spot' => AdSpot::class,
+            'starts_at' => 'datetime',
+            'ends_at' => 'datetime',
+            'issued_at' => 'datetime',
+            'impression_limit' => 'integer',
+            'impressions_served' => 'integer',
+            'priority' => 'integer',
+            'price_cents' => 'integer',
+            'is_paused' => 'boolean',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function isImpression(): bool
+    {
+        return $this->tracking_type === self::IMPRESSIONS;
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->status === self::ACTIVE && $this->price_cents !== null;
+    }
+
+    public function priceLabel(): string
+    {
+        return number_format(($this->price_cents ?? 0) / 100, 2).' '.($this->currency ?: 'EUR');
+    }
+
+    public function imageUrl(bool $mobile): ?string
+    {
+        $path = $mobile ? $this->mobile_image_path : $this->desktop_image_path;
+
+        return $path ? Storage::disk('public')->url($path) : null;
+    }
+
+    public function servesOnMobile(): bool
+    {
+        return $this->mobile_image_path !== null && $this->mobile_image_path !== '';
+    }
+}

@@ -44,7 +44,7 @@
                     @if($import->isActive())
                         <form method="POST" action="{{ route('admin.imports.cancel', $import) }}" onsubmit="return confirm(@js(__('admin.import_cancel_confirm')))">
                             @csrf
-                            <button type="submit" class="text-sm text-red-600 hover:underline">{{ __('admin.cancel_import') }}</button>
+                            <x-admin-action icon="x" tone="danger">{{ __('admin.cancel_import') }}</x-admin-action>
                         </form>
                     @else
                         —

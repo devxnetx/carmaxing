@@ -102,6 +102,14 @@ class ListingPromotion extends Model
         };
     }
 
+    public function adminPaymentUrl(int $perPage = 20): string
+    {
+        $newer = static::query()->where('id', '>', $this->id)->count();
+        $page = intdiv($newer, max(1, $perPage)) + 1;
+
+        return route('admin.payments.index', $page > 1 ? ['page' => $page] : []).'#payment-'.$this->id;
+    }
+
     public function timeLeftLabel(): string
     {
         if (! $this->ends_at || $this->ends_at->isPast()) {

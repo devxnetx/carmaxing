@@ -125,7 +125,10 @@ class AdminPanelTest extends TestCase
             ->assertSee(route('admin.reports.index'), false)
             ->assertSee(route('admin.dashboard', ['area' => 'admin']), false)
             ->assertDontSee(route('admin.leads.index'), false)
-            ->assertDontSee(route('admin.imports.index'), false);
+            ->assertDontSee(route('admin.imports.index'), false)
+            ->assertDontSee(route('admin.sponsorships.index'), false)
+            ->assertDontSee(route('admin.payments.index'), false)
+            ->assertDontSee(route('admin.campaigns.index'), false);
 
         $this->actingAs($admin)
             ->get(route('admin.companies.index'))
@@ -150,8 +153,19 @@ class AdminPanelTest extends TestCase
             ->get(route('admin.sales'))
             ->assertOk()
             ->assertSee(__('admin.sales_empty'))
+            ->assertSee(route('admin.sponsorships.index'), false)
+            ->assertSee(route('admin.payments.index'), false)
+            ->assertSee(route('admin.campaigns.index'), false)
+            ->assertSee(route('admin.campaign-prices.edit'), false)
             ->assertDontSee(route('admin.users.index'), false)
             ->assertDontSee(route('admin.leads.index'), false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.sponsorships.index'))
+            ->assertOk()
+            ->assertSee(__('admin.sales_active_empty'))
+            ->assertSee(route('admin.payments.index'), false)
+            ->assertDontSee(route('admin.users.index'), false);
     }
 
     public function test_admin_can_update_company_profile(): void

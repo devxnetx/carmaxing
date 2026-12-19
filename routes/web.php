@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdCampaignController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\CompanyController;
@@ -94,12 +95,19 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::get('/payments/{promotion}/invoice', [PaymentHistoryController::class, 'invoice'])->name('payments.invoice');
+Route::get('/payments/campaigns/{campaign}/invoice', [AdCampaignController::class, 'invoice'])->name('campaigns.invoice');
+Route::get('/campaigns/checkout/success', [AdCampaignController::class, 'success'])->name('campaigns.checkout.success');
+Route::get('/campaigns/checkout/cancel', [AdCampaignController::class, 'cancel'])->name('campaigns.checkout.cancel');
 Route::get('/promote/success', [ListingPromotionController::class, 'success'])->name('listings.promote.success');
 Route::get('/promote/cancel', [ListingPromotionController::class, 'cancel'])->name('listings.promote.cancel');
 
 Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/payments', [PaymentHistoryController::class, 'index'])->name('payments.index');
+    Route::get('/campaigns', [AdCampaignController::class, 'index'])->name('campaigns.index');
+    Route::get('/campaigns/create', [AdCampaignController::class, 'create'])->name('campaigns.create');
+    Route::post('/campaigns', [AdCampaignController::class, 'store'])->name('campaigns.store');
+    Route::post('/campaigns/{campaign}/pause', [AdCampaignController::class, 'pause'])->name('campaigns.pause');
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::get('/saved-searches', [SavedSearchController::class, 'index'])->name('saved-searches.index');
     Route::post('/saved-searches', [SavedSearchController::class, 'store'])->name('saved-searches.store');

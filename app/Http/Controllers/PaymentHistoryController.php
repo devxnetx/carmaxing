@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AdCampaign;
 use App\Models\ListingPromotion;
 use App\Services\Promotions\PromotionInvoice;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -15,8 +16,16 @@ class PaymentHistoryController extends Controller
 
     public function index(): View
     {
+        $user = auth()->user();
+
         return view('payments.index', [
-            'payments' => $this->invoices->history(auth()->user()),
+            'payments' => $this->invoices->history($user),
+            'campaigns' => AdCampaign::query()
+                ->where('user_id', $user->id)
+                ->where('status', AdCampaign::ACTIVE)
+                ->whereNotNull('price_cents')
+                ->orderByDesc('id')
+                ->get(),
         ]);
     }
 

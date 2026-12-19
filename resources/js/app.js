@@ -547,6 +547,108 @@ Alpine.data('datePicker', (initial, locale) => ({
     },
 }));
 
+function isoToDateTime(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(value || '');
+
+    if (!match) {
+        return null;
+    }
+
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]));
+}
+
+Alpine.data('dateTimePicker', (initial, locale) => ({
+    picker: null,
+    hasValue: Boolean(initial),
+    closing: false,
+
+    init() {
+        this.picker = flatpickr(this.$refs.display, {
+            defaultDate: isoToDateTime(initial),
+            enableTime: true,
+            time_24hr: true,
+            dateFormat: 'd.m.Y H:i',
+            allowInput: window.matchMedia('(pointer: fine)').matches,
+            disableMobile: true,
+            clickOpens: true,
+            minuteIncrement: 1,
+            monthSelectorType: 'dropdown',
+            locale: locale === 'bg' ? Bulgarian : { firstDayOfWeek: 1 },
+            appendTo: document.body,
+            onChange: (dates) => this.write(dates),
+            onClose: () => this.commitTyped(),
+        });
+    },
+
+    write(dates) {
+        const value = dates.length ? flatpickr.formatDate(dates[0], 'Y-m-d H:i') : '';
+        this.$refs.value.value = value;
+        this.hasValue = value !== '';
+    },
+
+    commitTyped() {
+        if (this.closing) {
+            return;
+        }
+
+        this.closing = true;
+        const typed = this.$refs.display.value.trim();
+
+        if (typed === '') {
+            if (this.picker.selectedDates.length) {
+                this.picker.clear();
+            }
+
+            this.$refs.display.value = '';
+            this.write([]);
+            this.closing = false;
+            return;
+        }
+
+        const parsed = this.picker.parseDate(typed, 'd.m.Y H:i');
+
+        if (!parsed) {
+            this.restore();
+            this.closing = false;
+            return;
+        }
+
+        const iso = flatpickr.formatDate(parsed, 'Y-m-d H:i');
+
+        if (iso !== this.$refs.value.value) {
+            this.picker.setDate(parsed, true);
+        }
+
+        this.closing = false;
+    },
+
+    restore() {
+        const current = isoToDateTime(this.$refs.value.value);
+
+        if (current) {
+            this.picker.setDate(current, false);
+            return;
+        }
+
+        this.picker.clear();
+        this.$refs.display.value = '';
+        this.write([]);
+    },
+
+    open() {
+        this.picker?.open();
+    },
+
+    clear() {
+        this.picker?.clear();
+        this.write([]);
+    },
+
+    destroy() {
+        this.picker?.destroy();
+    },
+}));
+
 Alpine.data('richTextEditor', (initial, labels) => ({
     quill: null,
 

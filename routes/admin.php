@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\AdCampaignController;
+use App\Http\Controllers\Admin\AdPricingController;
 use App\Http\Controllers\Admin\ApiKeyController;
 use App\Http\Controllers\Admin\AreaController;
 use App\Http\Controllers\Admin\CompanyController;
@@ -9,6 +11,7 @@ use App\Http\Controllers\Admin\ImportRunController;
 use App\Http\Controllers\Admin\LeadController;
 use App\Http\Controllers\Admin\ListingController;
 use App\Http\Controllers\Admin\LogController;
+use App\Http\Controllers\Admin\PromotionActivityController;
 use App\Http\Controllers\Admin\PromotionPlanController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -25,6 +28,15 @@ Route::middleware(['auth', 'onboarding', 'admin'])
             ->whereIn('area', ['admin', 'developer'])
             ->name('dashboard');
         Route::get('/sales', [PromotionPlanController::class, 'index'])->name('sales');
+        Route::get('/sponsorships', [PromotionActivityController::class, 'sponsorships'])->name('sponsorships.index');
+        Route::get('/payments', [PromotionActivityController::class, 'payments'])->name('payments.index');
+        Route::get('/campaigns', [AdCampaignController::class, 'index'])->name('campaigns.index');
+        Route::get('/campaigns/create', [AdCampaignController::class, 'create'])->name('campaigns.create');
+        Route::post('/campaigns', [AdCampaignController::class, 'store'])->name('campaigns.store');
+        Route::get('/campaigns/{campaign}/edit', [AdCampaignController::class, 'edit'])->name('campaigns.edit');
+        Route::put('/campaigns/{campaign}', [AdCampaignController::class, 'update'])->name('campaigns.update');
+        Route::get('/campaign-prices', [AdPricingController::class, 'edit'])->name('campaign-prices.edit');
+        Route::put('/campaign-prices', [AdPricingController::class, 'update'])->name('campaign-prices.update');
         Route::get('/sales/create', [PromotionPlanController::class, 'create'])->name('sales.create');
         Route::post('/sales', [PromotionPlanController::class, 'store'])->name('sales.store');
         Route::get('/sales/{plan}/edit', [PromotionPlanController::class, 'edit'])->name('sales.edit');

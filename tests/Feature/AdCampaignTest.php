@@ -1,0 +1,203 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\AccountType;
+use App\Enums\ListingStatus;
+use App\Models\AdCampaign;
+use App\Models\Company;
+use App\Models\Listing;
+use App\Models\User;
+use App\Models\VehicleBrand;
+use App\Models\VehicleModel;
+use App\Services\Ads\AdCampaignCheckoutGateway;
+use App\Services\Ads\AdPricing;
+use App\Support\AdSpot;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class AdCampaignTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_impression_packs_discount_as_the_pack_grows(): void
+    {
+        app(AdPricing::class)->set(1000, 5);
+
+        $pricing = app(AdPricing::class);
+
+        $this->assertSame(0, $pricing->discountPercent(10000));
+        $this->assertSame(10000, $pricing->priceCents(10000));
+        $this->assertSame(5, $pricing->discountPercent(20000));
+        $this->assertSame(19000, $pricing->priceCents(20000));
+        $this->assertSame(20, $pricing->discountPercent(50000));
+        $this->assertSame(40000, $pricing->priceCents(50000));
+    }
+
+    public function test_paid_impressions_beat_affiliate_and_mobile_skips_a_desktop_only_banner(): void
+    {
+        Storage::fake('public');
+        $this->campaign([
+            'name' => 'Affiliate',
+            'tracking_type' => AdCampaign::AFFILIATE,
+            'link' => 'https://profitshare.bg/l/affiliate',
+            'starts_at' => now()->subHour(),
+            'ends_at' => now()->addDay(),
+            'impression_limit' => null,
+        ]);
+        $paid = $this->campaign([
+            'name' => 'Paid',
+            'tracking_type' => AdCampaign::IMPRESSIONS,
+            'link' => 'https://profitshare.bg/l/paid',
+            'impression_limit' => 1,
+            'priority' => 1,
+        ]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('https://profitshare.bg/l/paid', false)
+            ->assertDontSee('https://profitshare.bg/l/affiliate', false);
+
+        $this->assertSame(1, $paid->refresh()->impressions_served);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('https://profitshare.bg/l/affiliate', false)
+            ->assertDontSee('https://profitshare.bg/l/paid', false);
+
+        $this->get(route('home'), ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'])
+            ->assertOk()
+            ->assertDontSee('https://profitshare.bg/l/affiliate', false)
+            ->assertSee('CARMAXING');
+    }
+
+    public function test_company_buys_an_impression_campaign_and_downloads_the_invoice(): void
+    {
+        Storage::fake('public');
+        config(['services.stripe.secret' => 'sk_test']);
+        app(AdPricing::class)->set(1000, 5);
+        $this->app->instance(AdCampaignCheckoutGateway::class, new class implements AdCampaignCheckoutGateway
+        {
+            public function createSession(AdCampaign $campaign, string $successUrl, string $cancelUrl): array
+            {
+                return ['id' => 'cs_test_ad', 'url' => 'https://checkout.test/ad'];
+            }
+
+            public function retrieve(string $sessionId): array
+            {
+                return ['id' => $sessionId, 'payment_status' => 'paid', 'payment_intent' => 'pi_ad'];
+            }
+        });
+
+        $company = User::factory()->create([
+            'account_type' => AccountType::Company,
+            'onboarding_completed_at' => now(),
+        ]);
+        Company::query()->create([
+            'user_id' => $company->id,
+            'name' => 'Няква Фирма',
+            'slug' => 'niakva-firma-ads',
+        ]);
+
+        $this->actingAs($company)
+            ->post(route('campaigns.store'), [
+                'name' => 'Фирмен банер',
+                'spot' => AdSpot::HomeBelowSearch->value,
+                'link' => 'https://profitshare.bg/l/4042825',
+                'impressions' => 20000,
+                'desktop_image' => UploadedFile::fake()->image('desk.jpg', 728, 90),
+                'mobile_image' => UploadedFile::fake()->image('phone.jpg', 300, 250),
+            ])
+            ->assertRedirect('https://checkout.test/ad');
+
+        $campaign = AdCampaign::query()->first();
+        $this->assertSame(19000, $campaign->price_cents);
+        $this->assertSame(AdCampaign::PENDING, $campaign->status);
+        $this->assertSame('Няква Фирма', $campaign->provider);
+
+        $this->actingAs($company)
+            ->get(route('campaigns.checkout.success', ['session_id' => 'cs_test_ad']))
+            ->assertRedirect(route('campaigns.index'));
+
+        $campaign->refresh();
+        $this->assertSame(AdCampaign::ACTIVE, $campaign->status);
+        $this->assertSame(now()->year, (int) substr($campaign->invoice_number, 1, 4));
+
+        $this->actingAs($company)
+            ->get(route('home'), ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'])
+            ->assertOk()
+            ->assertSee('https://profitshare.bg/l/4042825', false);
+
+        $this->actingAs($company)
+            ->get(route('campaigns.invoice', $campaign))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)
+            ->get(route('admin.campaigns.index'))
+            ->assertOk()
+            ->assertSee('Фирмен банер')
+            ->assertSee('Няква Фирма');
+
+        $private = User::factory()->create(['onboarding_completed_at' => now()]);
+        $this->actingAs($private)->get(route('campaigns.index'))->assertForbidden();
+    }
+
+    public function test_a_banner_between_cars_uses_the_listing_spot(): void
+    {
+        Storage::fake('public');
+        $owner = User::factory()->create(['onboarding_completed_at' => now()]);
+        $brand = VehicleBrand::query()->create(['name' => 'BMW', 'slug' => 'bmw-ads']);
+        $model = VehicleModel::query()->create([
+            'brand_id' => $brand->id,
+            'name' => '3 Series',
+            'slug' => '3-series-ads',
+        ]);
+
+        foreach (range(1, 4) as $i) {
+            Listing::query()->create([
+                'user_id' => $owner->id,
+                'brand_id' => $brand->id,
+                'model_id' => $model->id,
+                'title' => 'Ad listing '.$i,
+                'slug' => 'ad-listing-'.$i,
+                'status' => ListingStatus::Published,
+                'price' => 10000,
+                'currency' => 'EUR',
+                'year' => 2020,
+                'published_at' => now()->subMinutes($i),
+            ]);
+        }
+
+        $this->campaign([
+            'spot' => AdSpot::BetweenListingCards->value,
+            'link' => 'https://profitshare.bg/l/between',
+            'desktop_image_path' => 'campaigns/between.jpg',
+        ]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('https://profitshare.bg/l/between', false);
+    }
+
+    /** @param array<string, mixed> $overrides */
+    private function campaign(array $overrides = []): AdCampaign
+    {
+        return AdCampaign::query()->create(array_merge([
+            'name' => 'Banner',
+            'provider' => 'profitshare',
+            'spot' => AdSpot::HomeAboveSearch->value,
+            'tracking_type' => AdCampaign::IMPRESSIONS,
+            'link' => 'https://profitshare.bg/l/1',
+            'desktop_image_path' => 'campaigns/desk.jpg',
+            'mobile_image_path' => null,
+            'impression_limit' => 1000,
+            'priority' => 1,
+            'status' => AdCampaign::ACTIVE,
+            'is_paused' => false,
+        ], $overrides));
+    }
+}

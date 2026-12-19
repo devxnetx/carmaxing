@@ -69,6 +69,10 @@ class AdminNavigation
                 'url' => route('admin.sales'),
                 'items' => [
                     ['route' => 'admin.sales', 'label' => __('admin.area_sales'), 'icon' => 'store'],
+                    ['route' => 'admin.sponsorships.index', 'label' => __('admin.sales_active_heading'), 'icon' => 'megaphone'],
+                    ['route' => 'admin.payments.index', 'label' => __('admin.sales_payments_heading'), 'icon' => 'receipt'],
+                    ['route' => 'admin.campaigns.index', 'label' => __('admin.nav_campaigns'), 'icon' => 'image'],
+                    ['route' => 'admin.campaign-prices.edit', 'label' => __('admin.nav_campaign_prices'), 'icon' => 'cog'],
                 ],
             ],
         ];
@@ -234,6 +238,10 @@ class AdminNavigation
             'admin.api-keys' => self::DEVELOPER,
             'admin.logs' => self::DEVELOPER,
             'admin.sales' => self::SALES,
+            'admin.sponsorships' => self::SALES,
+            'admin.payments' => self::SALES,
+            'admin.campaigns' => self::SALES,
+            'admin.campaign-prices' => self::SALES,
         ];
     }
 }

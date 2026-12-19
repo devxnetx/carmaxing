@@ -49,7 +49,7 @@
                 <td class="px-4 py-3">{{ number_format($listing->views_count) }}</td>
                 <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $listing->updated_at?->format('d.m.Y') }}</td>
                 <td class="px-4 py-3 text-right">
-                    <a href="{{ route('admin.listings.edit', $listing) }}" class="text-sm text-brand-600 hover:underline">{{ __('messages.edit') }}</a>
+                    <x-admin-action icon="pencil" :href="route('admin.listings.edit', $listing)">{{ __('messages.edit') }}</x-admin-action>
                 </td>
             </tr>
         @empty

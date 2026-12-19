@@ -6,6 +6,9 @@ use App\Models\Listing;
 use App\Models\ListingPriceChange;
 use App\Observers\ListingObserver;
 use App\Observers\ListingPriceChangeObserver;
+use App\Services\Ads\AdCampaignCheckoutGateway;
+use App\Services\Ads\AdCampaignSelector;
+use App\Services\Ads\StripeAdCampaignCheckoutGateway;
 use App\Services\Promotions\PromotionCheckoutGateway;
 use App\Services\Promotions\StripePromotionCheckoutGateway;
 use App\Support\CloudConfiguration;
@@ -26,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
         CloudConfiguration::apply($this->app);
 
         $this->app->bind(PromotionCheckoutGateway::class, StripePromotionCheckoutGateway::class);
+        $this->app->bind(AdCampaignCheckoutGateway::class, StripeAdCampaignCheckoutGateway::class);
+        $this->app->singleton(AdCampaignSelector::class);
     }
 
     public function boot(): void

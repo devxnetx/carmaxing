@@ -3,37 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\ListingPromotion;
 use App\Models\PromotionPlan;
-use App\Services\Promotions\PromotionInvoice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PromotionPlanController extends Controller
 {
-    public function __construct(private PromotionInvoice $invoices) {}
-
     public function index(): View
     {
-        $payments = ListingPromotion::query()
-            ->with(['listing.brand', 'listing.model', 'user.company'])
-            ->orderByDesc('id')
-            ->get();
-
-        foreach ($payments as $payment) {
-            $this->invoices->issue($payment);
-        }
-
-        $sponsorships = $payments
-            ->filter(fn (ListingPromotion $payment) => $payment->isPaid() && $payment->ends_at?->isFuture())
-            ->sortBy(fn (ListingPromotion $payment) => $payment->ends_at?->getTimestamp() ?? 0)
-            ->values();
-
         return view('admin.sales', [
             'plans' => PromotionPlan::query()->orderByDesc('priority')->orderBy('price_cents')->get(),
-            'payments' => $payments,
-            'sponsorships' => $sponsorships,
         ]);
     }
 

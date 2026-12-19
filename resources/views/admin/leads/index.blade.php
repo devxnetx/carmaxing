@@ -178,7 +178,7 @@
                     @elseif($lead->email)
                         <form method="POST" action="{{ route('admin.leads.send-invite', $lead) }}" class="inline">
                             @csrf
-                            <button type="submit" class="btn-primary px-3 py-1.5 text-xs">{{ __('admin.send_invite') }}</button>
+                            <x-admin-action icon="send" tone="primary">{{ __('admin.send_invite') }}</x-admin-action>
                         </form>
                     @else
                         <span class="text-xs text-[var(--color-text-muted)]">{{ __('admin.add_email_to_invite') }}</span>
@@ -190,7 +190,7 @@
                             {{ __('admin.onboarded_yes') }}
                         </span>
                         @if($lead->company)
-                            <a href="{{ route('admin.companies.show', $lead->company) }}" class="mt-1 block text-xs text-brand-600 hover:underline">{{ __('admin.view') }}</a>
+                            <x-admin-action icon="eye" :href="route('admin.companies.show', $lead->company)" class="mt-1">{{ __('admin.view') }}</x-admin-action>
                         @endif
                     @else
                         <span class="rounded-full bg-[var(--color-surface-3)] px-2 py-0.5 text-xs font-medium text-[var(--color-text-muted)]">

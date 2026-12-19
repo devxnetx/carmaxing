@@ -40,7 +40,7 @@
                 <td class="px-4 py-3">{{ $user->listings_count }}</td>
                 <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $user->created_at?->format('d.m.Y') }}</td>
                 <td class="px-4 py-3 text-right">
-                    <a href="{{ route('admin.users.show', $user) }}" class="text-sm text-brand-600 hover:underline">{{ __('admin.view') }}</a>
+                    <x-admin-action icon="eye" :href="route('admin.users.show', $user)">{{ __('admin.view') }}</x-admin-action>
                 </td>
             </tr>
         @empty

@@ -21,8 +21,8 @@
     </x-admin-filters>
 
     <x-admin-table
-        :headers="[__('pages.contact.name'), __('messages.email'), __('pages.contact.subject'), __('admin.received_at'), __('admin.status')]"
-        :column-classes="[null, null, null, 'w-40', 'w-28']"
+        :headers="[__('pages.contact.name'), __('messages.email'), __('pages.contact.subject'), __('admin.received_at'), __('admin.status'), '']"
+        :column-classes="[null, null, null, 'w-40', 'w-28', null]"
     >
         @forelse($messages as $message)
             <tr class="border-t border-[var(--color-border)]">
@@ -41,10 +41,13 @@
                         <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">{{ __('admin.read') }}</span>
                     @endif
                 </td>
+                <td class="px-4 py-3 text-right">
+                    <x-admin-action icon="eye" :href="route('admin.contact-messages.show', $message)">{{ __('admin.view') }}</x-admin-action>
+                </td>
             </tr>
         @empty
             <tr>
-                <td colspan="5" class="px-4 py-8 text-center text-[var(--color-text-muted)]">{{ __('admin.contact_messages_empty') }}</td>
+                <td colspan="6" class="px-4 py-8 text-center text-[var(--color-text-muted)]">{{ __('admin.contact_messages_empty') }}</td>
             </tr>
         @endforelse
     </x-admin-table>

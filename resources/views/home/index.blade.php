@@ -6,10 +6,16 @@
 
 @section('content')
 <div class="mx-auto max-w-7xl px-4 py-8">
+    @php $homeBanner = app(\App\Services\Ads\AdCampaignSelector::class)->show(\App\Support\AdSpot::HomeAboveSearch); @endphp
     <section class="mb-10">
-        <h1 class="text-3xl font-bold tracking-tight">{{ config('app.name', 'CARMAXING') }}</h1>
-        @if($stats['total'] > 0)
-            <p class="mt-1 text-sm text-brand-600">{{ number_format($stats['total']) }} {{ __('messages.results') }}</p>
+        @if($homeBanner)
+            <h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">{{ config('app.name', 'CARMAXING') }}</h1>
+            <x-ad-banner :campaign="$homeBanner" />
+        @else
+            <h1 class="text-3xl font-bold tracking-tight">{{ config('app.name', 'CARMAXING') }}</h1>
+            @if($stats['total'] > 0)
+                <p class="mt-1 text-sm text-brand-600">{{ number_format($stats['total']) }} {{ __('messages.results') }}</p>
+            @endif
         @endif
     </section>
 
@@ -27,6 +33,8 @@
             scope-tab-target="home"
         />
     </section>
+
+    <x-ad-banner :spot="\App\Support\AdSpot::HomeBelowSearch" />
 
     @if($expiringTenders->isNotEmpty())
         <section class="mb-10">
@@ -60,9 +68,7 @@
                 <a href="{{ route('listings.newest') }}" class="text-sm text-brand-600 hover:underline">{{ __('messages.browse_more') }} →</a>
             </div>
             <div class="listing-cards-grid">
-                @foreach($newestListings as $listing)
-                    <x-listing-grid-card :listing="$listing" :favorited="in_array($listing->id, $favoritedIds)" />
-                @endforeach
+                <x-listing-card-loop :listings="$newestListings" :favorited-ids="$favoritedIds" />
             </div>
         </section>
     @endif

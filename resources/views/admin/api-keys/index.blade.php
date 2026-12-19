@@ -61,7 +61,7 @@
                         <form method="POST" action="{{ route('admin.api-keys.revoke', $apiKey) }}" class="inline" onsubmit="return confirm(@js(__('admin.revoke_key_confirm')))">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="text-sm text-red-600 hover:underline">{{ __('admin.revoke') }}</button>
+                            <x-admin-action icon="x" tone="danger">{{ __('admin.revoke') }}</x-admin-action>
                         </form>
                     @endif
                 </td>

@@ -21,9 +21,7 @@
         <div class="card p-12 text-center text-[var(--color-text-muted)]">{{ __('messages.no_results') }}</div>
     @else
         <div class="listing-cards-grid">
-            @foreach($listings as $listing)
-                <x-listing-grid-card :listing="$listing" :favorited="in_array($listing->id, $favoritedIds)" />
-            @endforeach
+            <x-listing-card-loop :listings="$listings" :favorited-ids="$favoritedIds" />
         </div>
         <div class="mt-8">{{ $listings->links() }}</div>
     @endif

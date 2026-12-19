@@ -1,0 +1,51 @@
+@extends('layouts.admin')
+
+@section('title', __('admin.nav_campaigns'))
+
+@section('content')
+<div class="w-full">
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold">{{ __('ads.heading') }}</h1>
+            <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('ads.hint') }}</p>
+        </div>
+        <a href="{{ route('admin.campaigns.create') }}" class="btn-primary">{{ __('ads.create') }}</a>
+    </div>
+
+    @if($campaigns->isEmpty())
+        <div class="card border border-dashed border-[var(--color-border)] p-8 text-sm text-[var(--color-text-muted)]">{{ __('ads.empty') }}</div>
+    @else
+        <x-admin-table :headers="[__('ads.heading'), __('ads.provider'), __('ads.spot'), __('ads.type'), __('ads.buyer'), __('ads.impression_limit'), '']">
+            @foreach($campaigns as $campaign)
+                <tr class="bg-[var(--color-surface)]">
+                    <td class="px-4 py-3 font-medium">{{ $campaign->name }}</td>
+                    <td class="px-4 py-3">{{ $campaign->provider }}</td>
+                    <td class="px-4 py-3">{{ $campaign->spot->label() }}</td>
+                    <td class="px-4 py-3">{{ $campaign->isImpression() ? __('ads.type_impressions') : __('ads.type_affiliate') }}</td>
+                    <td class="px-4 py-3">
+                        @if($campaign->user)
+                            @include('admin.sales-account', ['user' => $campaign->user])
+                        @else
+                            <span class="text-[var(--color-text-muted)]">{{ __('ads.house') }}</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3">
+                        @if($campaign->isImpression())
+                            {{ number_format($campaign->impressions_served) }} / {{ number_format($campaign->impression_limit) }}
+                        @else
+                            {{ $campaign->starts_at?->format('d.m.Y H:i') }} – {{ $campaign->ends_at?->format('d.m.Y H:i') }}
+                        @endif
+                        @if($campaign->is_paused)
+                            <div class="mt-1 text-xs text-red-600">{{ __('ads.paused') }}</div>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                        <x-admin-action icon="pencil" :href="route('admin.campaigns.edit', $campaign)">{{ __('admin.plan_edit') }}</x-admin-action>
+                    </td>
+                </tr>
+            @endforeach
+        </x-admin-table>
+        <div class="mt-4">{{ $campaigns->links() }}</div>
+    @endif
+</div>
+@endsection
