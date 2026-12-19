@@ -2,39 +2,33 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Support\Facades\Route;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class ErrorPageTest extends TestCase
 {
-    protected function setUp(): void
+    use RefreshDatabase;
+
+    #[Test]
+    public function test_missing_pages_use_the_branded_error_screen(): void
     {
-        parent::setUp();
+        $this->get('/no-such-carmax-page')
+            ->assertNotFound()
+            ->assertSee('404', false)
+            ->assertSee(__('errors.heading_404'))
+            ->assertSee(config('app.name'), false)
+            ->assertSee(__('messages.home'))
+            ->assertSee(__('messages.dealers_nav'))
+            ->assertSee(route('search.form'), false)
+            ->assertSee(route('listings.newest'), false)
+            ->assertSee(route('pages.contact'), false);
 
-        config(['app.debug' => false]);
-
-        Route::middleware('web')->get('/__test/error/{code}', function (int $code) {
-            abort($code);
-        });
-    }
-
-    public function test_400_page_uses_branded_layout_in_bulgarian(): void
-    {
-        $this->withSession(['locale' => 'bg'])
-            ->get('/__test/error/400')
-            ->assertStatus(400)
-            ->assertSee('Грешка 400', false)
-            ->assertSee('Не успяхме да обработим заявката', false)
-            ->assertSee('Към началната страница', false);
-    }
-
-    public function test_500_page_uses_branded_layout_in_english(): void
-    {
-        $this->withSession(['locale' => 'en'])
-            ->get('/__test/error/500')
-            ->assertStatus(500)
-            ->assertSee('Error 500', false)
-            ->assertSee('An unexpected error occurred', false)
-            ->assertSee('Back to homepage', false);
+        foreach ([401, 403, 419, 429, 500, 503] as $code) {
+            $this->view('errors.'.$code)
+                ->assertSee((string) $code, false)
+                ->assertSee(__('errors.heading_'.$code))
+                ->assertSee(config('app.name'), false);
+        }
     }
 }
