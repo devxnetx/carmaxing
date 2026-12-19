@@ -47,6 +47,7 @@ return [
     'invoice_eik' => 'ЕИК',
     'invoice_vat' => 'ДДС',
     'tenders' => 'Търгове',
+    'my_tenders' => 'Моите търгове',
     'search_extended' => 'Разширено търсене',
     'search_form_title' => 'Търсене на автомобили — CARMAXING',
     'search_form_heading' => 'Търсене',

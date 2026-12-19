@@ -47,6 +47,7 @@ return [
     'invoice_eik' => 'UIC',
     'invoice_vat' => 'VAT',
     'tenders' => 'Tenders',
+    'my_tenders' => 'My tenders',
     'search_extended' => 'Advanced search',
     'search_form_title' => 'Search cars — CARMAXING',
     'search_form_heading' => 'Search',

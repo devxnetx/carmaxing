@@ -3,7 +3,17 @@
 @section('title', __('messages.dashboard'))
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-6 sm:py-8" x-data="{ boostOpen: @js((bool) ($openBoost ?? null)), boostAction: @js($openBoost ? route('listings.promote', $openBoost) : '') }">
+@php
+    $phoneListings = request()->has('tab') || request()->query('section') === 'listings' || (bool) ($openBoost ?? null);
+    $unread = app(\App\Services\ListingChat::class)->unreadCount($user);
+    $showTenders = app(\App\Services\PlatformSettings::class)->tendersEnabled();
+@endphp
+<div class="profile-page mx-auto max-w-7xl" x-data="{ boostOpen: @js((bool) ($openBoost ?? null)), boostAction: @js($openBoost ? route('listings.promote', $openBoost) : '') }">
+    @unless($phoneListings)
+        <x-profile-phone :user="$user" :unread="$unread" :tenders="$showTenders" />
+    @endunless
+
+    <div class="hidden px-4 py-8 lg:block">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold">{{ __('messages.my_listings') }}</h1>
@@ -67,37 +77,6 @@
         </a>
     </div>
 
-    <div class="mt-3 grid gap-3 lg:hidden">
-        <a href="{{ route('compare.index') }}" class="card flex items-center gap-3 p-4">
-            <x-icon name="compare" class="h-5 w-5 text-brand-600" />
-            <span class="text-sm font-medium">{{ __('messages.compare') }}</span>
-        </a>
-        <a href="{{ route('payments.index') }}" class="card flex items-center gap-3 p-4">
-            <x-icon name="receipt" class="h-5 w-5 text-brand-600" />
-            <span class="text-sm font-medium">{{ __('messages.payment_history') }}</span>
-        </a>
-        @if($user->isCompany())
-            <a href="{{ route('campaigns.index') }}" class="card flex items-center gap-3 p-4">
-                <x-icon name="image" class="h-5 w-5 text-brand-600" />
-                <span class="text-sm font-medium">{{ __('ads.nav') }}</span>
-            </a>
-        @endif
-        @if($user->isAdmin())
-            @foreach(\App\Support\AdminNavigation::areas() as $area)
-                <a href="{{ $area['url'] }}" class="card flex items-center gap-3 p-4">
-                    <x-icon :name="$area['icon']" class="h-5 w-5 text-brand-600" />
-                    <span class="text-sm font-medium">{{ $area['label'] }}</span>
-                </a>
-            @endforeach
-        @endif
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit" class="flex items-center gap-2 text-sm font-semibold text-red-600">
-                <x-icon name="logout" class="h-4 w-4" />{{ __('messages.logout') }}
-            </button>
-        </form>
-    </div>
-
     @if($user->isCompany() && $user->company)
         <div class="card mt-6 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-3">
@@ -116,8 +95,23 @@
             <a href="{{ route('company.edit') }}" class="btn-secondary text-sm">{{ __('messages.company_profile') }}</a>
         </div>
     @endif
+    </div>
 
-    <div class="mt-6 space-y-3 md:hidden">
+    @if($phoneListings)
+        <div class="px-4 py-4 lg:hidden">
+            <a href="{{ route('dashboard') }}" class="mb-4 inline-flex items-center gap-1 text-sm font-bold text-brand-600">
+                <x-icon name="chevron-left" class="h-4 w-4" />
+                {{ __('messages.profile_nav') }}
+            </a>
+            <div class="mb-4 flex flex-wrap gap-2">
+                <a href="{{ route('dashboard', ['section' => 'listings', 'tab' => 'active']) }}" class="rounded-lg px-4 py-2 text-sm font-medium {{ ($tab ?? 'active') === 'active' ? 'bg-brand-600 text-white' : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]' }}">
+                    {{ __('messages.listings_tab_active') }}
+                </a>
+                <a href="{{ route('dashboard', ['section' => 'listings', 'tab' => 'archived']) }}" class="rounded-lg px-4 py-2 text-sm font-medium {{ ($tab ?? 'active') === 'archived' ? 'bg-brand-600 text-white' : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]' }}">
+                    {{ __('messages.listings_tab_archived') }}
+                </a>
+            </div>
+            <div class="space-y-3">
         @forelse($listingStats as $row)
             @php $listing = $row['listing']; $stats = $row['stats']; @endphp
             <div class="card p-4">
@@ -168,9 +162,12 @@
         @empty
             <div class="card p-8 text-center text-[var(--color-text-muted)]">{{ __('messages.no_listings_yet') }}</div>
         @endforelse
-    </div>
+            </div>
+        </div>
+    @endif
 
-    <div class="mt-6 hidden overflow-hidden rounded-xl border border-[var(--color-border)] md:block">
+    <div class="hidden px-4 pb-8 lg:block">
+    <div class="overflow-hidden rounded-xl border border-[var(--color-border)]">
         <table class="w-full text-sm">
             <thead class="bg-[var(--color-surface-3)]">
                 <tr>
@@ -235,6 +232,7 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
     </div>
 
     <div
