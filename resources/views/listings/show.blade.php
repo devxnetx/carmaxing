@@ -38,14 +38,14 @@
 @endpush
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-6">
+<div class="listing-page mx-auto max-w-7xl px-4 py-6">
     <x-listing-print-header
         :listing="$listing"
         :latest-price-change="$latestPriceChange"
         :market-estimate="$marketEstimate"
     />
 
-    <x-breadcrumbs class="no-print mb-4" :items="[
+    <x-breadcrumbs class="listing-desktop-only no-print mb-4" :items="[
         ['name' => __('messages.home'), 'url' => route('home')],
         ['name' => $listing->brand->name, 'url' => route('search', ['brand_id' => $listing->brand_id])],
         ['name' => $listing->breadcrumbModelName(), 'url' => route('search', ['brand_id' => $listing->brand_id, 'model_id' => $listing->model_id])],
@@ -58,10 +58,52 @@
         </div>
     @endif
 
-    <div class="grid gap-8 lg:grid-cols-3">
-        <div class="order-2 space-y-6 lg:order-1 lg:col-span-2">
+    <style>
+        .listing-stack { display: flex; flex-direction: column; gap: 1.5rem; }
+        .listing-stack > .listing-main,
+        .listing-stack > .listing-side { display: contents; }
+        .listing-mobile-only { display: block; }
+        .listing-desktop-only { display: none; }
+        @media (max-width: 1023px) {
+            .listing-page { padding-top: 0; }
+            .listing-seller-bar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                z-index: 35;
+                margin: 0;
+                padding-top: env(safe-area-inset-top, 0px);
+                background: var(--color-surface);
+            }
+            .listing-stack { padding-top: calc(57px + env(safe-area-inset-top, 0px)); }
+        }
+        @media (min-width: 1024px) {
+            .listing-stack {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 2rem;
+                align-items: start;
+            }
+            .listing-stack > .listing-main,
+            .listing-stack > .listing-side { display: block; min-width: 0; }
+            .listing-main { grid-column: span 2; }
+            .listing-main > * + * { margin-top: 1.5rem; }
+            .listing-side { grid-column: 3; grid-row: 1; position: sticky; top: 5rem; align-self: start; }
+            .listing-related { grid-column: 1 / -1; }
+            .listing-mobile-only { display: none; }
+            .listing-desktop-only { display: block; }
+        }
+    </style>
+    <div class="listing-stack">
+        <x-listing-mobile-seller :listing="$listing" />
+        <div class="listing-main">
+            <div style="order:2">
+            <x-listing-gallery :listing="$listing" />
+            </div>
+
             @if($listing->has_vin || $listing->has_video || $listing->has_vr360)
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2" style="order:3">
                     @if($listing->has_vin)
                         <span class="badge bg-[var(--color-surface-3)]">VIN</span>
                     @endif
@@ -73,8 +115,6 @@
                     @endif
                 </div>
             @endif
-
-            <x-listing-gallery :listing="$listing" />
 
             @php
                 $highlightSpecs = array_values(array_filter([
@@ -91,7 +131,7 @@
             @endphp
 
             @if($highlightSpecs !== [])
-                <div class="card overflow-hidden">
+                <div class="card overflow-hidden" style="order:5">
                     <div class="grid grid-cols-2 gap-px bg-[var(--color-border)] sm:grid-cols-4">
                         @foreach(array_slice($highlightSpecs, 0, 8) as $spec)
                             <div class="flex flex-col bg-[var(--color-surface)] px-4 py-3 text-sm">
@@ -103,14 +143,7 @@
                 </div>
             @endif
 
-            @if($descriptionHtml)
-                <div class="card p-6">
-                    <h2 class="text-lg font-semibold">{{ __('messages.description') }}</h2>
-                    <div class="rich-text mt-4 max-w-none text-[var(--color-text)]">{!! $descriptionHtml !!}</div>
-                </div>
-            @endif
-
-            <div class="card p-6">
+            <div class="card p-6" style="order:6">
                 <h2 class="text-lg font-semibold">{{ __('messages.technical_data') }}</h2>
                 <div class="mt-4 grid gap-6 md:grid-cols-2">
                     <div>
@@ -165,45 +198,51 @@
                         </dl>
                     </div>
                 </div>
-
-                @if($featureCategories->isNotEmpty())
-                    <div class="mt-8 border-t border-[var(--color-border)] pt-6">
-                        <h3 class="mb-4 text-sm font-medium text-[var(--color-text-muted)]">{{ __('messages.features') }}</h3>
-                        <div class="space-y-5">
-                            @foreach($featureCategories as $category)
-                                <div>
-                                    <h4 class="mb-2 text-sm font-medium">{{ $category->name }}</h4>
-                                    <div class="flex flex-wrap gap-2">
-                                        @foreach($category->features as $feature)
-                                            <span class="badge bg-[var(--color-surface-3)] text-[var(--color-text)]">{{ $feature->name }}</span>
-                                        @endforeach
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-                @endif
             </div>
 
-            <div class="no-print space-y-8">
+            @if($featureCategories->isNotEmpty())
+                <div class="card p-6" style="order:7">
+                    <h2 class="text-lg font-semibold">{{ __('messages.features') }}</h2>
+                    <div class="mt-4 space-y-5">
+                        @foreach($featureCategories as $category)
+                            <div>
+                                <h3 class="mb-2 text-sm font-medium">{{ $category->name }}</h3>
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach($category->features as $feature)
+                                        <span class="badge bg-[var(--color-surface-3)] text-[var(--color-text)]">{{ $feature->name }}</span>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @if($descriptionHtml)
+                <div class="card p-6" style="order:8">
+                    <h2 class="text-lg font-semibold">{{ __('messages.description') }}</h2>
+                    <div class="rich-text mt-4 max-w-none text-[var(--color-text)]">{!! $descriptionHtml !!}</div>
+                </div>
+            @endif
+
+            <div class="listing-desktop-only no-print space-y-8">
                 <x-listing-seller-info :listing="$listing" />
-                <x-listing-contact-form :listing="$listing" />
                 <x-listing-chat :listing="$listing" />
             </div>
         </div>
 
-        <div class="no-print order-1 lg:order-2">
+        <div class="listing-side no-print">
             <x-listing-sidebar
                 :listing="$listing"
                 :is-favorited="$isFavorited"
                 :latest-price-change="$latestPriceChange"
                 :market-estimate="$marketEstimate"
+                style="order:4"
             />
         </div>
-    </div>
 
     @if($dealerListings->isNotEmpty())
-        <section class="no-print mt-12">
+        <section class="listing-related no-print" style="order:9">
             <div class="mb-4 flex items-center justify-between">
                 <h2 class="text-lg font-semibold">{{ __('messages.more_from_dealer') }}</h2>
                 @if($listing->company)
@@ -219,7 +258,7 @@
     @endif
 
     @if($similar->isNotEmpty())
-        <section class="no-print mt-12">
+        <section class="listing-related no-print" style="order:10">
             <h2 class="mb-4 text-lg font-semibold">{{ __('messages.similar') }}</h2>
             <div class="listing-cards-grid">
                 @foreach($similar as $item)
@@ -228,5 +267,6 @@
             </div>
         </section>
     @endif
+    </div>
 </div>
 @endsection

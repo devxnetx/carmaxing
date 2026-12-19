@@ -253,7 +253,9 @@ class ListingPayload
                 'name' => $listing->company?->name,
                 'phone' => $listing->contactPhone(),
                 'logo_url' => PublicUrl::storage($listing->company?->logoUrl()),
-                'listings_count' => $listing->company?->listings_count,
+                'listings_count' => $listing->company_id
+                    ? $listing->company?->listings_count
+                    : $listing->user?->listings_count,
                 'city' => $listing->company?->city,
             ],
             'web_url' => PublicUrl::page(route('listings.show', $listing)),

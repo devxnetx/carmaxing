@@ -16,7 +16,10 @@ class SearchScopeTest extends TestCase
     {
         $this->get(route('search.form'))
             ->assertOk()
-            ->assertSee(__('messages.search_form_heading'));
+            ->assertSee(__('messages.search_form_heading'))
+            ->assertSee(__('messages.brand_and_model'))
+            ->assertSee(__('messages.clear_search'))
+            ->assertSee('app-search-bar', false);
     }
 
     #[Test]

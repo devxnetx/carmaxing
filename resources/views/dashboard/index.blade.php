@@ -67,6 +67,37 @@
         </a>
     </div>
 
+    <div class="mt-3 grid gap-3 lg:hidden">
+        <a href="{{ route('compare.index') }}" class="card flex items-center gap-3 p-4">
+            <x-icon name="compare" class="h-5 w-5 text-brand-600" />
+            <span class="text-sm font-medium">{{ __('messages.compare') }}</span>
+        </a>
+        <a href="{{ route('payments.index') }}" class="card flex items-center gap-3 p-4">
+            <x-icon name="receipt" class="h-5 w-5 text-brand-600" />
+            <span class="text-sm font-medium">{{ __('messages.payment_history') }}</span>
+        </a>
+        @if($user->isCompany())
+            <a href="{{ route('campaigns.index') }}" class="card flex items-center gap-3 p-4">
+                <x-icon name="image" class="h-5 w-5 text-brand-600" />
+                <span class="text-sm font-medium">{{ __('ads.nav') }}</span>
+            </a>
+        @endif
+        @if($user->isAdmin())
+            @foreach(\App\Support\AdminNavigation::areas() as $area)
+                <a href="{{ $area['url'] }}" class="card flex items-center gap-3 p-4">
+                    <x-icon :name="$area['icon']" class="h-5 w-5 text-brand-600" />
+                    <span class="text-sm font-medium">{{ $area['label'] }}</span>
+                </a>
+            @endforeach
+        @endif
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="flex items-center gap-2 text-sm font-semibold text-red-600">
+                <x-icon name="logout" class="h-4 w-4" />{{ __('messages.logout') }}
+            </button>
+        </form>
+    </div>
+
     @if($user->isCompany() && $user->company)
         <div class="card mt-6 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-3">

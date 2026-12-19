@@ -54,7 +54,10 @@
         @endif
     @endisset
 
-    @if($listing->company || $listing->contactPhone())
+    @php
+        $printPhone = auth()->check() ? $listing->contactPhone() : null;
+    @endphp
+    @if($listing->company || $printPhone)
         <div class="mt-4 border-t border-gray-200 pt-4 text-sm">
             <strong>{{ __('messages.seller_info') }}:</strong>
             @if($listing->company)
@@ -62,8 +65,8 @@
             @else
                 {{ __('messages.private_seller') }}
             @endif
-            @if($listing->contactPhone())
-                · {{ $listing->contactPhone() }}
+            @if($printPhone)
+                · {{ $printPhone }}
             @endif
         </div>
     @endif

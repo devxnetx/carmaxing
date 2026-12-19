@@ -6,6 +6,7 @@
     'linked' => true,
     'pageTitle' => false,
     'showCover' => true,
+    'listing' => null,
 ])
 
 @php
@@ -68,7 +69,9 @@
                 </div>
             </div>
 
-            @if($displayPhone)
+            @if($listing)
+                <x-listing-seller-actions :listing="$listing" />
+            @elseif($displayPhone)
                 <x-phone-reveal-button
                     :phone="$displayPhone"
                     :phone-click-url="$phoneClickUrl"

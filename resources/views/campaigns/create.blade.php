@@ -19,7 +19,16 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('campaigns.store') }}" enctype="multipart/form-data" class="mt-6 space-y-4">
+    <form
+        method="POST"
+        action="{{ route('campaigns.store') }}"
+        enctype="multipart/form-data"
+        class="mt-6 space-y-4"
+        x-data="{
+            spot: @js(old('spot', '')),
+            phoneSpots: @js(collect($spots)->filter(fn ($spot) => $spot->hasMobile())->map(fn ($spot) => $spot->value)->values()),
+        }"
+    >
         @csrf
         <div>
             <label class="label">{{ __('ads.heading') }}</label>
@@ -27,13 +36,12 @@
         </div>
         <div>
             <label class="label">{{ __('ads.spot') }}</label>
-            <select name="spot" class="input" required>
+            <select name="spot" class="input" x-model="spot" required>
                 <option value="">—</option>
                 @foreach($spots as $spot)
-                    <option value="{{ $spot->value }}" @selected(old('spot') === $spot->value)>{{ $spot->label() }} ({{ $spot->desktopSizeLabel() }} / {{ $spot->mobileSizeLabel() }})</option>
+                    <option value="{{ $spot->value }}" @selected(old('spot') === $spot->value)>{{ $spot->label() }} ({{ $spot->optionSizeLabel() }})</option>
                 @endforeach
             </select>
-            <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('ads.mobile_hint') }}</p>
         </div>
         <div>
             <label class="label">{{ __('ads.choose_pack') }}</label>
@@ -60,9 +68,10 @@
             <label class="label">{{ __('ads.desktop_image') }}</label>
             <input name="desktop_image" type="file" accept="image/*" class="input" required>
         </div>
-        <div>
+        <div x-show="phoneSpots.includes(spot)" x-cloak>
             <label class="label">{{ __('ads.mobile_image') }}</label>
-            <input name="mobile_image" type="file" accept="image/*" class="input">
+            <input name="mobile_image" type="file" accept="image/*" class="input" :disabled="!phoneSpots.includes(spot)">
+            <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('ads.mobile_hint') }}</p>
         </div>
         <button type="submit" class="btn-primary">{{ __('ads.pay') }}</button>
     </form>

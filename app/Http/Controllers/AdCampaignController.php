@@ -60,12 +60,14 @@ class AdCampaignController extends Controller
                 'max:4096',
                 $spot ? Rule::dimensions()->width($spot->desktopWidth())->height($spot->desktopHeight()) : null,
             ]),
-            'mobile_image' => array_filter([
-                'nullable',
-                'image',
-                'max:4096',
-                $spot ? Rule::dimensions()->width($spot->mobileWidth())->height($spot->mobileHeight()) : null,
-            ]),
+            'mobile_image' => $spot && ! $spot->hasMobile()
+                ? ['prohibited']
+                : array_filter([
+                    'nullable',
+                    'image',
+                    'max:4096',
+                    $spot ? Rule::dimensions()->width($spot->mobileWidth())->height($spot->mobileHeight()) : null,
+                ]),
         ], [
             'spot.required' => __('ads.spot_required'),
             'link.url' => __('ads.link_invalid'),
@@ -78,6 +80,7 @@ class AdCampaignController extends Controller
             'mobile_image.image' => __('ads.image_type'),
             'mobile_image.max' => __('ads.image_type'),
             'mobile_image.dimensions' => __('ads.mobile_dimensions', ['size' => $spot?->mobileSizeLabel() ?? '300×250']),
+            'mobile_image.prohibited' => __('ads.mobile_not_used'),
         ]);
 
         try {
@@ -97,7 +100,7 @@ class AdCampaignController extends Controller
             ->each(fn (AdCampaign $pending) => $this->checkout->deleteCampaign($pending));
 
         $desktop = $request->file('desktop_image')->store('campaigns', 'public');
-        $mobile = $request->file('mobile_image')?->store('campaigns', 'public');
+        $mobile = $spot?->hasMobile() ? $request->file('mobile_image')?->store('campaigns', 'public') : null;
 
         $campaign = AdCampaign::query()->create([
             'user_id' => $user->id,

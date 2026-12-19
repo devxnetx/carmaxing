@@ -105,6 +105,7 @@ class AppApiTest extends TestCase
             ->assertJsonPath('data.seller.name', 'Ratola Motors')
             ->assertJsonPath('data.seller.id', $company->id)
             ->assertJsonPath('data.seller.phone', '0888000111')
+            ->assertJsonPath('data.seller.listings_count', 1)
             ->assertJsonPath('data.vin', 'WBA12345678901234');
 
         $this->assertStringContainsString(
@@ -115,6 +116,13 @@ class AppApiTest extends TestCase
         $this->assertStringStartsWith('https://proekt-damqnovi.online/', (string) $detail->json('data.web_url'));
 
         $this->getJson('/api/app/listings/'.$listing->id.'999')->assertNotFound();
+
+        $private = $this->createListing(ListingStatus::Published, 'Private seller car');
+        $this->getJson('/api/app/listings/'.$private->id)
+            ->assertOk()
+            ->assertJsonPath('data.seller.type', 'private')
+            ->assertJsonPath('data.seller.name', null)
+            ->assertJsonPath('data.seller.listings_count', 1);
     }
 
     #[Test]

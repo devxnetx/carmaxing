@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class Listing extends Model
@@ -65,12 +64,6 @@ class Listing extends Model
 
     protected static function booted(): void
     {
-        static::saved(function (Listing $listing) {
-            if ($listing->wasChanged('status')) {
-                Cache::forget('stats:published_listings');
-            }
-        });
-
         static::saving(function (Listing $listing) {
             if ($listing->brand_id && $listing->model_id) {
                 $listing->loadMissing(['brand', 'model.parent']);

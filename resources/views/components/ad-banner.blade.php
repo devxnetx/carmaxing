@@ -2,6 +2,7 @@
     'spot' => null,
     'campaign' => null,
     'span' => false,
+    'desktopOnly' => false,
 ])
 
 @php
@@ -11,7 +12,10 @@
 @endphp
 
 @if($campaign && $image)
-    <div @if($span) style="grid-column: 1 / -1" @endif {{ $attributes->class(['mb-4']) }}>
+    @if($desktopOnly)
+        <style>.ad-desktop-only{display:none}@media (min-width:1024px){.ad-desktop-only{display:block}}</style>
+    @endif
+    <div @if($span) style="grid-column: 1 / -1" @endif {{ $attributes->class([$desktopOnly ? 'ad-desktop-only mb-4' : 'mb-4']) }}>
         <a href="{{ $campaign->link }}" target="_blank" rel="sponsored noopener noreferrer" class="block">
             <img
                 src="{{ $image }}"

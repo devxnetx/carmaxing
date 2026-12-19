@@ -75,7 +75,10 @@ class AppListingChatTest extends TestCase
         $this->actingAs($buyer)
             ->get('/messages/'.$conversationId)
             ->assertOk()
-            ->assertSee('Да, налична е.');
+            ->assertSee('Да, налична е.')
+            ->assertSee('chat-inbox', false)
+            ->assertSee('100dvh', false)
+            ->assertDontSee('<footer', false);
 
         $this->actingAs($seller, 'sanctum')
             ->getJson('/api/app/my/listings/'.$listingId)

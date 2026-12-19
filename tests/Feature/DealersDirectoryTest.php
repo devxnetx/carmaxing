@@ -3,13 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\AccountType;
-use App\Enums\ListingStatus;
 use App\Models\Company;
-use App\Models\Listing;
 use App\Models\Region;
 use App\Models\User;
-use App\Models\VehicleBrand;
-use App\Models\VehicleModel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -108,6 +104,8 @@ class DealersDirectoryTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee(__('messages.newest_nav'))
-            ->assertSee(__('messages.dealers_nav'));
+            ->assertSee(__('messages.dealers_nav'))
+            ->assertSee(__('messages.search_in_bulgaria'))
+            ->assertSee('header.site-header', false);
     }
 }

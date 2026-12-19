@@ -6,12 +6,17 @@ use App\Enums\ListingStatus;
 use App\Models\Company;
 use App\Models\Listing;
 use App\Models\ListingPriceChange;
+use App\Models\Region;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\VehicleBrand;
+use App\Models\VehicleModel;
+use App\Services\ListingChat;
 use App\Services\ListingShowService;
 use App\Services\MobileBg\MobileBgAdData;
 use App\Services\MobileBg\MobileBgImporter;
+use App\Support\PhoneNumber;
+use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -27,7 +32,7 @@ class ListingShowCacheTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
         Cache::flush();
     }
 
@@ -41,7 +46,20 @@ class ListingShowCacheTest extends TestCase
             route('listings.show', $listing),
         );
 
-        $this->get(route('listings.show', $listing))->assertOk()->assertSee('10,000');
+        $this->get(route('listings.show', $listing))
+            ->assertOk()
+            ->assertSee('10,000')
+            ->assertSee(__('messages.seller_message'))
+            ->assertSee(__('messages.profile_nav'))
+            ->assertSee(__('messages.new_listing'))
+            ->assertSee('phone-nav-create', false)
+            ->assertSee('listing-seller-bar', false)
+            ->assertSee('position: fixed', false)
+            ->assertSeeInOrder(['listing-seller-btn call', 'listing-seller-btn message'], false)
+            ->assertSee('listing-mobile-only', false)
+            ->assertSee('order:2', false)
+            ->assertSee('order:4', false)
+            ->assertSee('order:6', false);
         $this->get('/listings/'.$listing->slug)->assertRedirect(route('listings.show', $listing));
 
         $listing->update(['price' => 15000]);
@@ -106,7 +124,7 @@ class ListingShowCacheTest extends TestCase
             'user_id' => $owner->id,
             'name' => 'Import Dealer',
             'slug' => 'import-dealer',
-            'region_id' => (int) \App\Models\Region::query()->value('id'),
+            'region_id' => (int) Region::query()->value('id'),
             'city' => 'Sofia',
         ]);
 
@@ -183,15 +201,39 @@ class ListingShowCacheTest extends TestCase
         ];
     }
 
+    #[Test]
+    public function test_seller_phone_stays_hidden_until_login_and_message_opens_presets(): void
+    {
+        $seller = User::factory()->create(['phone' => '+359888111222']);
+        $listing = $this->createListing(ListingStatus::Published, $seller);
+        $formatted = PhoneNumber::formatForDisplay('+359888111222');
+
+        $this->get(route('listings.show', $listing))
+            ->assertOk()
+            ->assertSee(__('messages.seller_message'))
+            ->assertSee(__('messages.phone_call_hint'))
+            ->assertSee(route('login', ['redirect' => route('listings.show', $listing)]), false)
+            ->assertDontSee($formatted, false)
+            ->assertDontSee('888111222', false);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('listings.show', $listing))
+            ->assertOk()
+            ->assertSee($formatted, false)
+            ->assertSee(ListingChat::PROMPTS['interest'], false)
+            ->assertSee(ListingChat::PROMPTS['available'], false)
+            ->assertSee(ListingChat::PROMPTS['price'], false);
+    }
+
     private function createListing(ListingStatus $status, ?User $user = null, int $price = 10000): Listing
     {
         $user ??= User::factory()->create();
 
         return Listing::query()->create([
             'user_id' => $user->id,
-            'brand_id' => (int) \App\Models\VehicleBrand::query()->value('id'),
-            'model_id' => (int) \App\Models\VehicleModel::query()->value('id'),
-            'region_id' => (int) \App\Models\Region::query()->value('id'),
+            'brand_id' => (int) VehicleBrand::query()->value('id'),
+            'model_id' => (int) VehicleModel::query()->value('id'),
+            'region_id' => (int) Region::query()->value('id'),
             'city' => 'Sofia',
             'title' => 'Test listing '.Str::random(4),
             'slug' => 'test-listing-'.Str::lower(Str::random(8)),

@@ -6,9 +6,8 @@
     @if($listing->company)
         <x-company-profile-card
             :company="$listing->company"
+            :listing="$listing"
             :listings-count="$listing->company->listings_count ?? null"
-            :phone="$listing->contactPhone()"
-            :phone-click-url="route('listings.phone-click', $listing)"
             :show-cover="false"
         />
     @else
@@ -24,13 +23,7 @@
                     </div>
                 </div>
 
-                @if($listing->contactPhone())
-                    <x-phone-reveal-button
-                        :phone="$listing->contactPhone()"
-                        :phone-click-url="route('listings.phone-click', $listing)"
-                        class="btn-primary w-full shrink-0 sm:w-auto"
-                    />
-                @endif
+                <x-listing-seller-actions :listing="$listing" />
             </div>
         </div>
     @endif

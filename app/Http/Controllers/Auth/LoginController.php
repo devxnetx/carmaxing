@@ -16,11 +16,13 @@ use Illuminate\View\View;
 
 class LoginController extends Controller
 {
-    public function show(): View|RedirectResponse
+    public function show(Request $request): View|RedirectResponse
     {
         if (auth()->check()) {
             return redirect()->to($this->homeFor(auth()->user()));
         }
+
+        $this->rememberReturnUrl($request);
 
         return view('auth.login');
     }
@@ -97,6 +99,25 @@ class LoginController extends Controller
         }
 
         return redirect()->intended($this->homeFor($user));
+    }
+
+    private function rememberReturnUrl(Request $request): void
+    {
+        $redirect = $request->query('redirect');
+
+        if (! is_string($redirect) || $redirect === '') {
+            return;
+        }
+
+        $sameSitePath = str_starts_with($redirect, '/') && ! str_starts_with($redirect, '//');
+        $scheme = parse_url($redirect, PHP_URL_SCHEME);
+        $host = parse_url($redirect, PHP_URL_HOST);
+        $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+        $sameHost = in_array($scheme, ['http', 'https'], true) && $host !== null && $host === $appHost;
+
+        if ($sameSitePath || $sameHost) {
+            $request->session()->put('url.intended', $redirect);
+        }
     }
 
     private function findOrCreate(string $email): User

@@ -51,7 +51,9 @@ class ListingController extends Controller
             'model.parent',
             'region',
             'images',
-            'user',
+            'user' => fn ($query) => $query->withCount([
+                'listings as listings_count' => fn ($listings) => $listings->where('status', ListingStatus::Published),
+            ]),
             'features.category',
             'priceChanges',
             'company' => fn ($query) => $query->withCount([

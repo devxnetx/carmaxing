@@ -30,6 +30,10 @@ class AdCampaignSelector
             return $this->resolved[$key];
         }
 
+        if ($mobile && ! $spot->hasMobile()) {
+            return $this->resolved[$key] = null;
+        }
+
         return $this->resolved[$key] = $this->pick($spot, $mobile);
     }
 

@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Listing;
-use App\Models\Tender;
 use App\Enums\SearchScope;
+use App\Models\Company;
+use App\Models\Tender;
 use App\Services\CatalogCountService;
 use App\Services\NewestListingsService;
 use App\Services\RecentlyViewedService;
@@ -12,7 +12,6 @@ use App\Services\SearchFilterHelper;
 use App\Support\CatalogCache;
 use App\Support\LocationCatalog;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -48,9 +47,8 @@ class HomeController extends Controller
             'regions' => CatalogCache::regions(),
             'featureCategories' => CatalogCache::featureCategories(),
             'newestListings' => $this->newestListings->preview(12),
-            'stats' => [
-                'total' => Cache::remember('stats:published_listings', 300, fn () => Listing::query()->published()->count()),
-            ],
+            'bulgariaCount' => $this->catalogCounts->publishedBulgariaCount(),
+            'dealerCount' => Company::query()->count(),
             'favoritedIds' => $favoritedIds,
             'countries' => LocationCatalog::countriesForLocale(),
             'recentlyViewed' => $this->recentlyViewed->listings($request),

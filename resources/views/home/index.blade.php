@@ -5,19 +5,61 @@
 @section('canonical', route('home'))
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-8">
-    @php $homeBanner = app(\App\Services\Ads\AdCampaignSelector::class)->show(\App\Support\AdSpot::HomeAboveSearch); @endphp
-    <section class="mb-10">
-        @if($homeBanner)
-            <h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">{{ config('app.name', 'CARMAXING') }}</h1>
+<style>
+    .home-place { display: flex; flex-direction: column; align-items: center; padding: 16px 16px 18px; text-align: center; }
+    .home-place-icon { height: 112px; display: flex; align-items: center; justify-content: center; }
+    .home-place-title { margin-top: 8px; font-size: 20px; font-weight: 800; }
+    .home-place-meta { margin-top: 6px; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--color-text-muted); }
+    @media (max-width: 1023px) {
+        .home-shell { padding-top: 1rem; padding-bottom: 1rem; }
+        .home-more { display: none; }
+    }
+</style>
+<div class="home-shell mx-auto max-w-7xl px-4 py-8">
+    <div class="mb-4 space-y-3 lg:hidden">
+        <a href="{{ route('search.form') }}" class="home-place card">
+            <span class="home-place-icon" aria-hidden="true">
+                <svg width="168" height="112" viewBox="0 0 168 112">
+                    <polygon points="4.0,4.0 18.9,13.9 38.3,19.4 60.4,22.3 82.5,17.5 101.8,10.2 121.2,13.9 140.5,11.3 157.1,23.0 164.0,35.9 157.1,54.2 147.4,68.8 151.6,83.5 129.5,90.8 107.4,99.9 82.5,107.3 54.8,108.0 30.0,106.5 13.4,96.3 5.1,78.0 17.5,63.3 5.1,43.2 6.5,23.0 4.0,4.0" fill="var(--color-brand-600)" />
+                    <circle cx="78" cy="58" r="16" fill="none" stroke="#ffffff" stroke-width="5" />
+                    <line x1="90" y1="70" x2="104" y2="84" stroke="#ffffff" stroke-width="5" stroke-linecap="round" />
+                </svg>
+            </span>
+            <span class="home-place-title">{{ __('messages.search_in_bulgaria') }}</span>
+            <span class="home-place-meta">
+                <x-icon name="search" class="h-4 w-4" />
+                {{ number_format($bulgariaCount) }} {{ __('messages.listings_count_short') }}
+            </span>
+        </a>
+        <a href="{{ route('dealers.index') }}" class="home-place card">
+            <span class="home-place-icon" aria-hidden="true">
+                <svg width="168" height="112" viewBox="0 0 168 112">
+                    <polygon points="34,48 84,16 134,48" fill="var(--color-brand-600)" />
+                    <rect x="46" y="46" width="76" height="52" rx="4" fill="var(--color-brand-600)" />
+                    <rect x="58" y="58" width="16" height="14" fill="#ffffff" />
+                    <rect x="94" y="58" width="16" height="14" fill="#ffffff" />
+                    <rect x="76" y="70" width="16" height="28" fill="#ffffff" />
+                </svg>
+            </span>
+            <span class="home-place-title">{{ __('messages.dealers_nav') }}</span>
+            <span class="home-place-meta">
+                <x-icon name="search" class="h-4 w-4" />
+                {{ number_format($dealerCount) }} {{ __('messages.dealers_count_label') }}
+            </span>
+        </a>
+    </div>
+
+    <div class="hidden lg:block">
+    @php
+        $homeBanner = \App\Support\Device::isMobile()
+            ? null
+            : app(\App\Services\Ads\AdCampaignSelector::class)->show(\App\Support\AdSpot::HomeAboveSearch);
+    @endphp
+    @if($homeBanner)
+        <section class="mb-10">
             <x-ad-banner :campaign="$homeBanner" />
-        @else
-            <h1 class="text-3xl font-bold tracking-tight">{{ config('app.name', 'CARMAXING') }}</h1>
-            @if($stats['total'] > 0)
-                <p class="mt-1 text-sm text-brand-600">{{ number_format($stats['total']) }} {{ __('messages.results') }}</p>
-            @endif
-        @endif
-    </section>
+        </section>
+    @endif
 
     <section class="mb-10">
         <x-search-form
@@ -34,7 +76,9 @@
         />
     </section>
 
-    <x-ad-banner :spot="\App\Support\AdSpot::HomeBelowSearch" />
+    @unless(\App\Support\Device::isMobile())
+        <x-ad-banner :spot="\App\Support\AdSpot::HomeBelowSearch" />
+    @endunless
 
     @if($expiringTenders->isNotEmpty())
         <section class="mb-10">
@@ -60,12 +104,13 @@
             </div>
         </section>
     @endif
+    </div>
 
     @if($newestListings->isNotEmpty())
         <section>
             <div class="mb-4 flex items-center justify-between">
                 <h2 class="text-lg font-semibold">{{ __('messages.newest_cars') }}</h2>
-                <a href="{{ route('listings.newest') }}" class="text-sm text-brand-600 hover:underline">{{ __('messages.browse_more') }} →</a>
+                <a href="{{ route('listings.newest') }}" class="home-more text-sm text-brand-600 hover:underline">{{ __('messages.browse_more') }} →</a>
             </div>
             <div class="listing-cards-grid">
                 <x-listing-card-loop :listings="$newestListings" :favorited-ids="$favoritedIds" />

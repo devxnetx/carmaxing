@@ -7,6 +7,7 @@ enum AdSpot: string
     case HomeAboveSearch = 'home_above_search';
     case HomeBelowSearch = 'home_below_search';
     case BetweenListingCards = 'between_listing_cards';
+    case ListingSidebar = 'listing_sidebar';
 
     public function label(): string
     {
@@ -18,15 +19,21 @@ enum AdSpot: string
         return match ($this) {
             self::HomeAboveSearch => 970,
             self::HomeBelowSearch, self::BetweenListingCards => 728,
+            self::ListingSidebar => 300,
         };
     }
 
     public function desktopHeight(): int
     {
         return match ($this) {
-            self::HomeAboveSearch => 250,
+            self::HomeAboveSearch, self::ListingSidebar => 250,
             self::HomeBelowSearch, self::BetweenListingCards => 90,
         };
+    }
+
+    public function hasMobile(): bool
+    {
+        return $this !== self::ListingSidebar;
     }
 
     public function mobileWidth(): int
@@ -47,6 +54,15 @@ enum AdSpot: string
     public function mobileSizeLabel(): string
     {
         return $this->mobileWidth().'×'.$this->mobileHeight();
+    }
+
+    public function optionSizeLabel(): string
+    {
+        if (! $this->hasMobile()) {
+            return $this->desktopSizeLabel();
+        }
+
+        return $this->desktopSizeLabel().' / '.$this->mobileSizeLabel();
     }
 
     /** @return array<int, self> */

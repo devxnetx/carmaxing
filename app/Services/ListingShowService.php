@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ListingStatus;
 use App\Models\Listing;
+use App\Models\ListingPriceChange;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -20,7 +21,7 @@ class ListingShowService
      *     dealerListings: Collection,
      *     featureCategories: Collection,
      *     marketEstimate: ?array,
-     *     latestPriceChange: ?\App\Models\ListingPriceChange
+     *     latestPriceChange: ?ListingPriceChange
      * }
      */
     public function cachedShowData(Listing $listing): array
@@ -69,7 +70,7 @@ class ListingShowService
      *     dealerListings: Collection,
      *     featureCategories: Collection,
      *     marketEstimate: ?array,
-     *     latestPriceChange: ?\App\Models\ListingPriceChange
+     *     latestPriceChange: ?ListingPriceChange
      * }
      */
     private function buildShowData(Listing $listing): array
@@ -82,7 +83,9 @@ class ListingShowService
                 'region',
                 'images',
                 'features.category',
-                'user',
+                'user' => fn ($query) => $query->withCount([
+                    'listings as listings_count' => fn ($q) => $q->where('status', ListingStatus::Published),
+                ]),
                 'priceChanges',
                 'company' => fn ($query) => $query
                     ->with('region')

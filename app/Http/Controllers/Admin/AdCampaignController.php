@@ -31,8 +31,9 @@ class AdCampaignController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
+        $spot = AdSpot::tryFrom((string) $data['spot']);
         $desktop = $request->file('desktop_image')->store('campaigns', 'public');
-        $mobile = $request->file('mobile_image')?->store('campaigns', 'public');
+        $mobile = $spot?->hasMobile() ? $request->file('mobile_image')?->store('campaigns', 'public') : null;
 
         AdCampaign::query()->create([
             ...$this->attributes($data),
@@ -63,7 +64,14 @@ class AdCampaignController extends Controller
             $attributes['desktop_image_path'] = $request->file('desktop_image')->store('campaigns', 'public');
         }
 
-        if ($request->hasFile('mobile_image')) {
+        $spot = AdSpot::tryFrom((string) $data['spot']);
+
+        if ($spot && ! $spot->hasMobile()) {
+            if ($campaign->mobile_image_path) {
+                Storage::disk('public')->delete($campaign->mobile_image_path);
+            }
+            $attributes['mobile_image_path'] = null;
+        } elseif ($request->hasFile('mobile_image')) {
             Storage::disk('public')->delete($campaign->mobile_image_path);
             $attributes['mobile_image_path'] = $request->file('mobile_image')->store('campaigns', 'public');
         }
@@ -94,12 +102,16 @@ class AdCampaignController extends Controller
                 'max:4096',
                 $spot ? Rule::dimensions()->width($spot->desktopWidth())->height($spot->desktopHeight()) : null,
             ]),
-            'mobile_image' => array_filter([
-                'nullable',
-                'image',
-                'max:4096',
-                $spot ? Rule::dimensions()->width($spot->mobileWidth())->height($spot->mobileHeight()) : null,
-            ]),
+            'mobile_image' => $spot && ! $spot->hasMobile()
+                ? ['prohibited']
+                : array_filter([
+                    'nullable',
+                    'image',
+                    'max:4096',
+                    $spot ? Rule::dimensions()->width($spot->mobileWidth())->height($spot->mobileHeight()) : null,
+                ]),
+        ], [
+            'mobile_image.prohibited' => __('ads.mobile_not_used'),
         ]);
     }
 

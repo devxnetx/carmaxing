@@ -7,7 +7,14 @@
     $redirect = request('redirect');
     $authQuery = $redirect ? '?redirect='.urlencode($redirect) : '';
 @endphp
-<div class="mx-auto flex min-h-[60vh] max-w-md items-center px-4 py-12">
+<div class="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 py-12">
+    <div class="mb-4 flex items-center gap-2 lg:hidden">
+        <x-theme-switch />
+        <div class="flex h-7 items-stretch overflow-hidden rounded-full border border-[var(--color-border)] text-xs font-semibold">
+            <a href="{{ route('locale.switch', 'bg') }}" class="flex items-center px-2 {{ app()->getLocale() === 'bg' ? 'bg-brand-600 text-white' : '' }}">BG</a>
+            <a href="{{ route('locale.switch', 'en') }}" class="flex items-center px-2 {{ app()->getLocale() === 'en' ? 'bg-brand-600 text-white' : '' }}">EN</a>
+        </div>
+    </div>
     <div class="card w-full p-8">
         <h1 class="text-2xl font-bold text-center">{{ __('messages.login') }}</h1>
         <p class="mt-2 text-center text-sm text-[var(--color-text-muted)]">{{ __('messages.login_email_subtitle') }}</p>

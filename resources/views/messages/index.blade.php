@@ -3,7 +3,7 @@
 @section('title', 'Съобщения')
 
 @section('content')
-<div class="mx-auto max-w-6xl px-4 py-6">
+<div class="chat-page mx-auto max-w-6xl px-4 py-6">
     <style>
         .chat-shell { display: flex; min-height: 70vh; overflow: hidden; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); }
         .chat-list { width: 22rem; max-width: 100%; overflow: auto; border-right: 1px solid var(--color-border); }
@@ -26,6 +26,13 @@
             .chat-list { width: auto; border-right: 0; border-bottom: 1px solid var(--color-border); max-height: 42vh; }
             .chat-shell[data-open="1"] .chat-list { display: none; }
             .chat-shell[data-open="0"] .chat-pane { display: none; }
+        }
+        @media (min-width: 1024px) {
+            body.chat-inbox { height: 100dvh; overflow: hidden; }
+            body.chat-inbox main { display: flex; flex-direction: column; min-height: 0; }
+            .chat-page { display: flex; flex: 1; width: 100%; max-width: none; min-height: 0; margin: 0; padding: 0; }
+            .chat-shell { flex: 1; width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; }
+            .chat-list, .chat-pane, .chat-log { min-height: 0; }
         }
     </style>
 
@@ -64,7 +71,7 @@
                         <a href="{{ route('listings.show', $thread['listing_slug']) }}" class="text-sm text-[var(--color-text-muted)]">{{ $thread['listing_title'] }}</a>
                     @endif
                 </header>
-                <div class="chat-log">
+                <div class="chat-log" x-init="$el.scrollTop = $el.scrollHeight">
                     @foreach($thread['messages'] as $message)
                         <div class="bubble {{ $message['mine'] ? 'mine' : 'theirs' }}">
                             @if($message['body']){{ $message['body'] }}@endif

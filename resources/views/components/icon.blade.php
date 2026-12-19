@@ -79,6 +79,10 @@
         @case('send')
             <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" />
             @break
+        @case('calculator')
+            <rect x="5" y="3" width="14" height="18" rx="2" />
+            <path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" />
+            @break
         @case('image')
             <rect x="4" y="5" width="16" height="14" rx="2" />
             <circle cx="9" cy="10" r="1.5" />
@@ -132,6 +136,12 @@
             @break
         @case('home')
             <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z" />
+            @break
+        @case('car')
+            <path d="M3 13h18l-2-6H5z" />
+            <path d="M5 13v3M19 13v3M3 16h18" />
+            <circle cx="7.5" cy="16.5" r="1.5" />
+            <circle cx="16.5" cy="16.5" r="1.5" />
             @break
         @case('search')
             <circle cx="11" cy="11" r="6" />

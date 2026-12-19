@@ -13,7 +13,7 @@
     $isOwner = auth()->id() === $listing->user_id;
 @endphp
 
-<div class="space-y-4 lg:sticky lg:top-20 lg:self-start">
+<div {{ $attributes->class('space-y-4 lg:sticky lg:top-20 lg:self-start') }}>
     <div class="card p-6">
         <h1 class="text-xl font-bold leading-tight">
             {{ $listing->vehicleName() }}
@@ -27,33 +27,110 @@
             </p>
         @endif
 
-        <div class="mt-4" @if($listing->hasFixedPrice() && $listing->priceChanges->isNotEmpty()) x-data="{ priceHistoryOpen: false }" @endif>
+        <div class="mt-4" @if($listing->hasFixedPrice()) x-data="{ priceHistoryOpen: false, leasingOpen: false }" @endif>
             @if($listing->price_on_request)
                 <div class="text-2xl font-bold text-brand-600">{{ __('messages.price_on_request') }}</div>
             @else
-                <div class="flex flex-wrap items-center gap-2">
-                    <div class="text-3xl font-bold text-brand-600">
-                        {{ number_format($listing->price) }} {{ __('messages.eur') }}
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="text-3xl font-bold text-brand-600">
+                                {{ number_format($listing->price) }} {{ __('messages.eur') }}
+                            </div>
+                            @if($listing->priceChanges->isNotEmpty())
+                                <button
+                                    type="button"
+                                    @click="priceHistoryOpen = true"
+                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-border)] text-[var(--color-text-muted)] transition hover:border-brand-500 hover:bg-[var(--color-surface-3)] hover:text-brand-600"
+                                    title="{{ __('messages.price_history_title') }}"
+                                    aria-label="{{ __('messages.price_history_title') }}"
+                                >
+                                    <x-icon name="arrows-up-down" class="h-4 w-4" />
+                                </button>
+                            @endif
+                        </div>
+                        <div class="text-sm text-[var(--color-text-muted)]">{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
                     </div>
-                    @if($listing->priceChanges->isNotEmpty())
-                        <button
-                            type="button"
-                            @click="priceHistoryOpen = true"
-                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-border)] text-[var(--color-text-muted)] transition hover:border-brand-500 hover:bg-[var(--color-surface-3)] hover:text-brand-600"
-                            title="{{ __('messages.price_history_title') }}"
-                            aria-label="{{ __('messages.price_history_title') }}"
-                        >
-                            <x-icon name="arrows-up-down" class="h-4 w-4" />
-                        </button>
-                    @endif
+                    <button
+                        type="button"
+                        @click="leasingOpen = true"
+                        class="btn-secondary shrink-0 text-sm text-brand-600"
+                    >
+                        <x-icon name="calculator" class="h-4 w-4" />
+                        {{ __('messages.leasing') }}
+                    </button>
                 </div>
-                <div class="text-sm text-[var(--color-text-muted)]">{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
             @endif
             @if($listing->price_negotiable && $listing->hasFixedPrice())
                 <span class="badge mt-2 bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">{{ __('messages.negotiable') }}</span>
             @endif
             @if($listing->hasFixedPrice() && $listing->priceChanges->isNotEmpty())
                 <x-listing-price-history-modal :listing="$listing" />
+            @endif
+            @if($listing->hasFixedPrice())
+                <div
+                    x-show="leasingOpen"
+                    x-cloak
+                    @keydown.escape.window="leasingOpen = false"
+                    class="fixed inset-0 z-[60] flex items-center justify-center p-4"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="{{ __('messages.leasing_calculator') }}"
+                >
+                    <div class="absolute inset-0 bg-black/50" @click="leasingOpen = false"></div>
+                    <div
+                        class="relative w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl"
+                        style="max-height:90vh;overflow:auto"
+                    >
+                        <button
+                            type="button"
+                            @click="leasingOpen = false"
+                            class="absolute right-4 top-4 rounded-lg p-1 text-[var(--color-text-muted)] transition hover:bg-[var(--color-surface-3)] hover:text-[var(--color-text)]"
+                            aria-label="{{ __('messages.close') }}"
+                        >
+                            <x-icon name="x" class="h-5 w-5" />
+                        </button>
+                        <h2 class="pr-8 text-lg font-semibold">{{ __('messages.leasing_calculator') }}</h2>
+                        <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('messages.leasing_disclaimer') }}</p>
+                        <div class="mt-4 space-y-3" x-data="leasingCalculator(@js($listing->price), @js($banks), @js(config('leasing')))">
+                            <div>
+                                <label class="label">{{ __('messages.leasing_bank') }}</label>
+                                <select x-model="bankSlug" @change="syncBank()" class="input">
+                                    <template x-for="bank in banks" :key="bank.slug">
+                                        <option :value="bank.slug" x-text="bank.name"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="label">{{ __('messages.leasing_down_payment') }} (<span x-text="downPaymentPercent"></span>%)</label>
+                                <input type="range" min="0" max="50" step="5" x-model.number="downPaymentPercent" class="w-full">
+                                <p class="mt-1 text-xs text-[var(--color-text-muted)]">
+                                    <span x-text="formatMoney(downPaymentAmount)"></span> {{ __('messages.eur') }}
+                                </p>
+                            </div>
+                            <div>
+                                <label class="label">{{ __('messages.leasing_term') }} (<span x-text="months"></span> {{ __('messages.leasing_months') }})</label>
+                                <input type="range" :min="12" :max="maxMonths" step="6" x-model.number="months" class="w-full">
+                            </div>
+                        <div class="mt-5 rounded-lg bg-[var(--color-surface-3)] p-4">
+                            <div class="text-xs text-[var(--color-text-muted)]">{{ __('messages.leasing_monthly') }}</div>
+                            <div class="text-2xl font-bold text-brand-600">
+                                <span x-text="formatMoney(monthlyPayment)"></span> {{ __('messages.eur') }}
+                            </div>
+                            <div class="mt-1 text-xs text-[var(--color-text-muted)]">
+                                ≈ <span x-text="formatMoney(monthlyPaymentBgn)"></span> {{ __('messages.bgn') }} / {{ __('messages.leasing_months') }}
+                            </div>
+                            <div class="mt-3 grid grid-cols-2 gap-2 text-xs text-[var(--color-text-muted)]">
+                                <div>{{ __('messages.leasing_total') }}: <strong class="text-[var(--color-text)]" x-text="formatMoney(totalPaid)"></strong> €</div>
+                                <div>{{ __('messages.leasing_interest') }}: <strong class="text-[var(--color-text)]" x-text="formatMoney(totalInterest)"></strong> €</div>
+                            </div>
+                            <p class="mt-2 text-[10px] text-[var(--color-text-muted)]">
+                                {{ __('messages.leasing_rate_note') }} <span x-text="selectedBank?.annual_rate"></span>%
+                            </p>
+                        </div>
+                        </div>
+                    </div>
+                </div>
             @endif
             @isset($marketEstimate)
                 @if($marketEstimate['delta'] > 0)
@@ -179,49 +256,5 @@
         @endauth
     </div>
 
-    @if($listing->hasFixedPrice())
-        <div class="card p-6" x-data="leasingCalculator(@js($listing->price), @js($banks), @js(config('leasing')))">
-            <h3 class="font-semibold">{{ __('messages.leasing_calculator') }}</h3>
-            <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('messages.leasing_disclaimer') }}</p>
-
-            <div class="mt-4 space-y-3">
-                <div>
-                    <label class="label">{{ __('messages.leasing_bank') }}</label>
-                    <select x-model="bankSlug" @change="syncBank()" class="input">
-                        <template x-for="bank in banks" :key="bank.slug">
-                            <option :value="bank.slug" x-text="bank.name"></option>
-                        </template>
-                    </select>
-                </div>
-                <div>
-                    <label class="label">{{ __('messages.leasing_down_payment') }} (<span x-text="downPaymentPercent"></span>%)</label>
-                    <input type="range" min="0" max="50" step="5" x-model.number="downPaymentPercent" class="w-full">
-                    <p class="mt-1 text-xs text-[var(--color-text-muted)]">
-                        <span x-text="formatMoney(downPaymentAmount)"></span> {{ __('messages.eur') }}
-                    </p>
-                </div>
-                <div>
-                    <label class="label">{{ __('messages.leasing_term') }} (<span x-text="months"></span> {{ __('messages.leasing_months') }})</label>
-                    <input type="range" :min="12" :max="maxMonths" step="6" x-model.number="months" class="w-full">
-                </div>
-            </div>
-
-            <div class="mt-5 rounded-lg bg-[var(--color-surface-3)] p-4">
-                <div class="text-xs text-[var(--color-text-muted)]">{{ __('messages.leasing_monthly') }}</div>
-                <div class="text-2xl font-bold text-brand-600">
-                    <span x-text="formatMoney(monthlyPayment)"></span> {{ __('messages.eur') }}
-                </div>
-                <div class="mt-1 text-xs text-[var(--color-text-muted)]">
-                    ≈ <span x-text="formatMoney(monthlyPaymentBgn)"></span> {{ __('messages.bgn') }} / {{ __('messages.leasing_months') }}
-                </div>
-                <div class="mt-3 grid grid-cols-2 gap-2 text-xs text-[var(--color-text-muted)]">
-                    <div>{{ __('messages.leasing_total') }}: <strong class="text-[var(--color-text)]" x-text="formatMoney(totalPaid)"></strong> €</div>
-                    <div>{{ __('messages.leasing_interest') }}: <strong class="text-[var(--color-text)]" x-text="formatMoney(totalInterest)"></strong> €</div>
-                </div>
-                <p class="mt-2 text-[10px] text-[var(--color-text-muted)]">
-                    {{ __('messages.leasing_rate_note') }} <span x-text="selectedBank?.annual_rate"></span>%
-                </p>
-            </div>
-        </div>
-    @endif
+    <x-ad-banner :spot="\App\Support\AdSpot::ListingSidebar" desktop-only />
 </div>

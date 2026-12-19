@@ -1,4 +1,4 @@
-@props(['user'])
+@props(['user', 'unread' => null])
 
 @php
     $initials = collect(explode(' ', $user->name))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
@@ -36,7 +36,7 @@
         </div>
 
         <div class="py-1">
-            @php $chatUnread = app(\App\Services\ListingChat::class)->unreadCount($user); @endphp
+            @php $chatUnread = $unread ?? app(\App\Services\ListingChat::class)->unreadCount($user); @endphp
             <a href="{{ route('messages.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                 <x-icon name="bell" class="h-4 w-4 text-[var(--color-text-muted)]" />Съобщения
                 @if($chatUnread > 0)

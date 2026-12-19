@@ -2,6 +2,10 @@
     use App\Support\CookieConsent;
     $cookieConsent = CookieConsent::fromRequest();
     $activeTheme = $cookieConsent->guestTheme(auth()->user()?->theme ?: 'light');
+    $compareCount = count(app(\App\Services\CompareService::class)->ids(request()));
+    $favoriteCount = auth()->check() ? auth()->user()->favorites()->count() : 0;
+    $messageCount = auth()->check() ? app(\App\Services\ListingChat::class)->unreadCount(auth()->user()) : 0;
+    $chatInbox = request()->routeIs('messages.index', 'messages.show');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
@@ -39,53 +43,84 @@
         :type="$socialType"
     />
     @stack('meta')
+    <style>
+        @media (max-width: 1023px) {
+            header.site-header { display: none !important; }
+        }
+    </style>
     @vite(['resources/css/app.css'])
     <x-seo.website-jsonld />
     @stack('jsonld')
 </head>
-<body class="flex min-h-screen flex-col pb-16 lg:pb-0">
-    <header class="sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+<body class="flex min-h-screen flex-col pb-16 lg:pb-0{{ $chatInbox ? ' chat-inbox' : '' }}">
+    <header class="site-header sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
             <div class="flex items-center gap-2">
                 <x-mobile-nav />
-                <a href="{{ route('home') }}" class="hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }}">
-                    <x-logo size="lg" />
+                <a href="{{ route('home') }}" class="shrink-0 hover:opacity-90" aria-hidden="true" tabindex="-1">
+                    <x-logo size="md" :show-text="false" />
                 </a>
-                <x-theme-switch />
+                <div class="flex flex-col items-start gap-1">
+                    <a href="{{ route('home') }}" class="leading-none hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }}">
+                        <x-logo size="sm" :show-icon="false" />
+                    </a>
+                    <div class="flex items-center gap-2">
+                        <x-theme-switch />
+                        <div class="flex h-7 items-stretch overflow-hidden rounded-full border border-[var(--color-border)] text-xs font-semibold">
+                            <a href="{{ route('locale.switch', 'bg') }}" class="flex items-center px-2 {{ app()->getLocale() === 'bg' ? 'bg-brand-600 text-white' : '' }}">BG</a>
+                            <a href="{{ route('locale.switch', 'en') }}" class="flex items-center px-2 {{ app()->getLocale() === 'en' ? 'bg-brand-600 text-white' : '' }}">EN</a>
+                        </div>
+                    </div>
+                </div>
+
+            <nav class="hidden items-center gap-1 lg:flex">
+                <a href="{{ route('search.form') }}" class="btn-secondary text-sm">{{ __('messages.search') }}</a>
+                <a href="{{ route('dealers.index') }}" class="btn-secondary text-sm">{{ __('messages.dealers_nav') }}</a>
+                <a href="{{ route('listings.newest') }}" class="btn-secondary text-sm">{{ __('messages.newest_nav') }}</a>
+                @guest
+                    <a href="{{ route('login') }}" class="btn-primary text-sm">{{ __('messages.login') }}</a>
+                @else
+                    <a href="{{ route('listings.create') }}" class="btn-primary text-sm">{{ __('messages.publish_listing') }}</a>
+                @endguest
+            </nav>
+            <div class="lg:hidden">
+                @guest
+                    <a href="{{ route('login') }}" class="btn-primary px-3 py-2 text-xs">{{ __('messages.login') }}</a>
+                @else
+                    <a href="{{ route('listings.create') }}" class="btn-primary px-3 py-2 text-xs">{{ __('messages.publish_short') }}</a>
+                @endguest
+            </div>
             </div>
 
-            <div class="flex items-center gap-2 sm:gap-3">
-                <div class="hidden rounded-lg border border-[var(--color-border)] text-xs sm:flex">
-                    <a href="{{ route('locale.switch', 'bg') }}" class="px-2 py-1.5 {{ app()->getLocale() === 'bg' ? 'bg-brand-600 text-white rounded-lg' : '' }}">BG</a>
-                    <a href="{{ route('locale.switch', 'en') }}" class="px-2 py-1.5 {{ app()->getLocale() === 'en' ? 'bg-brand-600 text-white rounded-lg' : '' }}">EN</a>
-                </div>
-
-                <nav class="hidden items-center gap-1 lg:flex">
-                    <a href="{{ route('search.form') }}" class="btn-secondary text-sm">{{ __('messages.search') }}</a>
-                    <a href="{{ route('dealers.index') }}" class="btn-secondary text-sm">{{ __('messages.dealers_nav') }}</a>
-                    <a href="{{ route('listings.newest') }}" class="btn-secondary text-sm">{{ __('messages.newest_nav') }}</a>
-                    @guest
-                        <a href="{{ route('login') }}" class="btn-primary text-sm">{{ __('messages.login') }}</a>
-                    @else
-                        <a href="{{ route('listings.create') }}" class="btn-primary text-sm">{{ __('messages.publish_listing') }}</a>
-                        @if(auth()->user()->isAdmin())
-                            <x-admin-menu />
-                        @endif
-                        <x-user-menu :user="auth()->user()" />
-                    @endguest
-                </nav>
-
-                <div class="flex items-center gap-2 lg:hidden">
-                    @auth
-                        <a href="{{ route('listings.create') }}" class="btn-primary px-3 py-2 text-xs">{{ __('messages.publish_short') }}</a>
-                        @if(auth()->user()->isAdmin())
-                            <x-admin-menu />
-                        @endif
-                        <x-user-menu :user="auth()->user()" />
-                    @else
-                        <a href="{{ route('login') }}" class="btn-primary px-3 py-2 text-xs">{{ __('messages.login') }}</a>
-                    @endauth
-                </div>
+            <div class="flex shrink-0 items-center gap-2">
+                <x-header-count
+                    :href="route('compare.index')"
+                    icon="compare"
+                    :label="__('messages.compare')"
+                    :count="$compareCount"
+                    event="compare"
+                    :active="request()->routeIs('compare.*')"
+                />
+                <x-header-count
+                    :href="auth()->check() ? route('favorites.index') : route('login')"
+                    icon="heart"
+                    :label="__('messages.my_favorites')"
+                    :count="$favoriteCount"
+                    :active="request()->routeIs('favorites.*')"
+                />
+                <x-header-count
+                    :href="auth()->check() ? route('messages.index') : route('login')"
+                    icon="send"
+                    :label="__('messages.messages_nav')"
+                    :count="$messageCount"
+                    :active="request()->routeIs('messages.*')"
+                />
+                @auth
+                    @if(auth()->user()->isAdmin())
+                        <x-admin-menu />
+                    @endif
+                    <x-user-menu :user="auth()->user()" :unread="$messageCount" />
+                @endauth
             </div>
         </div>
     </header>
@@ -124,8 +159,10 @@
         @yield('content')
     </main>
 
-    <x-footer />
-    <x-bottom-nav />
+    @unless($chatInbox)
+        <x-footer />
+    @endunless
+    <x-bottom-nav :favorites="$favoriteCount" :messages="$messageCount" />
     <x-compare-tray />
     <x-cookie-consent />
     <x-subscription-prompt-modal />

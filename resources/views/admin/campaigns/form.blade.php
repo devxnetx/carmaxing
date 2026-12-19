@@ -15,10 +15,18 @@
         x-data="{
             type: @js(old('tracking_type', $campaign->tracking_type ?: 'affiliate')),
             spot: @js(old('spot', $campaign->spot?->value ?? '')),
-            spots: @js(collect($spots)->map(fn ($spot) => ['value' => $spot->value, 'desktop' => $spot->desktopSizeLabel(), 'mobile' => $spot->mobileSizeLabel()])->values()),
+            spots: @js(collect($spots)->map(fn ($spot) => ['value' => $spot->value, 'desktop' => $spot->desktopSizeLabel(), 'mobile' => $spot->hasMobile() ? $spot->mobileSizeLabel() : null])->values()),
             hint() {
                 const match = this.spots.find((item) => item.value === this.spot);
-                return match ? @js(__('ads.size_hint', ['desktop' => ':desktop', 'mobile' => ':mobile'])).replace(':desktop', match.desktop).replace(':mobile', match.mobile) : '';
+                if (!match) return '';
+                if (!match.mobile) {
+                    return @js(__('ads.size_hint_desktop', ['desktop' => ':desktop'])).replace(':desktop', match.desktop);
+                }
+                return @js(__('ads.size_hint', ['desktop' => ':desktop', 'mobile' => ':mobile'])).replace(':desktop', match.desktop).replace(':mobile', match.mobile);
+            },
+            phone() {
+                const match = this.spots.find((item) => item.value === this.spot);
+                return !match || !!match.mobile;
             }
         }"
     >
@@ -77,9 +85,9 @@
             <label class="label">{{ __('ads.desktop_image') }}</label>
             <input name="desktop_image" type="file" accept="image/*" class="input" @required(! $campaign->desktop_image_path)>
         </div>
-        <div>
+        <div x-show="phone()" x-cloak>
             <label class="label">{{ __('ads.mobile_image') }}</label>
-            <input name="mobile_image" type="file" accept="image/*" class="input">
+            <input name="mobile_image" type="file" accept="image/*" class="input" :disabled="!phone()">
             <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('ads.mobile_hint') }}</p>
         </div>
         <label class="flex items-center gap-2 text-sm">
