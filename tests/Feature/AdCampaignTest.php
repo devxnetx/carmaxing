@@ -312,6 +312,119 @@ class AdCampaignTest extends TestCase
         $this->assertSame(1, $campaign->refresh()->impressions_served);
     }
 
+    public function test_side_rails_reserve_desktop_space_and_count_an_impression_only_when_requested(): void
+    {
+        $campaign = $this->campaign([
+            'name' => 'Left rail',
+            'spot' => AdSpot::RailLeft->value,
+            'link' => 'https://profitshare.bg/l/rail-left',
+            'desktop_image_path' => 'campaigns/rail.jpg',
+        ]);
+        $phone = ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'];
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('site-rails', false)
+            ->assertSee(route('ads.rail', 'rail_left'), false)
+            ->assertSee(route('ads.rail', 'rail_right'), false)
+            ->assertDontSee('https://profitshare.bg/l/rail-left', false);
+
+        $this->assertSame(0, $campaign->refresh()->impressions_served);
+
+        $this->get(route('ads.rail', 'rail_left'))
+            ->assertOk()
+            ->assertSee('https://profitshare.bg/l/rail-left', false)
+            ->assertDontSee('data-adsense-slot', false);
+
+        $this->assertSame(1, $campaign->refresh()->impressions_served);
+
+        $this->get(route('home'), $phone)
+            ->assertOk()
+            ->assertDontSee(route('ads.rail', 'rail_left'), false)
+            ->assertDontSee(route('ads.rail', 'rail_right'), false);
+
+        $this->get(route('ads.rail', 'rail_left'), $phone)->assertNoContent();
+        $this->assertSame(1, $campaign->refresh()->impressions_served);
+    }
+
+    public function test_adsense_fills_an_empty_spot_until_a_campaign_is_booked(): void
+    {
+        config([
+            'services.adsense.client' => 'ca-pub-123',
+            'services.adsense.slots.728x90' => '72890',
+            'services.adsense.slots.160x600' => '160600',
+            'cookies.categories.marketing.enabled' => true,
+        ]);
+        $consent = json_encode([
+            'v' => config('cookies.consent_version'),
+            'necessary' => true,
+            'functional' => false,
+            'analytics' => false,
+            'marketing' => true,
+            'ts' => time(),
+        ]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('data-adsense-slot=', false);
+
+        $this->withCookie((string) config('cookies.consent_cookie'), $consent)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('data-adsense-slot="72890"', false)
+            ->assertDontSee('<ins class="adsbygoogle"', false);
+
+        $this->withCookie((string) config('cookies.consent_cookie'), $consent)
+            ->get(route('ads.rail', 'rail_left'))
+            ->assertOk()
+            ->assertSee('data-adsense-slot="160600"', false)
+            ->assertDontSee('src="https://pagead2.googlesyndication.com', false);
+
+        $this->campaign([
+            'spot' => AdSpot::HomeBelowSearch->value,
+            'link' => 'https://profitshare.bg/l/below',
+            'desktop_image_path' => 'campaigns/below.jpg',
+        ]);
+
+        $this->withCookie((string) config('cookies.consent_cookie'), $consent)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('https://profitshare.bg/l/below', false)
+            ->assertDontSee('data-adsense-slot="72890"', false);
+    }
+
+    public function test_a_side_rail_banner_must_be_160_by_600(): void
+    {
+        Storage::fake('public');
+        $company = User::factory()->create([
+            'account_type' => AccountType::Company,
+            'onboarding_completed_at' => now(),
+        ]);
+        Company::query()->create([
+            'user_id' => $company->id,
+            'name' => 'Релса',
+            'slug' => 'relsa',
+        ]);
+
+        $this->actingAs($company)
+            ->get(route('campaigns.create'))
+            ->assertOk()
+            ->assertSee(__('ads.spot_rail_left').' (160×600)', false)
+            ->assertSee(__('ads.spot_rail_right').' (160×600)', false);
+
+        $this->actingAs($company)
+            ->from(route('campaigns.create'))
+            ->post(route('campaigns.store'), [
+                'name' => 'Тясна',
+                'spot' => AdSpot::RailLeft->value,
+                'link' => 'https://profitshare.bg/l/rail',
+                'impressions' => 10000,
+                'desktop_image' => UploadedFile::fake()->image('rail.jpg', 300, 250),
+            ])
+            ->assertRedirect(route('campaigns.create'))
+            ->assertSessionHasErrors('desktop_image');
+    }
+
     /** @param array<string, mixed> $overrides */
     private function campaign(array $overrides = []): AdCampaign
     {

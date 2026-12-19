@@ -5,7 +5,7 @@ return [
 
     'privacy' => [
         'title' => 'Privacy Policy',
-        'updated' => '20 June 2026',
+        'updated' => '19 December 2026',
         'sections' => [
             [
                 'heading' => '1. Data controller',
@@ -65,7 +65,7 @@ return [
                 'paragraphs' => [
                     'We use strictly necessary cookies for session, security (CSRF), and sign-in persistence. Functional cookies (language and theme) are only set after you consent via the cookie banner.',
                     'A full list of cookies, durations, and categories is in our Cookie Policy. You can change your choice at any time via “Cookie settings” in the footer.',
-                    'We do not currently use third-party analytics or marketing cookies. If we introduce them, we will update this policy and request separate consent.',
+                    'We do not use analytics cookies. A banner spot shows a booked campaign first. If that spot is empty and Google AdSense is switched on, an ad of the same size can load, but only after you allow marketing cookies and only when the box is actually visible. Until AdSense is switched on, no marketing cookies are set.',
                 ],
             ],
         ],
@@ -73,7 +73,7 @@ return [
 
     'cookies' => [
         'title' => 'Cookie Policy',
-        'updated' => '20 June 2026',
+        'updated' => '19 December 2026',
         'intro' => 'This page explains how CARMAXING uses cookies and similar technologies. Under ePrivacy and the GDPR, strictly necessary cookies run without consent; all others are activated only after your explicit choice.',
         'categories' => [
             [
@@ -86,7 +86,7 @@ return [
             ],
             [
                 'title' => 'Analytics and marketing',
-                'body' => 'We do not currently use these cookies. The categories are available in settings so any future introduction will require new consent.',
+                'body' => 'We do not use analytics cookies. Marketing cookies are only Google AdSense, and only on a banner spot that has no booked campaign. The ad loads after you allow marketing cookies, and only if that box is visible. Switching AdSense on asks for your choice again.',
             ],
         ],
         'table_title' => 'Cookie list',

@@ -17,6 +17,9 @@
 </style>
 <div class="home-shell mx-auto max-w-7xl px-4 py-8">
     <div class="mb-4 space-y-3 lg:hidden">
+        @if(\App\Support\Device::isMobile())
+            <x-ad-banner :spot="\App\Support\AdSpot::HomeAboveSearch" />
+        @endif
         <a href="{{ route('search.form') }}" class="home-place card">
             <span class="home-place-icon" aria-hidden="true">
                 <svg width="168" height="112" viewBox="0 0 168 112">
@@ -47,19 +50,15 @@
                 {{ number_format($dealerCount) }} {{ __('messages.dealers_count_label') }}
             </span>
         </a>
+        @if(\App\Support\Device::isMobile())
+            <x-ad-banner :spot="\App\Support\AdSpot::HomeBelowSearch" />
+        @endif
     </div>
 
     <div class="hidden lg:block">
-    @php
-        $homeBanner = \App\Support\Device::isMobile()
-            ? null
-            : app(\App\Services\Ads\AdCampaignSelector::class)->show(\App\Support\AdSpot::HomeAboveSearch);
-    @endphp
-    @if($homeBanner)
-        <section class="mb-10">
-            <x-ad-banner :campaign="$homeBanner" />
-        </section>
-    @endif
+    @unless(\App\Support\Device::isMobile())
+        <x-ad-banner :spot="\App\Support\AdSpot::HomeAboveSearch" />
+    @endunless
 
     <section class="mb-10">
         <x-search-form

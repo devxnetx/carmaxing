@@ -1,8 +1,12 @@
 <?php
 
+$adsenseClient = env('ADSENSE_CLIENT');
+$adsenseOn = is_string($adsenseClient) && preg_match('/^ca-pub-\d+$/', $adsenseClient) === 1;
+
 return [
 
-    'consent_version' => 1,
+    // Version 2 asks again once AdSense is switched on. Older choices never covered marketing cookies.
+    'consent_version' => $adsenseOn ? 2 : 1,
 
     'consent_cookie' => 'carmaxing_consent',
 
@@ -21,7 +25,7 @@ return [
         ],
         'marketing' => [
             'required' => false,
-            'enabled' => false,
+            'enabled' => $adsenseOn,
         ],
     ],
 

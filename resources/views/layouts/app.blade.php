@@ -6,6 +6,7 @@
     $favoriteCount = auth()->check() ? auth()->user()->favorites()->count() : 0;
     $messageCount = auth()->check() ? app(\App\Services\ListingChat::class)->unreadCount(auth()->user()) : 0;
     $chatInbox = request()->routeIs('messages.index', 'messages.show');
+    $showRails = ! $chatInbox && ! \App\Support\Device::isMobile();
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
@@ -49,10 +50,39 @@
         }
     </style>
     @vite(['resources/css/app.css'])
+    <style>
+        .site-rails { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; }
+        .site-rails-center { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; width: 100%; }
+        .site-rail { display: none; }
+        @media (min-width: 1440px) {
+            .site-rails {
+                display: grid;
+                grid-template-columns: 160px minmax(0, 1fr) 160px;
+                column-gap: 16px;
+                align-items: stretch;
+                max-width: 1664px;
+                margin-inline: auto;
+                padding-inline: 16px;
+            }
+            .site-rail { display: block; }
+            .site-rail-stick { position: sticky; top: 16px; width: 160px; }
+        }
+        @media print {
+            .site-rail { display: none !important; }
+            .site-rails { display: block !important; max-width: none !important; padding: 0 !important; }
+        }
+    </style>
     <x-seo.website-jsonld />
     @stack('jsonld')
 </head>
 <body class="flex min-h-screen flex-col pb-16 lg:pb-0{{ $chatInbox ? ' chat-inbox' : '' }}">
+    @if($showRails)
+        <div class="site-rails">
+            <div class="site-rail">
+                <div class="site-rail-stick" data-rail-url="{{ route('ads.rail', 'rail_left') }}"></div>
+            </div>
+            <div class="site-rails-center">
+    @endif
     <header class="site-header sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
             <div class="flex items-center gap-2">
@@ -157,11 +187,106 @@
     @unless($chatInbox)
         <x-footer />
     @endunless
+    @if($showRails)
+            </div>
+            <div class="site-rail">
+                <div class="site-rail-stick" data-rail-url="{{ route('ads.rail', 'rail_right') }}"></div>
+            </div>
+        </div>
+    @endif
     <x-bottom-nav :favorites="$favoriteCount" :messages="$messageCount" />
     <x-compare-tray />
     <x-cookie-consent />
     <x-subscription-prompt-modal />
     @stack('scripts')
     @vite(['resources/js/app.js'])
+    <script>
+        (function () {
+            var query = window.matchMedia('(min-width: 1440px)');
+
+            function visible(el) {
+                var node = el;
+                while (node && node !== document.documentElement) {
+                    var style = window.getComputedStyle(node);
+                    if (style.display === 'none' || style.visibility === 'hidden') {
+                        return false;
+                    }
+                    node = node.parentElement;
+                }
+                return true;
+            }
+
+            function ensureScript(client) {
+                if (document.querySelector('script[data-adsense-loader]')) {
+                    return;
+                }
+                var script = document.createElement('script');
+                script.async = true;
+                script.dataset.adsenseLoader = '1';
+                script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(client);
+                script.crossOrigin = 'anonymous';
+                document.head.appendChild(script);
+            }
+
+            function mount(root) {
+                (root || document).querySelectorAll('[data-adsense-slot]').forEach(function (el) {
+                    if (el.getAttribute('data-adsense-mounted') === '1' || !visible(el)) {
+                        return;
+                    }
+                    var client = el.getAttribute('data-adsense-client');
+                    var slot = el.getAttribute('data-adsense-slot');
+                    if (!client || !slot) {
+                        return;
+                    }
+                    el.setAttribute('data-adsense-mounted', '1');
+                    ensureScript(client);
+                    var ins = document.createElement('ins');
+                    ins.className = 'adsbygoogle';
+                    ins.style.display = 'inline-block';
+                    ins.style.width = el.getAttribute('data-adsense-width') + 'px';
+                    ins.style.height = el.getAttribute('data-adsense-height') + 'px';
+                    ins.setAttribute('data-ad-client', client);
+                    ins.setAttribute('data-ad-slot', slot);
+                    ins.setAttribute('data-full-width-responsive', 'false');
+                    el.appendChild(ins);
+                    (window.adsbygoogle = window.adsbygoogle || []).push({});
+                });
+            }
+
+            function loadRails() {
+                if (!query.matches) {
+                    return;
+                }
+                document.querySelectorAll('[data-rail-url]').forEach(function (el) {
+                    if (el.getAttribute('data-rail-state') === 'done') {
+                        return;
+                    }
+                    el.setAttribute('data-rail-state', 'done');
+                    fetch(el.getAttribute('data-rail-url'), {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
+                        credentials: 'same-origin',
+                    }).then(function (response) {
+                        return response.text();
+                    }).then(function (html) {
+                        if (!html) {
+                            return;
+                        }
+                        el.innerHTML = html;
+                        mount(el);
+                    }).catch(function () {
+                        el.setAttribute('data-rail-state', '');
+                    });
+                });
+            }
+
+            mount(document);
+            loadRails();
+            query.addEventListener('change', function () {
+                loadRails();
+                mount(document);
+            });
+            window.addEventListener('resize', function () { mount(document); });
+        })();
+    </script>
 </body>
 </html>

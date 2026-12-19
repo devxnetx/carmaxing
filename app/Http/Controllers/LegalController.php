@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Ads\AdSense;
 use Illuminate\View\View;
 
 class LegalController extends Controller
@@ -33,7 +34,25 @@ class LegalController extends Controller
             'updated' => __('legal.cookies.updated'),
             'intro' => __('legal.cookies.intro'),
             'categories' => __('legal.cookies.categories'),
-            'inventory' => config('cookies.inventory', []),
+            'inventory' => $this->cookieInventory(),
         ]);
+    }
+
+    /** @return array<int, array<string, string>> */
+    private function cookieInventory(): array
+    {
+        $inventory = config('cookies.inventory', []);
+
+        if (app(AdSense::class)->client()) {
+            $inventory[] = [
+                'name' => 'Google AdSense',
+                'category' => 'marketing',
+                'provider' => 'Google',
+                'purpose_key' => 'cookie_inventory_adsense_purpose',
+                'duration_key' => 'cookie_inventory_adsense_duration',
+            ];
+        }
+
+        return $inventory;
     }
 }

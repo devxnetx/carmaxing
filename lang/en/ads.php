@@ -59,6 +59,8 @@ return [
     'spot_home_below_search' => 'Home, under search',
     'spot_between_listing_cards' => 'Between car cards',
     'spot_listing_sidebar' => 'Listing, under the price',
+    'spot_rail_left' => 'Left side of the page',
+    'spot_rail_right' => 'Right side of the page',
     'campaign_started' => 'The campaign is running.',
     'campaign_failed' => 'Payment could not be started.',
     'campaign_unpaid' => 'Payment was not completed.',

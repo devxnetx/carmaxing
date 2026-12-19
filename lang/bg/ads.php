@@ -59,6 +59,8 @@ return [
     'spot_home_below_search' => 'Начало, под търсенето',
     'spot_between_listing_cards' => 'Между обявите',
     'spot_listing_sidebar' => 'В обявата, под цената',
+    'spot_rail_left' => 'Отляво на страницата',
+    'spot_rail_right' => 'Отдясно на страницата',
     'campaign_started' => 'Кампанията е активна.',
     'campaign_failed' => 'Плащането не можа да започне.',
     'campaign_unpaid' => 'Плащането не е завършено.',

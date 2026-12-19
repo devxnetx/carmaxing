@@ -61,4 +61,14 @@ return [
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
     ],
 
+    'adsense' => [
+        'client' => env('ADSENSE_CLIENT'),
+        'slots' => [
+            '970x250' => env('ADSENSE_SLOT_970X250'),
+            '728x90' => env('ADSENSE_SLOT_728X90'),
+            '300x250' => env('ADSENSE_SLOT_300X250'),
+            '160x600' => env('ADSENSE_SLOT_160X600'),
+        ],
+    ],
+
 ];

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdCampaignController;
+use App\Http\Controllers\AdRailController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\CompanyController;
@@ -43,6 +44,10 @@ Route::get('/sitemap.xml', [SitemapController::class, 'xml'])->name('sitemap');
 Route::get('/sitemap', [SitemapController::class, 'html'])->name('sitemap.page');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/ads/rail/{spot}', [AdRailController::class, 'show'])
+    ->whereIn('spot', ['rail_left', 'rail_right'])
+    ->middleware('throttle:120,1')
+    ->name('ads.rail');
 Route::get('/newest', [NewestListingsController::class, 'index'])->name('listings.newest');
 Route::get('/search/form', [SearchController::class, 'form'])->name('search.form');
 Route::get('/search', [SearchController::class, 'index'])->name('search');
