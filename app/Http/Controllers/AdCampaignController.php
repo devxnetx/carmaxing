@@ -66,6 +66,18 @@ class AdCampaignController extends Controller
                 'max:4096',
                 $spot ? Rule::dimensions()->width($spot->mobileWidth())->height($spot->mobileHeight()) : null,
             ]),
+        ], [
+            'spot.required' => __('ads.spot_required'),
+            'link.url' => __('ads.link_invalid'),
+            'impressions.required' => __('ads.impressions_required'),
+            'impressions.in' => __('ads.impressions_required'),
+            'desktop_image.required' => __('ads.desktop_required'),
+            'desktop_image.image' => __('ads.image_type'),
+            'desktop_image.max' => __('ads.image_type'),
+            'desktop_image.dimensions' => __('ads.desktop_dimensions', ['size' => $spot?->desktopSizeLabel() ?? '']),
+            'mobile_image.image' => __('ads.image_type'),
+            'mobile_image.max' => __('ads.image_type'),
+            'mobile_image.dimensions' => __('ads.mobile_dimensions', ['size' => $spot?->mobileSizeLabel() ?? '300×250']),
         ]);
 
         try {

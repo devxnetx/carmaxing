@@ -8,6 +8,17 @@
     <h1 class="mt-4 text-2xl font-bold">{{ __('ads.create') }}</h1>
     <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('ads.company_hint') }}</p>
 
+    @if($errors->any())
+        <div class="card mt-4 border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+            <p class="font-medium">{{ __('messages.form_validation_summary') }}</p>
+            <ul class="mt-2 list-inside list-disc space-y-1">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('campaigns.store') }}" enctype="multipart/form-data" class="mt-6 space-y-4">
         @csrf
         <div>
@@ -19,7 +30,7 @@
             <select name="spot" class="input" required>
                 <option value="">—</option>
                 @foreach($spots as $spot)
-                    <option value="{{ $spot->value }}">{{ $spot->label() }} ({{ $spot->desktopSizeLabel() }} / {{ $spot->mobileSizeLabel() }})</option>
+                    <option value="{{ $spot->value }}" @selected(old('spot') === $spot->value)>{{ $spot->label() }} ({{ $spot->desktopSizeLabel() }} / {{ $spot->mobileSizeLabel() }})</option>
                 @endforeach
             </select>
             <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('ads.mobile_hint') }}</p>

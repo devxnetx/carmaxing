@@ -146,6 +146,28 @@ class AdCampaignTest extends TestCase
         $this->actingAs($private)->get(route('campaigns.index'))->assertForbidden();
     }
 
+    public function test_a_wrong_banner_size_is_explained_on_the_form(): void
+    {
+        Storage::fake('public');
+        app(AdPricing::class)->set(1000, 5);
+        $company = User::factory()->create([
+            'account_type' => AccountType::Company,
+            'onboarding_completed_at' => now(),
+        ]);
+
+        $this->followingRedirects()
+            ->actingAs($company)
+            ->from(route('campaigns.create'))
+            ->post(route('campaigns.store'), [
+                'name' => 'Фирмен банер',
+                'spot' => AdSpot::HomeAboveSearch->value,
+                'link' => 'https://profitshare.bg/l/4042825',
+                'impressions' => 10000,
+                'desktop_image' => UploadedFile::fake()->image('desk.jpg', 300, 250),
+            ])
+            ->assertSee(__('ads.desktop_dimensions', ['size' => '970×250']));
+    }
+
     public function test_a_banner_between_cars_uses_the_listing_spot(): void
     {
         Storage::fake('public');
