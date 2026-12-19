@@ -57,19 +57,14 @@
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
             <div class="flex items-center gap-2">
                 <x-mobile-nav />
-                <a href="{{ route('home') }}" class="shrink-0 hover:opacity-90" aria-hidden="true" tabindex="-1">
+                <a href="{{ route('home') }}" class="shrink-0 hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }}">
                     <x-logo size="md" :show-text="false" />
                 </a>
-                <div class="flex flex-col items-start gap-1">
-                    <a href="{{ route('home') }}" class="leading-none hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }}">
-                        <x-logo size="sm" :show-icon="false" />
-                    </a>
-                    <div class="flex items-center gap-2">
-                        <x-theme-switch />
-                        <div class="flex h-7 items-stretch overflow-hidden rounded-full border border-[var(--color-border)] text-xs font-semibold">
-                            <a href="{{ route('locale.switch', 'bg') }}" class="flex items-center px-2 {{ app()->getLocale() === 'bg' ? 'bg-brand-600 text-white' : '' }}">BG</a>
-                            <a href="{{ route('locale.switch', 'en') }}" class="flex items-center px-2 {{ app()->getLocale() === 'en' ? 'bg-brand-600 text-white' : '' }}">EN</a>
-                        </div>
+                <div class="flex items-center gap-2">
+                    <x-theme-switch />
+                    <div class="flex h-7 items-stretch overflow-hidden rounded-full border border-[var(--color-border)] text-xs font-semibold">
+                        <a href="{{ route('locale.switch', 'bg') }}" class="flex items-center px-2 {{ app()->getLocale() === 'bg' ? 'bg-brand-600 text-white' : '' }}">BG</a>
+                        <a href="{{ route('locale.switch', 'en') }}" class="flex items-center px-2 {{ app()->getLocale() === 'en' ? 'bg-brand-600 text-white' : '' }}">EN</a>
                     </div>
                 </div>
 
