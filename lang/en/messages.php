@@ -404,6 +404,7 @@ return [
     'contact_us' => 'Contact',
     'my_favorites' => 'Favorites',
     'public_dealer_page' => 'Public profile',
+    'visit_profile' => 'Visit profile',
     'publish_short' => 'Post ad',
     'view' => 'View',
     'month' => 'Month',

@@ -1,30 +1,51 @@
 @props(['listing'])
 
-<section>
-    <h2 class="mb-4 text-lg font-semibold">{{ __('messages.seller_info') }}</h2>
+@php
+    $company = $listing->company;
+    $rawCount = $listing->company_id ? $company?->listings_count : $listing->user?->listings_count;
+    $sellerCount = $rawCount === null ? null : (int) $rawCount;
+    $sellerName = $company?->name ?: __('messages.private_seller');
+    $profileUrl = $company ? route('company.show', $company) : null;
+    $countLabel = $sellerCount === null
+        ? ''
+        : number_format($sellerCount).' '.($sellerCount === 1 ? __('messages.listing_one') : __('messages.listings_count_short'));
+@endphp
 
-    @if($listing->company)
-        <x-company-profile-card
-            :company="$listing->company"
-            :listing="$listing"
-            :listings-count="$listing->company->listings_count ?? null"
-            :show-cover="false"
-        />
-    @else
-        <div class="card overflow-hidden p-6">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div class="flex items-center gap-4">
-                    <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[var(--color-surface-3)]">
-                        <x-icon name="user" class="h-7 w-7 text-[var(--color-text-muted)]" />
-                    </div>
-                    <div>
-                        <div class="text-lg font-semibold">{{ __('messages.private_seller') }}</div>
-                        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.private_seller_desc') }}</p>
-                    </div>
-                </div>
-
-                <x-listing-seller-actions :listing="$listing" />
+<div class="card listing-desktop-seller listing-desktop-only p-4">
+    <div class="flex items-center gap-3">
+        @if($profileUrl)
+            <a href="{{ $profileUrl }}" class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--color-surface-3)] text-[var(--color-text-muted)]">
+        @else
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--color-surface-3)] text-[var(--color-text-muted)]">
+        @endif
+            @if($company?->logoUrl())
+                <img src="{{ $company->logoUrl() }}" alt="" class="h-full w-full object-cover">
+            @else
+                <x-icon :name="$company ? 'building' : 'user'" class="h-6 w-6" />
+            @endif
+        @if($profileUrl)
+            </a>
+        @else
             </div>
+        @endif
+
+        <div class="min-w-0 flex-1">
+            @if($profileUrl)
+                <a href="{{ $profileUrl }}" class="block truncate font-bold hover:text-brand-600">{{ $sellerName }}</a>
+            @else
+                <div class="truncate font-bold">{{ $sellerName }}</div>
+            @endif
+            @if($countLabel !== '')
+                <div class="mt-0.5 truncate text-sm text-[var(--color-text-muted)]">{{ $countLabel }}</div>
+            @endif
         </div>
-    @endif
-</section>
+
+        @if($profileUrl)
+            <a href="{{ $profileUrl }}" class="btn-secondary shrink-0 px-3 py-2 text-xs">{{ __('messages.visit_profile') }}</a>
+        @endif
+    </div>
+
+    <div class="listing-desktop-seller-actions mt-4">
+        <x-listing-seller-actions :listing="$listing" wide />
+    </div>
+</div>

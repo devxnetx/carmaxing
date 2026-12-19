@@ -227,6 +227,10 @@ class ListingShowCacheTest extends TestCase
 
         $this->get(route('listings.show', $listing))
             ->assertOk()
+            ->assertSee('listing-desktop-seller', false)
+            ->assertSee(__('messages.private_seller'), false)
+            ->assertSee(number_format(1).' '.__('messages.listing_one'), false)
+            ->assertDontSee(__('messages.visit_profile'), false)
             ->assertSee(__('messages.seller_message'))
             ->assertSee(__('messages.phone_call_hint'))
             ->assertSee(route('login', ['redirect' => route('listings.show', $listing)]), false)
@@ -240,6 +244,38 @@ class ListingShowCacheTest extends TestCase
             ->assertSee(ListingChat::PROMPTS['interest'], false)
             ->assertSee(ListingChat::PROMPTS['available'], false)
             ->assertSee(ListingChat::PROMPTS['price'], false);
+    }
+
+    #[Test]
+    public function test_desktop_seller_card_puts_the_profile_above_message_and_call(): void
+    {
+        $owner = User::factory()->create(['phone' => '+359888333444']);
+        $company = Company::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'Дилър Тест',
+            'slug' => 'dilar-test',
+            'region_id' => (int) Region::query()->value('id'),
+            'city' => 'Sofia',
+            'phone' => '+359888333444',
+        ]);
+        $listing = $this->createListing(ListingStatus::Published, $owner);
+        $listing->update(['company_id' => $company->id]);
+
+        $this->get(route('listings.show', $listing))
+            ->assertOk()
+            ->assertSee('Дилър Тест', false)
+            ->assertSee(__('messages.visit_profile'), false)
+            ->assertSee(route('company.show', $company), false)
+            ->assertSee(number_format(1).' '.__('messages.listing_one'), false)
+            ->assertSeeInOrder([
+                'listing-desktop-seller',
+                __('messages.visit_profile'),
+                'listing-desktop-seller-actions',
+                __('messages.seller_message'),
+                __('messages.phone_call_hint'),
+            ], false)
+            ->assertDontSee(PhoneNumber::formatForDisplay('+359888333444'), false)
+            ->assertDontSee('888333444', false);
     }
 
     private function createListing(ListingStatus $status, ?User $user = null, int $price = 10000): Listing

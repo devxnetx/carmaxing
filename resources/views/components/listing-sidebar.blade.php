@@ -256,5 +256,7 @@
         @endauth
     </div>
 
+    <x-listing-seller-info :listing="$listing" />
+
     <x-ad-banner :spot="\App\Support\AdSpot::ListingSidebar" desktop-only />
 </div>

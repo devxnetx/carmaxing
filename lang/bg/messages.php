@@ -404,6 +404,7 @@ return [
     'contact_us' => 'Контакти',
     'my_favorites' => 'Любими',
     'public_dealer_page' => 'Публичен профил',
+    'visit_profile' => 'Виж профила',
     'publish_short' => 'Обява',
     'view' => 'Преглед',
     'month' => 'Месец',

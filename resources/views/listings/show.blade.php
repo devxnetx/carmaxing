@@ -271,9 +271,6 @@
                 </div>
             @endif
 
-            <div class="listing-desktop-only no-print">
-                <x-listing-seller-info :listing="$listing" />
-            </div>
         </div>
 
         <div class="listing-side no-print">

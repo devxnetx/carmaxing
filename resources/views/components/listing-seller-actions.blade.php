@@ -1,4 +1,4 @@
-@props(['listing'])
+@props(['listing', 'wide' => false])
 
 @php
     use App\Services\ListingChat;
@@ -10,19 +10,23 @@
     $sellerName = $listing->company?->name ?: __('messages.private_seller');
 @endphp
 
-<div class="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row" x-data="{ chatOpen: false }">
+<div @class([
+    'grid gap-2' => $wide,
+    'grid-cols-2' => $wide && $phone,
+    'flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row' => ! $wide,
+]) x-data="{ chatOpen: false }">
     @if($owns)
-        <a href="{{ route('messages.index', ['listing' => $listing->id]) }}" class="btn-primary w-full sm:w-auto">
+        <a href="{{ route('messages.index', ['listing' => $listing->id]) }}" @class(['btn-primary w-full', 'sm:w-auto' => ! $wide])>
             <x-icon name="send" class="h-4 w-4" />
             {{ __('messages.seller_message') }}
         </a>
     @elseif(! $loggedIn)
-        <a href="{{ $loginUrl }}" class="btn-primary w-full sm:w-auto">
+        <a href="{{ $loginUrl }}" @class(['btn-primary w-full', 'sm:w-auto' => ! $wide])>
             <x-icon name="send" class="h-4 w-4" />
             {{ __('messages.seller_message') }}
         </a>
     @else
-        <button type="button" @click="chatOpen = true" class="btn-primary w-full sm:w-auto">
+        <button type="button" @click="chatOpen = true" @class(['btn-primary w-full', 'sm:w-auto' => ! $wide])>
             <x-icon name="send" class="h-4 w-4" />
             {{ __('messages.seller_message') }}
         </button>
@@ -33,10 +37,10 @@
             <x-phone-reveal-button
                 :phone="$phone"
                 :phone-click-url="route('listings.phone-click', $listing)"
-                class="btn-secondary w-full sm:w-auto"
+                @class(['btn-secondary w-full', 'sm:w-auto' => ! $wide])
             />
         @else
-            <a href="{{ $loginUrl }}" class="btn-secondary w-full sm:w-auto">
+            <a href="{{ $loginUrl }}" @class(['btn-secondary w-full', 'sm:w-auto' => ! $wide])>
                 <x-icon name="phone" class="h-4 w-4" />
                 {{ __('messages.phone_call_hint') }}
             </a>
