@@ -202,6 +202,23 @@ class ListingShowCacheTest extends TestCase
     }
 
     #[Test]
+    public function test_a_long_description_starts_collapsed(): void
+    {
+        $listing = $this->createListing(ListingStatus::Published);
+        $sentence = 'Автомобилът е в отлично състояние. ';
+        $listing->update([
+            'description' => '<p>'.str_repeat($sentence, 40).'</p>',
+        ]);
+
+        $this->get(route('listings.show', $listing))
+            ->assertOk()
+            ->assertSee($sentence, false)
+            ->assertSee(__('messages.read_more'), false)
+            ->assertSee(__('messages.show_less'), false)
+            ->assertSee('listing-description is-clamped', false);
+    }
+
+    #[Test]
     public function test_seller_phone_stays_hidden_until_login_and_message_opens_presets(): void
     {
         $seller = User::factory()->create(['phone' => '+359888111222']);

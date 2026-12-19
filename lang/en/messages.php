@@ -147,6 +147,8 @@ return [
     'phone_invalid' => 'Enter a valid Bulgarian phone: +359 followed by 9 digits.',
     'contact_seller' => 'Contact seller',
     'description' => 'Description',
+    'read_more' => 'Read more',
+    'show_less' => 'Show less',
     'specifications' => 'Specifications',
     'year' => 'Year',
     'mileage' => 'Mileage',

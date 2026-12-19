@@ -94,6 +94,34 @@
             .listing-mobile-only { display: none; }
             .listing-desktop-only { display: block; }
         }
+        .listing-description.is-clamped { position: relative; max-height: 9rem; overflow: hidden; }
+        .listing-description.is-clamped::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 2.75rem;
+            background: linear-gradient(to bottom, transparent, var(--color-surface));
+            pointer-events: none;
+        }
+        .listing-description.is-open { max-height: none; overflow: visible; }
+        .listing-description.is-open::after { display: none; }
+        .listing-description-more {
+            margin-top: 0.75rem;
+            padding: 0;
+            border: 0;
+            background: none;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--color-brand-600);
+        }
+        @media print {
+            .listing-description.is-clamped { max-height: none; overflow: visible; }
+            .listing-description.is-clamped::after,
+            .listing-description-more { display: none !important; }
+        }
     </style>
     <div class="listing-stack">
         <x-listing-mobile-seller :listing="$listing" />
@@ -219,9 +247,27 @@
             @endif
 
             @if($descriptionHtml)
-                <div class="card p-6" style="order:8">
+                <div
+                    class="card p-6"
+                    style="order:8"
+                    x-data="{ open: false, long: false, measured: false }"
+                    x-init="$nextTick(() => { long = $refs.body.scrollHeight > $refs.body.clientHeight + 2; measured = true })"
+                >
                     <h2 class="text-lg font-semibold">{{ __('messages.description') }}</h2>
-                    <div class="rich-text mt-4 max-w-none text-[var(--color-text)]">{!! $descriptionHtml !!}</div>
+                    <div
+                        x-ref="body"
+                        class="listing-description is-clamped rich-text mt-4 max-w-none text-[var(--color-text)]"
+                        :class="{ 'is-open': measured && (!long || open) }"
+                    >{!! $descriptionHtml !!}</div>
+                    <button
+                        type="button"
+                        class="listing-description-more"
+                        x-show="measured && long"
+                        x-cloak
+                        @click="open = !open"
+                        :aria-expanded="open"
+                        x-text="open ? @js(__('messages.show_less')) : @js(__('messages.read_more'))"
+                    ></button>
                 </div>
             @endif
 
