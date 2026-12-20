@@ -78,6 +78,10 @@ class SearchScopeTest extends TestCase
             ->assertSee('name="brand_ids[]" value="'.$brand->id.'"', false)
             ->assertSee(__('messages.popular_brands'))
             ->assertSee('search-engine-pair', false)
+            ->assertSee('class="search-engine-select"', false)
+            ->assertSee('name="fuel_type[]"', false)
+            ->assertSee('name="transmission[]"', false)
+            ->assertSee('select2.min.js', false)
             ->assertSee('is-full', false);
     }
 
@@ -103,6 +107,21 @@ class SearchScopeTest extends TestCase
         $this->assertMatchesRegularExpression('/name="location_type" value="abroad"[^>]*checked/', $abroad);
         $this->assertMatchesRegularExpression('/name="region_id" value="[^"]*" x-bind:value="regionId" disabled/', $abroad);
         $this->assertDoesNotMatchRegularExpression('/name="country_code"[^>]*" disabled/', $abroad);
+    }
+
+    #[Test]
+    public function test_home_engine_and_transmission_are_multiselects(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('class="search-engine-select"', false)
+            ->assertSee('name="fuel_type[]"', false)
+            ->assertSee('name="transmission[]"', false)
+            ->assertSee(__('messages.fuel_petrol'), false)
+            ->assertSee(__('messages.transmission_manual'), false)
+            ->assertSee('select2.min.js', false)
+            ->assertDontSee('type="checkbox" name="fuel_type[]"', false)
+            ->assertDontSee('type="checkbox" name="transmission[]"', false);
     }
 
     #[Test]

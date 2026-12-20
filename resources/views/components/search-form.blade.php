@@ -144,28 +144,103 @@
                 @if($scope === SearchScope::Listings)
                     <div class="search-engine-pair">
                         <div>
-                            <label class="label">{{ __('messages.fuel_type') }}</label>
-                            <div class="flex flex-wrap gap-2">
+                            <label class="label" for="search-fuel">{{ __('messages.fuel_type') }}</label>
+                            <select id="search-fuel" name="fuel_type[]" class="search-engine-select" multiple data-placeholder="{{ __('messages.any') }}">
                                 @foreach($fuelTypes as $value => $label)
-                                    <label class="flex items-center gap-1.5 text-sm">
-                                        <input type="checkbox" name="fuel_type[]" value="{{ $value }}" x-model="fuels" @checked(in_array($value, (array) ($filters['fuel_type'] ?? []), true))>
-                                        {{ $label }}
-                                    </label>
+                                    <option value="{{ $value }}" @selected(in_array($value, (array) ($filters['fuel_type'] ?? []), true))>{{ $label }}</option>
                                 @endforeach
-                            </div>
+                            </select>
                         </div>
                         <div>
-                            <label class="label">{{ __('messages.transmission') }}</label>
-                            <div class="flex flex-wrap gap-2">
+                            <label class="label" for="search-transmission">{{ __('messages.transmission') }}</label>
+                            <select id="search-transmission" name="transmission[]" class="search-engine-select" multiple data-placeholder="{{ __('messages.any') }}">
                                 @foreach($transmissions as $value => $label)
-                                    <label class="flex items-center gap-1.5 text-sm">
-                                        <input type="checkbox" name="transmission[]" value="{{ $value }}" x-model="transmissions" @checked(in_array($value, (array) ($filters['transmission'] ?? []), true))>
-                                        {{ $label }}
-                                    </label>
+                                    <option value="{{ $value }}" @selected(in_array($value, (array) ($filters['transmission'] ?? []), true))>{{ $label }}</option>
                                 @endforeach
-                            </div>
+                            </select>
                         </div>
                     </div>
+                    @once
+                        <link rel="stylesheet" href="{{ asset('vendor/select2/select2.min.css') }}">
+                        <style>
+                            .search-engine-pair .select2-container { width: 100% !important; }
+                            .search-engine-pair .select2-container--default .select2-selection--multiple {
+                                background: var(--color-surface);
+                                border: 1px solid var(--color-border);
+                                border-radius: 0.5rem;
+                                min-height: 2.5rem;
+                                padding: 2px 28px 2px 6px;
+                            }
+                            .search-engine-pair .select2-container--default.select2-container--focus .select2-selection--multiple {
+                                border-color: #2563eb;
+                                box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+                                outline: none;
+                            }
+                            .search-engine-pair .select2-container--default .select2-selection--multiple .select2-selection__choice {
+                                background: var(--color-surface-3);
+                                border: 1px solid var(--color-border);
+                                border-radius: 999px;
+                                color: var(--color-text);
+                                margin-top: 4px;
+                                padding: 1px 8px 1px 2px;
+                            }
+                            .search-engine-pair .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+                                border: 0;
+                                background: transparent;
+                                color: var(--color-text-muted);
+                                padding: 0 4px;
+                            }
+                            .search-engine-pair .select2-container--default .select2-selection--multiple .select2-selection__choice__display { padding-left: 2px; }
+                            .search-engine-pair .select2-container--default .select2-selection--multiple .select2-search__field {
+                                color: var(--color-text);
+                                font-family: inherit;
+                                font-size: 14px;
+                                margin-top: 6px;
+                            }
+                            .search-engine-pair .select2-container--default .select2-selection--multiple .select2-selection__clear {
+                                color: var(--color-text-muted);
+                                height: 2.25rem;
+                                margin-right: 6px;
+                            }
+                            .select2-container--open { z-index: 60; }
+                            .select2-container--default .select2-dropdown {
+                                background: var(--color-surface);
+                                border-color: var(--color-border);
+                                color: var(--color-text);
+                                border-radius: 0.5rem;
+                                overflow: hidden;
+                                z-index: 60;
+                            }
+                            .select2-container--default .select2-results__option { color: var(--color-text); padding: 8px 12px; }
+                            .select2-container--default .select2-results__option--selected { background: var(--color-surface-3); }
+                            .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable { background: #1d4ed8; color: #fff; }
+                            .select2-container--default .select2-search--dropdown .select2-search__field {
+                                background: var(--color-surface);
+                                color: var(--color-text);
+                                border-color: var(--color-border);
+                                border-radius: 0.375rem;
+                            }
+                        </style>
+                        @push('scripts')
+                            <script src="{{ asset('vendor/select2/jquery.min.js') }}"></script>
+                            <script src="{{ asset('vendor/select2/select2.min.js') }}"></script>
+                            <script>
+                                (function () {
+                                    if (!window.jQuery || !jQuery.fn.select2) return;
+                                    jQuery('select.search-engine-select').each(function () {
+                                        var field = jQuery(this);
+                                        if (field.data('select2')) return;
+                                        field.select2({
+                                            width: '100%',
+                                            placeholder: field.attr('data-placeholder') || '',
+                                            closeOnSelect: false,
+                                            allowClear: true
+                                        });
+                                    });
+                                })();
+                            </script>
+                        @endpush
+                    @endonce
                 @endif
             </div>
 
