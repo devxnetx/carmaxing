@@ -7,10 +7,17 @@
 ])
 
 @php
+    use App\Services\SearchMakeFilter;
+
+    $make = SearchMakeFilter::present($filters);
+    $fuelTypes = SearchMakeFilter::fuelOptions();
+    $transmissions = SearchMakeFilter::transmissionOptions();
+    $selectedFuels = array_values((array) ($filters['fuel_type'] ?? []));
+    $selectedTransmissions = array_values((array) ($filters['transmission'] ?? []));
     $region = collect($regions)->firstWhere('id', (int) ($filters['region_id'] ?? 0));
-    $brand = collect($brands)->firstWhere('id', (int) ($filters['brand_id'] ?? 0));
-    $locationValue = collect([$region?->name, $filters['city'] ?? null])->filter()->implode(', ');
-    $brandValue = $brand?->name ?? '';
+    $placeSummary = collect([$region?->name, $filters['city'] ?? null])->filter()->implode(', ');
+    $fuelSummary = collect($fuelTypes)->filter(fn ($label, $value) => in_array($value, $selectedFuels, true))->implode(', ');
+    $transmissionSummary = collect($transmissions)->filter(fn ($label, $value) => in_array($value, $selectedTransmissions, true))->implode(', ');
     $yearFrom = $filters['year_from'] ?? '';
     $yearTo = $filters['year_to'] ?? '';
     $yearValue = $yearFrom && $yearTo ? $yearFrom.' – '.$yearTo : ($yearFrom ? __('messages.from').' '.$yearFrom : ($yearTo ? __('messages.to').' '.$yearTo : ''));
@@ -22,12 +29,59 @@
     $priceValue = $priceFrom !== '' && $priceTo !== ''
         ? $priceText($priceFrom).' – '.$priceText($priceTo).' '.__('messages.eur')
         : ($priceFrom !== '' ? __('messages.from').' '.$priceText($priceFrom).' '.__('messages.eur') : ($priceTo !== '' ? __('messages.to').' '.$priceText($priceTo).' '.__('messages.eur') : ''));
-    $canClear = $locationValue !== '' || $brandValue !== '' || $yearValue !== '' || $priceValue !== ''
-        || ! empty($filters['series_ids']) || ! empty($filters['model_ids']);
+    $canClear = $placeSummary !== '' || $make['summary'] !== '' || $yearValue !== '' || $priceValue !== ''
+        || $fuelSummary !== '' || $transmissionSummary !== ''
+        || ! empty($filters['series_ids']) || ! empty($filters['model_ids']) || ! empty($filters['brand_ids']);
     $currentYear = (int) date('Y');
+    $picker = [
+        'extended' => false,
+        'full' => true,
+        'scope' => 'listings',
+        'brands' => collect($brands)->map(fn ($brand) => [
+            'id' => $brand->id,
+            'name' => $brand->name,
+            'popular' => (bool) $brand->is_popular,
+            'count' => (int) ($brandCounts[$brand->id] ?? 0),
+        ])->values()->all(),
+        'regions' => collect($regions)->map(fn ($region) => [
+            'id' => $region->id,
+            'name' => $region->name,
+            'count' => (int) ($regionCounts[$region->id] ?? 0),
+        ])->values()->all(),
+        'picks' => $make['picks'],
+        'regionId' => $filters['region_id'] ?? '',
+        'city' => $filters['city'] ?? '',
+        'fuels' => $selectedFuels,
+        'transmissions' => $selectedTransmissions,
+        'fuelOptions' => collect($fuelTypes)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all(),
+        'transmissionOptions' => collect($transmissions)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all(),
+        'labels' => [
+            'any' => __('messages.any'),
+            'popular' => __('messages.popular_brands'),
+            'allBrands' => __('messages.all_brands'),
+            'allModels' => __('messages.all_models'),
+            'allCities' => __('messages.all_cities'),
+            'searchMake' => __('messages.search_make'),
+            'searchModel' => __('messages.search_model'),
+            'searchPlace' => __('messages.search_place'),
+            'remove' => __('messages.remove_make'),
+            'done' => __('messages.apply_filters'),
+            'close' => __('messages.close'),
+            'back' => __('messages.back'),
+            'loading' => '...',
+            'noModels' => __('messages.no_models_for_brand'),
+            'brand' => __('messages.brand_and_model'),
+            'county' => __('messages.location_region'),
+            'city' => __('messages.location_subcity'),
+            'fuel' => __('messages.fuel_type'),
+            'transmission' => __('messages.transmission'),
+        ],
+    ];
 @endphp
 
-<form method="GET" action="{{ route('search') }}" class="app-search" x-data="{ open: null }">
+<x-search-filter-runtime />
+
+<form method="GET" action="{{ route('search') }}" class="app-search" x-data="catalogFilters(@js($picker))">
     <style>
         .app-search { background: var(--color-surface); padding-bottom: 5.5rem; }
         .app-search-row { display: flex; width: 100%; align-items: center; gap: 12px; padding: 14px 16px; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--color-border); color: inherit; }
@@ -44,102 +98,50 @@
         }
     </style>
 
-    <input type="hidden" name="location_type" value="bg">
-
-    <button type="button" class="app-search-row" @click="open = open === 'region' ? null : 'region'">
+    <button type="button" class="app-search-row" @click="openCounties()">
         <span class="app-search-copy">
             <span class="app-search-label">{{ __('messages.location_region') }}</span>
-            @if($locationValue !== '')<span class="app-search-value">{{ $locationValue }}</span>@endif
+            <span class="app-search-value" x-show="placeSummary" x-cloak x-text="placeSummary">@if($placeSummary !== ''){{ $placeSummary }}@endif</span>
         </span>
         <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
     </button>
-    <div class="app-search-panel" x-show="open === 'region'" x-cloak>
-        <div
-            class="space-y-3"
-            x-data="locationPicker(@js([
-                'region_id' => $filters['region_id'] ?? null,
-                'city' => $filters['city'] ?? null,
-            ]))"
-        >
-            <select name="region_id" class="input" x-model="regionId" @change="onRegionChange()">
-                <option value="">{{ __('messages.any') }}</option>
-                @foreach($regions as $item)
-                    @php $count = $regionCounts[$item->id] ?? 0; @endphp
-                    <option value="{{ $item->id }}" @selected(($filters['region_id'] ?? '') == $item->id)>
-                        {{ $item->name }}@if($count > 0) [{{ $count }}]@endif
-                    </option>
-                @endforeach
-            </select>
-            <select name="city" class="input" x-model="city" :disabled="!regionId || loadingCities">
-                <option value="">{{ __('messages.any') }}</option>
-                <template x-for="entry in cities" :key="entry.name">
-                    <option :value="entry.name" x-text="entry.name + (entry.count > 0 ? ' [' + entry.count + ']' : '')"></option>
-                </template>
-            </select>
-        </div>
-    </div>
+    <input type="hidden" name="location_type" value="bg">
+    <input type="hidden" name="region_id" value="{{ $filters['region_id'] ?? '' }}" x-bind:value="regionId">
+    <input type="hidden" name="city" value="{{ $filters['city'] ?? '' }}" x-bind:value="city">
 
-    <button type="button" class="app-search-row" @click="open = open === 'brand' ? null : 'brand'">
+    <button type="button" class="app-search-row" @click="openBrands()">
         <span class="app-search-copy">
             <span class="app-search-label">{{ __('messages.brand_and_model') }}</span>
-            @if($brandValue !== '')<span class="app-search-value">{{ $brandValue }}</span>@endif
+            <span class="app-search-value" x-show="brandSummary" x-cloak x-text="brandSummary">@if($make['summary'] !== ''){{ $make['summary'] }}@endif</span>
         </span>
         <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
     </button>
-    <div class="app-search-panel" x-show="open === 'brand'" x-cloak>
-        <div
-            x-data="brandModelPicker(
-                @js($filters['brand_id'] ?? null),
-                @js($filters['series_ids'] ?? []),
-                @js($filters['model_ids'] ?? []),
-                'listings'
-            )"
-        >
-            <select name="brand_id" class="input" x-model="brandId" @change="loadModels($event.target.value)">
-                <option value="">{{ __('messages.any') }}</option>
-                @foreach($brands as $item)
-                    @php $count = $brandCounts[$item->id] ?? 0; @endphp
-                    <option value="{{ $item->id }}" @selected(($filters['brand_id'] ?? '') == $item->id)>
-                        {{ $item->name }}@if($count > 0) [{{ $count }}]@endif
-                    </option>
-                @endforeach
-            </select>
-            <div class="mt-3 max-h-48 overflow-y-auto rounded-lg border border-[var(--color-border)] p-2 text-sm" :class="!brandId ? 'pointer-events-none opacity-40' : ''">
-                <template x-if="loading"><p class="text-xs text-[var(--color-text-muted)]">...</p></template>
-                <template x-for="item in flattenedTree" :key="'tree-' + item.node.id">
-                    <div :style="'margin-left: ' + (item.depth * 1.25) + 'rem'">
-                        <template x-if="item.node.type === 'series'">
-                            <label class="mb-1 flex items-center gap-2 font-medium">
-                                <input type="checkbox" name="series_ids[]" :value="item.node.id" :checked="hasSeriesId(item.node.id)" :disabled="!brandId" @change="toggleSeries(item.node.id, descendantModelIds(item.node))">
-                                <span x-text="item.node.name"></span>
-                            </label>
-                        </template>
-                        <template x-if="item.node.type === 'model'">
-                            <label class="mb-1 flex items-center gap-2">
-                                <input type="checkbox" name="model_ids[]" :value="item.node.id" :checked="hasModelId(item.node.id)" :disabled="!brandId" @change="toggleModel(item.node.id)">
-                                <span x-text="item.node.name"></span>
-                            </label>
-                        </template>
-                    </div>
-                </template>
-                <template x-for="m in flatModels" :key="m.id">
-                    <label class="mb-1 flex items-center gap-2">
-                        <input type="checkbox" name="model_ids[]" :value="m.id" :checked="hasModelId(m.id)" :disabled="!brandId" @change="toggleModel(m.id)">
-                        <span x-text="m.name"></span>
-                    </label>
-                </template>
-            </div>
-        </div>
+
+    <div class="app-search-split search-engine-pair">
+        <button type="button" class="app-search-row" @click="openModal('fuel')">
+            <span class="app-search-copy">
+                <span class="app-search-label">{{ __('messages.fuel_type') }}</span>
+                <span class="app-search-value" x-show="fuelSummary" x-cloak x-text="fuelSummary">@if($fuelSummary !== ''){{ $fuelSummary }}@endif</span>
+            </span>
+            <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
+        </button>
+        <button type="button" class="app-search-row" @click="openModal('transmission')">
+            <span class="app-search-copy">
+                <span class="app-search-label">{{ __('messages.transmission') }}</span>
+                <span class="app-search-value" x-show="transmissionSummary" x-cloak x-text="transmissionSummary">@if($transmissionSummary !== ''){{ $transmissionSummary }}@endif</span>
+            </span>
+            <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
+        </button>
     </div>
 
-    <button type="button" class="app-search-row" @click="open = open === 'year' ? null : 'year'">
+    <button type="button" class="app-search-row" @click="togglePanel('year')">
         <span class="app-search-copy">
             <span class="app-search-label">{{ __('messages.year') }}</span>
             @if($yearValue !== '')<span class="app-search-value">{{ $yearValue }}</span>@endif
         </span>
         <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
     </button>
-    <div class="app-search-panel" x-show="open === 'year'" x-cloak>
+    <div class="app-search-panel" x-show="panel === 'year'" x-cloak>
         <div class="flex gap-2">
             <select name="year_from" class="input">
                 <option value="">{{ __('messages.from') }}</option>
@@ -156,19 +158,29 @@
         </div>
     </div>
 
-    <button type="button" class="app-search-row" @click="open = open === 'price' ? null : 'price'">
+    <button type="button" class="app-search-row" @click="togglePanel('price')">
         <span class="app-search-copy">
             <span class="app-search-label">{{ __('messages.price') }}</span>
             @if($priceValue !== '')<span class="app-search-value">{{ $priceValue }}</span>@endif
         </span>
         <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
     </button>
-    <div class="app-search-panel" x-show="open === 'price'" x-cloak>
+    <div class="app-search-panel" x-show="panel === 'price'" x-cloak>
         <div class="flex gap-2">
             <input type="number" name="price_from" value="{{ $priceFrom }}" class="input" placeholder="{{ __('messages.from') }}">
             <input type="number" name="price_to" value="{{ $priceTo }}" class="input" placeholder="{{ __('messages.to') }}">
         </div>
     </div>
+
+    <x-search-filter-modals
+        :show-place="true"
+        :show-fuel="true"
+        :picks="$make['picks']"
+        :fuel-options="$fuelTypes"
+        :transmission-options="$transmissions"
+        :fuels="$selectedFuels"
+        :transmissions="$selectedTransmissions"
+    />
 
     <div class="app-search-bar">
         @if($canClear)

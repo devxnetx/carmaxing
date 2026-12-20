@@ -15,19 +15,75 @@
 
 @php
     use App\Enums\SearchScope;
+    use App\Services\SearchMakeFilter;
 
-    $fuelTypes = ['petrol' => 'Бензин', 'diesel' => 'Дизел', 'lpg' => 'Газ', 'electric' => 'Електричество', 'hybrid' => 'Хибрид', 'plug-in-hybrid' => 'Plug-in хибрид'];
-    $transmissions = ['manual' => 'Ръчна', 'automatic' => 'Автоматична'];
+    $fuelTypes = SearchMakeFilter::fuelOptions();
+    $transmissions = SearchMakeFilter::transmissionOptions();
     $currentYear = date('Y');
     $tenderPeriod = $filters['tender_period'] ?? '';
     $priceCurrency = $scope === SearchScope::Imports ? 'USD' : 'EUR';
+    $make = ['picks' => [], 'summary' => ''];
+    $picker = null;
+    $placeSummary = '';
+
+    if ($scope !== SearchScope::Auctions) {
+        $make = SearchMakeFilter::present($filters);
+        $regionModel = collect($regions)->firstWhere('id', (int) ($filters['region_id'] ?? 0));
+        $placeSummary = collect([$regionModel?->name, $filters['city'] ?? null])->filter()->implode(', ');
+        $picker = [
+            'extended' => (bool) $extendedOpen,
+            'full' => false,
+            'scope' => $scope->value,
+            'brands' => collect($brands)->map(fn ($brand) => [
+                'id' => $brand->id,
+                'name' => $brand->name,
+                'popular' => (bool) $brand->is_popular,
+                'count' => (int) ($brandCounts[$brand->id] ?? 0),
+            ])->values()->all(),
+            'regions' => collect($regions)->map(fn ($region) => [
+                'id' => $region->id,
+                'name' => $region->name,
+                'count' => (int) ($regionCounts[$region->id] ?? 0),
+            ])->values()->all(),
+            'picks' => $make['picks'],
+            'regionId' => $filters['region_id'] ?? '',
+            'city' => $filters['city'] ?? '',
+            'fuels' => array_values((array) ($filters['fuel_type'] ?? [])),
+            'transmissions' => array_values((array) ($filters['transmission'] ?? [])),
+            'fuelOptions' => collect($fuelTypes)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all(),
+            'transmissionOptions' => collect($transmissions)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all(),
+            'labels' => [
+                'any' => __('messages.any'),
+                'popular' => __('messages.popular_brands'),
+                'allBrands' => __('messages.all_brands'),
+                'allModels' => __('messages.all_models'),
+                'allCities' => __('messages.all_cities'),
+                'searchMake' => __('messages.search_make'),
+                'searchModel' => __('messages.search_model'),
+                'searchPlace' => __('messages.search_place'),
+                'remove' => __('messages.remove_make'),
+                'done' => __('messages.apply_filters'),
+                'close' => __('messages.close'),
+                'back' => __('messages.back'),
+                'loading' => '...',
+                'noModels' => __('messages.no_models_for_brand'),
+                'brand' => __('messages.brand_and_model'),
+                'county' => __('messages.location_region'),
+                'city' => __('messages.location_subcity'),
+                'fuel' => __('messages.fuel_type'),
+                'transmission' => __('messages.transmission'),
+            ],
+        ];
+    }
 @endphp
+
+<x-search-filter-runtime />
 
 <form
     method="GET"
     action="{{ route($scope->resultsRouteName()) }}"
-    @if($scope === SearchScope::Listings && $showExtendedToggle)
-        x-data="{ extended: @js($extendedOpen) }"
+    @if($picker)
+        x-data="catalogFilters(@js($picker))"
     @endif
     class="card p-5"
 >
@@ -76,70 +132,39 @@
             'search-form-main-grid',
             'search-form-main-grid--two' => $scope === SearchScope::Imports,
         ])>
-            <div
-                class="min-w-0"
-                x-data="brandModelPicker(
-                    @js($filters['brand_id'] ?? null),
-                    @js($filters['series_ids'] ?? []),
-                    @js($filters['model_ids'] ?? []),
-                    @js($scope->value)
-                )"
-            >
+            <div class="search-make-field min-w-0">
                 <label class="label">{{ __('messages.brand') }}</label>
-                <select name="brand_id" class="input" x-model="brandId" @change="loadModels($event.target.value)">
-                    <option value="">{{ __('messages.any') }}</option>
-                    @foreach($brands as $brand)
-                        @php $count = $brandCounts[$brand->id] ?? 0; @endphp
-                        <option value="{{ $brand->id }}" @selected(($filters['brand_id'] ?? '') == $brand->id)>
-                            {{ $brand->name }}@if($count > 0) [{{ $count }}]@endif
-                        </option>
-                    @endforeach
-                </select>
+                <button type="button" class="input search-picker-trigger" @click="openBrands()">
+                    <span class="search-make-summary" x-text="brandSummary || labels.any">{{ $make['summary'] !== '' ? $make['summary'] : __('messages.any') }}</span>
+                    <x-icon name="chevron-right" class="h-4 w-4" />
+                </button>
 
-                <div
-                    class="mt-3 max-h-48 overflow-y-auto rounded-lg border border-[var(--color-border)] p-2 text-sm transition-opacity"
-                    :class="!brandId ? 'pointer-events-none opacity-40' : ''"
-                >
-                    <p class="mb-2 font-medium text-[var(--color-text-muted)]">{{ __('messages.select_series') }}</p>
-                    <template x-if="brandId && !loading && !series.length && !flatModels.length">
-                        <p class="text-xs text-[var(--color-text-muted)]">{{ __('messages.no_models_for_brand') }}</p>
-                    </template>
-                    <template x-if="loading">
-                        <p class="text-xs text-[var(--color-text-muted)]">...</p>
-                    </template>
-                    <template x-for="item in flattenedTree" :key="'tree-' + item.node.id">
-                        <div :style="'margin-left: ' + (item.depth * 1.25) + 'rem'">
-                            <template x-if="item.node.type === 'series'">
-                                <label class="mb-1 flex items-center gap-2 font-medium">
-                                    <input type="checkbox" name="series_ids[]" :value="item.node.id"
-                                           :checked="hasSeriesId(item.node.id)"
-                                           :disabled="!brandId"
-                                           @change="toggleSeries(item.node.id, descendantModelIds(item.node))">
-                                    <span x-text="item.node.name + (item.node.count > 0 ? ' [' + item.node.count + ']' : '')"></span>
-                                    <span class="text-xs text-[var(--color-text-muted)]" x-show="item.depth === 0">({{ __('messages.select_all_series') }})</span>
-                                </label>
-                            </template>
-                            <template x-if="item.node.type === 'model'">
-                                <label class="mb-1 flex items-center gap-2">
-                                    <input type="checkbox" name="model_ids[]" :value="item.node.id"
-                                           :checked="hasModelId(item.node.id)"
-                                           :disabled="!brandId"
-                                           @change="toggleModel(item.node.id)">
-                                    <span x-text="item.node.name + (item.node.count > 0 ? ' [' + item.node.count + ']' : '')"></span>
-                                </label>
-                            </template>
+                @if($scope === SearchScope::Listings)
+                    <div class="search-engine-pair">
+                        <div>
+                            <label class="label">{{ __('messages.fuel_type') }}</label>
+                            <div class="flex flex-wrap gap-2">
+                                @foreach($fuelTypes as $value => $label)
+                                    <label class="flex items-center gap-1.5 text-sm">
+                                        <input type="checkbox" name="fuel_type[]" value="{{ $value }}" x-model="fuels" @checked(in_array($value, (array) ($filters['fuel_type'] ?? []), true))>
+                                        {{ $label }}
+                                    </label>
+                                @endforeach
+                            </div>
                         </div>
-                    </template>
-                    <template x-for="m in flatModels" :key="m.id">
-                        <label class="mb-1 flex items-center gap-2">
-                            <input type="checkbox" name="model_ids[]" :value="m.id"
-                                   :checked="hasModelId(m.id)"
-                                   :disabled="!brandId"
-                                   @change="toggleModel(m.id)">
-                            <span x-text="m.name + (m.count > 0 ? ' [' + m.count + ']' : '')"></span>
-                        </label>
-                    </template>
-                </div>
+                        <div>
+                            <label class="label">{{ __('messages.transmission') }}</label>
+                            <div class="flex flex-wrap gap-2">
+                                @foreach($transmissions as $value => $label)
+                                    <label class="flex items-center gap-1.5 text-sm">
+                                        <input type="checkbox" name="transmission[]" value="{{ $value }}" x-model="transmissions" @checked(in_array($value, (array) ($filters['transmission'] ?? []), true))>
+                                        {{ $label }}
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                @endif
             </div>
 
             <div class="min-w-0 space-y-4">
@@ -174,44 +199,15 @@
             </div>
 
             @if($scope === SearchScope::Listings)
-                <div
-                    class="min-w-0 space-y-3"
-                    x-data="locationPicker(@js([
-                        'region_id' => $filters['region_id'] ?? null,
-                        'city' => $filters['city'] ?? null,
-                    ]))"
-                >
+                <div class="min-w-0">
+                    <label class="label">{{ __('messages.location_region') }}</label>
+                    <button type="button" class="input search-picker-trigger" @click="openCounties()">
+                        <span x-text="placeSummary || labels.any">{{ $placeSummary !== '' ? $placeSummary : __('messages.any') }}</span>
+                        <x-icon name="chevron-right" class="h-4 w-4" />
+                    </button>
                     <input type="hidden" name="location_type" value="bg">
-
-                    <div>
-                        <label class="label">{{ __('messages.location_region') }}</label>
-                        <select name="region_id" class="input" x-model="regionId" @change="onRegionChange()">
-                            <option value="">{{ __('messages.any') }}</option>
-                            @foreach($regions as $region)
-                                @php $count = $regionCounts[$region->id] ?? 0; @endphp
-                                <option value="{{ $region->id }}" @selected(($filters['region_id'] ?? '') == $region->id)>
-                                    {{ $region->name }}@if($count > 0) [{{ $count }}]@endif
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="label">{{ __('messages.location_subcity') }}</label>
-                        <select
-                            name="city"
-                            class="input"
-                            x-model="city"
-                            :disabled="!regionId || loadingCities"
-                        >
-                            <option value="">{{ __('messages.any') }}</option>
-                            <template x-for="entry in cities" :key="entry.name">
-                                <option :value="entry.name" x-text="entry.name + (entry.count > 0 ? ' [' + entry.count + ']' : '')"></option>
-                            </template>
-                        </select>
-                        <p class="mt-1 text-xs text-[var(--color-text-muted)]" x-show="!regionId">{{ __('messages.location_select_region_first') }}</p>
-                        <p class="mt-1 text-xs text-[var(--color-text-muted)]" x-show="loadingCities" x-cloak>...</p>
-                    </div>
+                    <input type="hidden" name="region_id" value="{{ $filters['region_id'] ?? '' }}" x-bind:value="regionId">
+                    <input type="hidden" name="city" value="{{ $filters['city'] ?? '' }}" x-bind:value="city">
                 </div>
             @endif
         </div>
@@ -268,29 +264,6 @@
                     <input type="hidden" name="mileage_to" :value="hiddenTo">
                 </div>
 
-                <div>
-                    <label class="label">{{ __('messages.fuel_type') }}</label>
-                    <div class="flex flex-wrap gap-2">
-                        @foreach($fuelTypes as $value => $label)
-                            <label class="flex items-center gap-1.5 text-sm">
-                                <input type="checkbox" name="fuel_type[]" value="{{ $value }}" @checked(in_array($value, (array)($filters['fuel_type'] ?? [])))>
-                                {{ $label }}
-                            </label>
-                        @endforeach
-                    </div>
-                </div>
-
-                <div>
-                    <label class="label">{{ __('messages.transmission') }}</label>
-                    <div class="flex flex-wrap gap-3">
-                        @foreach($transmissions as $value => $label)
-                            <label class="flex items-center gap-1.5 text-sm">
-                                <input type="checkbox" name="transmission[]" value="{{ $value }}" @checked(in_array($value, (array)($filters['transmission'] ?? [])))>
-                                {{ $label }}
-                            </label>
-                        @endforeach
-                    </div>
-                </div>
             </div>
 
             <div class="mt-6">
@@ -319,5 +292,13 @@
                 <label class="flex items-center gap-2"><input type="checkbox" name="has_video" value="1" @checked($filters['has_video'] ?? false)> Video</label>
             </div>
         </div>
+    @endif
+
+    @if($picker)
+        <x-search-filter-modals
+            :show-place="$scope === SearchScope::Listings"
+            :show-fuel="false"
+            :picks="$make['picks']"
+        />
     @endif
 </form>

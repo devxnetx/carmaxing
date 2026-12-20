@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 class SearchFilterHelper
 {
     private const ARRAY_INT_KEYS = [
-        'model_ids', 'series_ids', 'features',
+        'brand_ids', 'model_ids', 'series_ids', 'features',
     ];
 
     private const UI_KEYS = [
@@ -16,7 +16,7 @@ class SearchFilterHelper
     ];
 
     private const EXTENDED_KEYS = [
-        'mileage_from', 'mileage_to', 'fuel_type', 'transmission', 'drivetrain',
+        'mileage_from', 'mileage_to', 'drivetrain',
         'body_type', 'features', 'price_negotiable', 'has_vin', 'has_video',
         'engine_power_from', 'engine_power_to', 'euro_standard', 'doors', 'seats', 'city',
         'location_type', 'country_code',

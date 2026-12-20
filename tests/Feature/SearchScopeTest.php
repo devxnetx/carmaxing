@@ -67,7 +67,11 @@ class SearchScopeTest extends TestCase
             'brand_id' => $brand->id,
         ]))
             ->assertOk()
-            ->assertSee('value="'.$brand->id.'" selected', false);
+            ->assertSee($brand->name)
+            ->assertSee('name="brand_ids[]" value="'.$brand->id.'"', false)
+            ->assertSee(__('messages.popular_brands'))
+            ->assertSee('search-engine-pair', false)
+            ->assertSee('is-full', false);
     }
 
     #[Test]

@@ -42,13 +42,7 @@ class AuctionLotSearchService
 
     public function applyFilters(Builder $query, Request $request): void
     {
-        if ($brandId = $request->integer('brand_id')) {
-            $query->where('brand_id', $brandId);
-        }
-
-        if ($modelIds = SearchModelFilter::resolveIds($request)) {
-            $query->whereIn('model_id', $modelIds);
-        }
+        SearchMakeFilter::apply($query, $request);
 
         if ($request->filled('year_from')) {
             $query->where('year', '>=', $request->integer('year_from'));

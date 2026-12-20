@@ -70,9 +70,13 @@ class SearchFilterHelperTest extends TestCase
         $this->assertFalse($helper->shouldOpenExtendedSearch(Request::create('/search', 'GET', [
             'brand_id' => 1,
         ])));
-        $this->assertTrue($helper->shouldOpenExtendedSearch(Request::create('/search', 'GET', [
+        $this->assertFalse($helper->shouldOpenExtendedSearch(Request::create('/search', 'GET', [
             'brand_id' => 1,
             'fuel_type' => ['diesel'],
+        ])));
+        $this->assertTrue($helper->shouldOpenExtendedSearch(Request::create('/search', 'GET', [
+            'brand_id' => 1,
+            'mileage_to' => 100000,
         ])));
     }
 
