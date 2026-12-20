@@ -13,12 +13,23 @@
         .chat-fallback { display: flex; align-items: center; justify-content: center; font-weight: 700; }
         .chat-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
         .chat-log { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 16px; }
-        .bubble { max-width: 78%; padding: 10px 12px; border-radius: 18px; white-space: pre-wrap; word-break: break-word; }
+        .bubble { max-width: 78%; padding: 10px 12px; border-radius: 18px; white-space: normal; overflow-wrap: anywhere; }
         .bubble.mine { margin-left: auto; background: #1d4ed8; color: #fff; }
         .bubble.theirs { background: var(--color-surface-3); }
         .bubble img { display: block; max-width: 220px; border-radius: 12px; margin-top: 6px; }
-        .chat-compose { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--color-border); }
-        .chat-compose input[type="text"] { flex: 1; border-radius: 999px; }
+        .chat-compose { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-top: 1px solid var(--color-border); }
+        .chat-compose-row { display: flex; align-items: center; gap: 8px; }
+        .chat-compose-row input[type="text"] { flex: 1; border-radius: 999px; }
+        .chat-file { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+        .chat-attach { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; border: 1px solid var(--color-border); border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
+        .chat-attach svg { width: 20px; height: 20px; }
+        .chat-pending { display: flex; flex-wrap: wrap; gap: 8px; }
+        .chat-pending[hidden] { display: none; }
+        .chat-pending-item { position: relative; width: 64px; height: 64px; }
+        .chat-pending-item img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; border: 1px solid var(--color-border); margin: 0; }
+        .chat-pending-name { display: flex; align-items: center; width: 64px; height: 64px; padding: 6px; overflow: hidden; border: 1px solid var(--color-border); border-radius: 12px; font-size: 11px; line-height: 1.2; word-break: break-word; }
+        .chat-pending-remove { position: absolute; top: -6px; right: -6px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 1px solid #18181b; border-radius: 999px; background: #fff; color: #18181b; cursor: pointer; }
+        .chat-pending-remove svg { width: 12px; height: 12px; }
         .unread-name { font-weight: 700; }
         .chat-dot { width: 8px; height: 8px; border-radius: 999px; background: #1d4ed8; display: inline-block; }
         @media (max-width: 767px) {
@@ -89,10 +100,87 @@
                 @else
                     <form class="chat-compose" method="POST" action="{{ route('messages.store', $thread['id']) }}" enctype="multipart/form-data">
                         @csrf
-                        <input type="text" name="body" class="input" maxlength="4000" placeholder="Съобщение" autocomplete="off">
-                        <input type="file" name="images[]" accept="image/jpeg,image/png,image/webp" aria-label="Снимка">
-                        <button class="btn-primary" type="submit">Изпрати</button>
+                        <div class="chat-pending" data-chat-pending hidden></div>
+                        <div class="chat-compose-row">
+                            <button type="button" class="chat-attach" data-chat-attach aria-label="Снимка">
+                                <x-icon name="image" />
+                            </button>
+                            <input type="file" class="chat-file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple data-chat-files tabindex="-1" aria-hidden="true">
+                            <input type="text" name="body" class="input" maxlength="4000" placeholder="Съобщение" autocomplete="off">
+                            <button class="btn-primary" type="submit">Изпрати</button>
+                        </div>
+                        <template data-chat-pending-template>
+                            <div class="chat-pending-item">
+                                <img alt="">
+                                <span class="chat-pending-name" hidden></span>
+                                <button type="button" class="chat-pending-remove" aria-label="Премахни">
+                                    <x-icon name="x" />
+                                </button>
+                            </div>
+                        </template>
                     </form>
+                    <script>
+                        (function () {
+                            var form = document.querySelector('.chat-compose');
+                            if (!form) return;
+                            var input = form.querySelector('[data-chat-files]');
+                            var pending = form.querySelector('[data-chat-pending]');
+                            var template = form.querySelector('[data-chat-pending-template]');
+                            var files = [];
+                            var urls = [];
+                            var applying = false;
+
+                            form.querySelector('[data-chat-attach]').addEventListener('click', function () {
+                                input.click();
+                            });
+
+                            input.addEventListener('change', function () {
+                                if (applying) return;
+                                Array.prototype.forEach.call(input.files || [], function (file) {
+                                    if (files.length >= 4 || files.indexOf(file) !== -1) return;
+                                    files.push(file);
+                                });
+                                sync();
+                            });
+
+                            function clearUrls() {
+                                urls.forEach(function (url) { URL.revokeObjectURL(url); });
+                                urls = [];
+                            }
+
+                            function sync() {
+                                var transfer = new DataTransfer();
+                                files.forEach(function (file) { transfer.items.add(file); });
+                                applying = true;
+                                input.files = transfer.files;
+                                applying = false;
+                                clearUrls();
+                                pending.replaceChildren();
+                                pending.hidden = files.length === 0;
+                                files.forEach(function (file, index) {
+                                    var node = template.content.firstElementChild.cloneNode(true);
+                                    var img = node.querySelector('img');
+                                    var name = node.querySelector('.chat-pending-name');
+                                    if (file.type.indexOf('image/') === 0) {
+                                        var url = URL.createObjectURL(file);
+                                        urls.push(url);
+                                        img.src = url;
+                                        img.alt = file.name;
+                                        name.remove();
+                                    } else {
+                                        img.remove();
+                                        name.hidden = false;
+                                        name.textContent = file.name;
+                                    }
+                                    node.querySelector('.chat-pending-remove').addEventListener('click', function () {
+                                        files.splice(index, 1);
+                                        sync();
+                                    });
+                                    pending.appendChild(node);
+                                });
+                            }
+                        })();
+                    </script>
                 @endif
             @else
                 <div class="flex flex-1 items-center justify-center p-6 text-sm text-[var(--color-text-muted)]">Изберете разговор.</div>

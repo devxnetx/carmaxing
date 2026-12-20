@@ -78,6 +78,9 @@ class AppListingChatTest extends TestCase
             ->assertSee('Да, налична е.')
             ->assertSee('chat-inbox', false)
             ->assertSee('100dvh', false)
+            ->assertSee('chat-attach', false)
+            ->assertSee('data-chat-pending', false)
+            ->assertDontSee('white-space: pre-wrap', false)
             ->assertDontSee('<footer', false);
 
         $this->actingAs($seller, 'sanctum')
