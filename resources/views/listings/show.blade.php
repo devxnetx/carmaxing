@@ -64,6 +64,7 @@
         .listing-stack > .listing-side { display: contents; }
         .listing-mobile-only { display: block; }
         .listing-desktop-only { display: none; }
+        .listing-related { margin-top: 1.5rem; }
         @media (max-width: 1023px) {
             .listing-page { padding-top: 0; }
             .listing-seller-bar {
@@ -90,7 +91,7 @@
             .listing-main { grid-column: span 2; }
             .listing-main > * + * { margin-top: 1.5rem; }
             .listing-side { grid-column: 3; grid-row: 1; position: sticky; top: 5rem; align-self: start; }
-            .listing-related { grid-column: 1 / -1; }
+            .listing-related { margin-top: 2rem; }
             .listing-mobile-only { display: none; }
             .listing-desktop-only { display: block; }
         }
@@ -283,6 +284,7 @@
                 style="order:4"
             />
         </div>
+    </div>
 
     @if($dealerListings->isNotEmpty())
         <section class="listing-related no-print" style="order:9">
@@ -310,6 +312,5 @@
             </div>
         </section>
     @endif
-    </div>
 </div>
 @endsection
