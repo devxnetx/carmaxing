@@ -49,6 +49,11 @@
         .auction-clock--view .auction-clock-units {
             gap: 8px;
         }
+        @media (min-width: 1024px) {
+            .auction-clock-units {
+                justify-content: center;
+            }
+        }
         .auction-clock--view {
             margin-bottom: 12px;
         }
