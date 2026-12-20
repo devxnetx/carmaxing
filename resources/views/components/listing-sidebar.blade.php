@@ -43,7 +43,10 @@
                         @else
                             <form method="POST" action="{{ route('listings.bids.accept', [$listing, $bid]) }}">
                                 @csrf
-                                <button type="submit" class="btn-secondary mt-1 text-xs">{{ __('messages.bid_accept') }}</button>
+                                <button type="submit" class="btn-secondary auction-accept mt-1">
+                                    <x-icon name="check" class="h-3.5 w-3.5" />
+                                    {{ __('messages.bid_accept') }}
+                                </button>
                             </form>
                         @endif
                     </div>

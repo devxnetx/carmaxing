@@ -65,6 +65,18 @@
         .listing-mobile-only { display: block; }
         .listing-desktop-only { display: none; }
         .listing-related { margin-top: 1.5rem; }
+        .auction-accept {
+            gap: 4px;
+            padding: 3px 8px;
+            font-size: 12px;
+            line-height: 1.2;
+            border-color: #16a34a;
+            color: #16a34a;
+        }
+        .dark .auction-accept {
+            border-color: #4ade80;
+            color: #4ade80;
+        }
         @media (max-width: 1023px) {
             .listing-page { padding-top: 0; }
             .listing-seller-bar {

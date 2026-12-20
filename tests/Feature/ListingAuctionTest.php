@@ -86,6 +86,8 @@ class ListingAuctionTest extends TestCase
             ->assertOk()
             ->assertSee('0888000002', false)
             ->assertSee(__('messages.bid_accept'), false)
+            ->assertSee('auction-accept', false)
+            ->assertSee('M20 6 9 17l-5-5', false)
             ->assertSee('class="auction-clock-plain"', false)
             ->assertSee($plainCountdown, false)
             ->assertDontSee('class="auction-clock auction-clock--view"', false);
