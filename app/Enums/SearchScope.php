@@ -29,7 +29,7 @@ enum SearchScope: string
     public static function fromRequest(?string $value): self
     {
         return match ($value) {
-            'imports' => self::Imports,
+            // 'imports' => self::Imports,
             'auctions' => self::Auctions,
             default => self::Listings,
         };
@@ -38,6 +38,10 @@ enum SearchScope: string
     /** @return list<self> */
     public static function casesOrdered(): array
     {
-        return [self::Listings, self::Imports, self::Auctions];
+        return [
+            self::Listings,
+            // self::Imports,
+            self::Auctions,
+        ];
     }
 }

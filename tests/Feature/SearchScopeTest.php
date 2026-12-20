@@ -19,7 +19,8 @@ class SearchScopeTest extends TestCase
             ->assertSee(__('messages.search_form_heading'))
             ->assertSee(__('messages.brand_and_model'))
             ->assertSee(__('messages.clear_search'))
-            ->assertSee('app-search-bar', false);
+            ->assertSee('app-search-bar', false)
+            ->assertDontSee(__('messages.search_scope_imports'), false);
     }
 
     #[Test]
