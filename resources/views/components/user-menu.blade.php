@@ -1,25 +1,19 @@
 @props(['user', 'unread' => null])
 
-@php
-    $initials = collect(explode(' ', $user->name))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
-@endphp
-
-<div x-data="{ open: false }" class="relative">
+<div x-data="{ open: false }" class="header-account relative shrink-0">
     <button
         type="button"
         @click="open = !open"
         @keydown.escape.window="open = false"
-        class="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[var(--color-border)] bg-[var(--color-surface-3)] text-sm font-semibold text-brand-600 transition hover:border-brand-500"
+        class="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--color-border)] text-[var(--color-text)] transition hover:border-brand-500"
         aria-label="{{ __('messages.my_account') }}"
         aria-haspopup="true"
         :aria-expanded="open"
     >
-        <div class="relative h-full w-full">
-            <span class="absolute inset-0 flex items-center justify-center">{{ $initials ?: 'U' }}</span>
-            @if($avatarUrl = $user->avatarUrl())
-                <img src="{{ $avatarUrl }}" alt="" class="relative z-10 h-full w-full object-cover" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">
-            @endif
-        </div>
+        <x-icon name="user" class="h-5 w-5" />
+        @if($avatarUrl = $user->avatarUrl())
+            <img src="{{ $avatarUrl }}" alt="" class="absolute inset-0 h-full w-full object-cover" referrerpolicy="no-referrer" onerror="this.remove()">
+        @endif
     </button>
 
     <div

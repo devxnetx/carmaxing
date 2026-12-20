@@ -81,8 +81,8 @@
         </div>
     @endif
     <header class="site-header sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
-        <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
-            <div class="flex items-center gap-2">
+        <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
+            <div class="flex min-w-0 flex-1 items-center gap-2">
                 <x-mobile-nav />
                 <a href="{{ route('home') }}" class="shrink-0 hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }}">
                     <x-logo size="md" :show-text="false" />
@@ -95,7 +95,7 @@
                     </div>
                 </div>
 
-            <nav class="hidden items-center gap-1 lg:flex">
+            <nav class="hidden min-w-0 items-center gap-1 overflow-hidden lg:flex">
                 <a href="{{ route('search.form') }}" class="btn-secondary text-sm">{{ __('messages.search') }}</a>
                 <a href="{{ route('dealers.index') }}" class="btn-secondary text-sm">{{ __('messages.dealers_nav') }}</a>
                 <a href="{{ route('listings.newest') }}" class="btn-secondary text-sm">{{ __('messages.newest_nav') }}</a>

@@ -37,6 +37,21 @@ class ListingShowCacheTest extends TestCase
     }
 
     #[Test]
+    public function test_logged_in_header_keeps_the_account_icon(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('header-account', false);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('header-account', false)
+            ->assertSee(__('messages.my_account'), false)
+            ->assertSee('M5 20c1.5-3.5 4.5-5.5 7-5.5s5.5 2 7 5.5', false);
+    }
+
+    #[Test]
     public function test_listing_show_cache_is_invalidated_when_listing_is_updated(): void
     {
         $listing = $this->createListing(ListingStatus::Published, price: 10000);
