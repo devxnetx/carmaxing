@@ -238,6 +238,7 @@ class ListingAuctionTest extends TestCase
             ->assertJsonPath('price', 6400)
             ->assertJsonPath('bids', null)
             ->assertJsonPath('auction.open', true)
+            ->assertJsonPath('notice', null)
             ->assertJsonPath('poll_interval_ms', 15000)
             ->assertJsonPath('price_label', '6,400 '.__('messages.eur'));
 
@@ -277,6 +278,13 @@ class ListingAuctionTest extends TestCase
             ->assertOk()
             ->assertJsonPath('poll_interval_ms', 2000);
 
+        Carbon::setTestNow($listing->fresh()->auction_ends_at->copy()->addMinute());
+        $this->getJson($state)
+            ->assertOk()
+            ->assertJsonPath('auction.open', false)
+            ->assertJsonPath('notice.tone', 'ended')
+            ->assertJsonPath('notice.text', __('messages.auction_over_pending'));
+
         $bidId = ListingBid::query()->where('user_id', $bidder->id)->value('id');
         $this->actingAs($seller)
             ->post(route('listings.bids.accept', [$listing, $bidId]))
@@ -286,7 +294,21 @@ class ListingAuctionTest extends TestCase
             ->assertOk()
             ->assertJsonPath('auction.open', false)
             ->assertJsonPath('auction.accepted', true)
-            ->assertJsonPath('poll_interval_ms', 0);
+            ->assertJsonPath('poll_interval_ms', 0)
+            ->assertJsonPath('notice', null);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($bidder)->getJson($state)
+            ->assertOk()
+            ->assertJsonPath('notice.tone', 'win')
+            ->assertJsonPath('notice.text', __('messages.auction_you_won'))
+            ->assertJsonPath('bids', null);
+
+        $this->actingAs(User::factory()->create())->getJson($state)
+            ->assertOk()
+            ->assertJsonPath('notice.tone', 'ended')
+            ->assertJsonPath('notice.text', __('messages.auction_seller_accepted'))
+            ->assertJsonPath('bids', null);
 
         Carbon::setTestNow();
 

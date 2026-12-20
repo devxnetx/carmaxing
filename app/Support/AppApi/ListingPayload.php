@@ -373,7 +373,31 @@ class ListingPayload
             'poll_interval_ms' => (int) ($state['auction']['poll_interval_ms'] ?? 0),
             'auction' => $state['auction'],
             'bids' => $isOwner ? $state['bids'] : null,
+            'notice' => self::auctionNotice($listing, $viewer),
         ];
+    }
+
+    /** @return ?array{tone: string, text: string} */
+    private static function auctionNotice(Listing $listing, ?User $viewer): ?array
+    {
+        if ($listing->auctionIsOpen()) {
+            return null;
+        }
+
+        if ($listing->accepted_bid_id) {
+            $winnerId = $listing->bids()->whereKey($listing->accepted_bid_id)->value('user_id');
+            if ($viewer && (int) $winnerId === (int) $viewer->id) {
+                return ['tone' => 'win', 'text' => __('messages.auction_you_won')];
+            }
+
+            if ($viewer && (int) $viewer->id === (int) $listing->user_id) {
+                return null;
+            }
+
+            return ['tone' => 'ended', 'text' => __('messages.auction_seller_accepted')];
+        }
+
+        return ['tone' => 'ended', 'text' => __('messages.auction_over_pending')];
     }
 
     private static function amountInBgn(Listing $listing, int $amount): float

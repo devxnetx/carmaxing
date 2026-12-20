@@ -386,6 +386,55 @@
                 var url = root.getAttribute('data-auction-url');
                 var timer = null;
                 var stopped = false;
+                var announced = false;
+                var sawOpen = root.getAttribute('data-auction-interval') !== '0';
+
+                function showAuctionToast(tone, text) {
+                    if (!text) {
+                        return;
+                    }
+                    var stack = document.querySelector('.flash-toasts');
+                    if (!stack) {
+                        stack = document.createElement('div');
+                        stack.className = 'flash-toasts no-print';
+                        stack.setAttribute('aria-live', 'polite');
+                        stack.style.cssText = 'position:fixed;top:1rem;left:1rem;right:1rem;z-index:80;display:flex;flex-direction:column;align-items:center;gap:0.5rem;pointer-events:none;';
+                        document.body.appendChild(stack);
+                    }
+                    var box = document.createElement('div');
+                    box.style.cssText = 'pointer-events:auto;width:100%;max-width:28rem;';
+                    var inner = document.createElement('div');
+                    inner.className = 'rounded-lg border px-4 py-3 text-sm';
+                    inner.setAttribute('role', 'status');
+                    var dark = document.documentElement.classList.contains('dark');
+                    if (tone === 'win') {
+                        inner.style.cssText = dark
+                            ? 'border-color:#166534;background:#052e16;color:#bbf7d0;'
+                            : 'border-color:#bbf7d0;background:#f0fdf4;color:#166534;';
+                    } else {
+                        inner.style.cssText = dark
+                            ? 'border-color:#92400e;background:#451a03;color:#fde68a;'
+                            : 'border-color:#fde68a;background:#fffbeb;color:#92400e;';
+                    }
+                    inner.textContent = text;
+                    box.appendChild(inner);
+                    stack.appendChild(box);
+                    setTimeout(function () {
+                        box.remove();
+                    }, 6000);
+                }
+
+                function announce(data) {
+                    var open = !!(data.auction && data.auction.open);
+                    if (open) {
+                        sawOpen = true;
+                    }
+                    if (announced || open || !sawOpen || !data.notice || !data.notice.text) {
+                        return;
+                    }
+                    announced = true;
+                    showAuctionToast(data.notice.tone, data.notice.text);
+                }
 
                 function wait(ms) {
                     if (stopped || !ms) {
@@ -488,6 +537,7 @@
                         }
                     }
                     applyOffers(data.bids);
+                    announce(data);
                 }
 
                 async function tick() {
