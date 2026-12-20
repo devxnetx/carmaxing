@@ -113,6 +113,7 @@ return [
     'results' => 'резултата',
     'no_results' => 'Няма намерени обяви',
     'login' => 'Вход',
+    'login_register' => 'Вход / Регистрация',
     'logout' => 'Изход',
     'publish_listing' => 'Публикувай обява',
     'dashboard' => 'Табло',

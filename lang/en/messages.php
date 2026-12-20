@@ -113,6 +113,7 @@ return [
     'results' => 'results',
     'no_results' => 'No listings found',
     'login' => 'Login',
+    'login_register' => 'Login / Register',
     'logout' => 'Logout',
     'publish_listing' => 'Post listing',
     'dashboard' => 'Dashboard',

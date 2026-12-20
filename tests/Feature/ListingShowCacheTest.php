@@ -41,14 +41,19 @@ class ListingShowCacheTest extends TestCase
     {
         $this->get(route('home'))
             ->assertOk()
-            ->assertDontSee('header-account', false);
+            ->assertDontSee('header-account', false)
+            ->assertSee('header-login', false)
+            ->assertSee(__('messages.login_register'), false)
+            ->assertDontSee(route('messages.index'), false);
 
         $this->actingAs(User::factory()->create())
             ->get(route('home'))
             ->assertOk()
             ->assertSee('header-account', false)
             ->assertSee(__('messages.my_account'), false)
-            ->assertSee('M5 20c1.5-3.5 4.5-5.5 7-5.5s5.5 2 7 5.5', false);
+            ->assertSee('M5 20c1.5-3.5 4.5-5.5 7-5.5s5.5 2 7 5.5', false)
+            ->assertSee(route('messages.index'), false)
+            ->assertDontSee('header-login', false);
     }
 
     #[Test]

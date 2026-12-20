@@ -99,11 +99,9 @@
                 <a href="{{ route('search.form') }}" class="btn-secondary text-sm">{{ __('messages.search') }}</a>
                 <a href="{{ route('dealers.index') }}" class="btn-secondary text-sm">{{ __('messages.dealers_nav') }}</a>
                 <a href="{{ route('listings.newest') }}" class="btn-secondary text-sm">{{ __('messages.newest_nav') }}</a>
-                @guest
-                    <a href="{{ route('login') }}" class="btn-primary text-sm">{{ __('messages.login') }}</a>
-                @else
+                @auth
                     <a href="{{ route('listings.create') }}" class="btn-primary text-sm">{{ __('messages.publish_listing') }}</a>
-                @endguest
+                @endauth
             </nav>
             <div class="lg:hidden">
                 @guest
@@ -130,13 +128,17 @@
                     :count="$favoriteCount"
                     :active="request()->routeIs('favorites.*')"
                 />
-                <x-header-count
-                    :href="auth()->check() ? route('messages.index') : route('login')"
-                    icon="send"
-                    :label="__('messages.messages_nav')"
-                    :count="$messageCount"
-                    :active="request()->routeIs('messages.*')"
-                />
+                @auth
+                    <x-header-count
+                        :href="route('messages.index')"
+                        icon="send"
+                        :label="__('messages.messages_nav')"
+                        :count="$messageCount"
+                        :active="request()->routeIs('messages.*')"
+                    />
+                @else
+                    <a href="{{ route('login') }}" class="header-login btn-primary shrink-0 text-sm">{{ __('messages.login_register') }}</a>
+                @endauth
                 @auth
                     @if(auth()->user()->isAdmin())
                         <x-admin-menu />
