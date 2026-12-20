@@ -32,7 +32,12 @@
                             <span class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{{ mb_strtoupper(mb_substr($bid->user?->name ?: '?', 0, 1)) }}</span>
                         @endif
                         <div class="min-w-0">
-                            <div class="truncate text-sm font-medium">{{ $bid->user?->name }}</div>
+                            <div class="flex min-w-0 items-center gap-2">
+                                <span class="truncate text-sm font-medium">{{ $bid->user?->name }}</span>
+                                @if($bid->created_at)
+                                    <span class="shrink-0 text-xs text-[var(--color-text-muted)]">{{ $bid->created_at->locale(app()->getLocale())->diffForHumans() }}</span>
+                                @endif
+                            </div>
                             <div class="text-xs text-[var(--color-text-muted)]">{{ $bid->user?->phone }}</div>
                         </div>
                     </div>

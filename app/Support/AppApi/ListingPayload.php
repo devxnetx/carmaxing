@@ -296,6 +296,7 @@ class ListingPayload
                     'amount' => (int) $bid->amount,
                     'accepted' => $bid->accepted_at !== null || (int) $listing->accepted_bid_id === (int) $bid->id,
                     'created_at' => $bid->created_at?->toIso8601String(),
+                    'ago' => $bid->created_at?->locale(app()->getLocale())->diffForHumans(),
                     'user' => [
                         'name' => $bid->user?->name,
                         'phone' => $bid->user?->phone,

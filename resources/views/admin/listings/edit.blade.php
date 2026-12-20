@@ -61,7 +61,12 @@
             @forelse($listing->bids->sortByDesc('amount') as $bid)
                 <div class="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3 text-sm">
                     <div>
-                        <div class="font-medium">{{ $bid->user?->name }}</div>
+                        <div>
+                            <span class="font-medium">{{ $bid->user?->name }}</span>
+                            @if($bid->created_at)
+                                <span class="text-xs text-[var(--color-text-muted)]">{{ $bid->created_at->locale(app()->getLocale())->diffForHumans() }}</span>
+                            @endif
+                        </div>
                         <div class="text-xs text-[var(--color-text-muted)]">{{ $bid->user?->phone }}</div>
                     </div>
                     <div class="text-right font-semibold">

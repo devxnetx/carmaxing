@@ -81,10 +81,12 @@ class ListingAuctionTest extends TestCase
             .' '.intdiv($secondsLeft % 3600, 60).' '.__('messages.auction_minutes')
             .' '.($secondsLeft % 60).' '.__('messages.auction_seconds');
         $this->assertSame('12 '.__('messages.auction_days').' 13 '.__('messages.auction_hours').' 2 '.__('messages.auction_minutes').' 3 '.__('messages.auction_seconds'), $plainCountdown);
+        $bidAgo = $lowBid->created_at->locale(app()->getLocale())->diffForHumans();
 
         $this->actingAs($seller)->get($show)
             ->assertOk()
             ->assertSee('0888000002', false)
+            ->assertSee($bidAgo, false)
             ->assertSee(__('messages.bid_accept'), false)
             ->assertSee('auction-accept', false)
             ->assertSee('M20 6 9 17l-5-5', false)
@@ -186,11 +188,16 @@ class ListingAuctionTest extends TestCase
             ->assertJsonPath('data.owned', false);
 
         Sanctum::actingAs($seller);
+        $storedBid = ListingBid::query()->where('user_id', $bidder->id)->firstOrFail();
+        Carbon::setTestNow($storedBid->created_at->copy()->addMinutes(5));
+        $bidAgo = $storedBid->created_at->locale(app()->getLocale())->diffForHumans();
         $this->getJson('/api/app/listings/'.$listing->id)
             ->assertOk()
             ->assertJsonPath('data.owned', true)
             ->assertJsonPath('data.bids.0.user.phone', '0888000004')
-            ->assertJsonPath('data.bids.0.amount', 5100);
+            ->assertJsonPath('data.bids.0.amount', 5100)
+            ->assertJsonPath('data.bids.0.ago', $bidAgo);
+        Carbon::setTestNow();
 
         $bidId = ListingBid::query()->where('user_id', $bidder->id)->value('id');
         $this->postJson('/api/app/listings/'.$listing->id.'/bids/'.$bidId.'/accept')
