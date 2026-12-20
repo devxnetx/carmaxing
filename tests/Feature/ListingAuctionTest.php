@@ -34,6 +34,8 @@ class ListingAuctionTest extends TestCase
             ->assertOk()
             ->assertSee(__('messages.login_to_bid'), false)
             ->assertSee(__('messages.auction_days'), false)
+            ->assertSee('auction-clock--view', false)
+            ->assertSee('auction-bid-row', false)
             ->assertDontSee('0888000002', false);
 
         $this->actingAs($lowBidder)
@@ -119,7 +121,15 @@ class ListingAuctionTest extends TestCase
 
         $this->get(route('search', ['pricing_type' => 'auction']))
             ->assertOk()
-            ->assertSee($listing->composeDisplayTitle(), false);
+            ->assertSee($listing->composeDisplayTitle(), false)
+            ->assertSee('auction-clock--card', false)
+            ->assertSee(__('messages.auction_hours'), false);
+
+        $cards = $this->getJson('/api/app/listings?pricing_type=auction')
+            ->assertOk()
+            ->json('data');
+        $this->assertNotEmpty($cards[0]['auction_ends_at'] ?? null);
+        $this->assertSame('auction', $cards[0]['pricing_type'] ?? null);
 
         $negotiable = Listing::query()->where('pricing_type', 'negotiable')->firstOrFail();
         $this->get(route('search', ['pricing_type' => 'negotiable']))

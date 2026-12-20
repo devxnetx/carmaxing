@@ -47,6 +47,7 @@ class ListingPayload
             'price_on_request' => $listing->showsNegotiablePrice(),
             'price_negotiable' => (bool) $listing->price_negotiable,
             'pricing_type' => $listing->displayPricingType(),
+            'auction_ends_at' => $listing->isAuction() ? $listing->auction_ends_at?->toIso8601String() : null,
             'mileage' => $listing->mileage,
             'fuel_type' => $listing->fuel_type,
             'fuel_label' => ListingPresenter::fuelLabel($listing->fuel_type),

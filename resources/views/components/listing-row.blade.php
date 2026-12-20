@@ -73,9 +73,6 @@
                     @else
                         <div class="text-lg font-bold text-brand-600 sm:text-xl">{{ number_format($listing->price) }} {{ __('messages.eur') }}</div>
                         <div class="mt-0.5 text-xs text-[var(--color-text-muted)]">{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
-                        @if($listing->isAuction())
-                            <div class="text-xs font-medium text-amber-700">{{ __('messages.auction_badge') }}</div>
-                        @endif
                     @endif
                 </div>
             </div>
@@ -87,6 +84,10 @@
             @endif
 
             <x-listing-card-dates :listing="$listing" class="mt-1.5" />
+
+            @if($listing->isAuction())
+                <x-auction-countdown :listing="$listing" size="card" />
+            @endif
 
             <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-text-muted)]">
                     @if($listing->locationLabel())

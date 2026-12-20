@@ -30,28 +30,7 @@
         @endif
 
         <div class="mt-4" @if($listing->hasFixedPrice()) x-data="{ priceHistoryOpen: false, leasingOpen: false }" @endif>
-            @if($listing->isAuction() && $listing->auction_ends_at)
-                @php
-                    $secondsLeft = $listing->auction_ends_at->isFuture() ? (int) abs(now()->diffInSeconds($listing->auction_ends_at)) : 0;
-                    $countdownLabel = $secondsLeft > 0
-                        ? intdiv($secondsLeft, 86400).' '.__('messages.auction_days').' '.str_pad((string) intdiv($secondsLeft % 86400, 3600), 2, '0', STR_PAD_LEFT).' '.__('messages.auction_hours').' '.str_pad((string) intdiv($secondsLeft % 3600, 60), 2, '0', STR_PAD_LEFT).' '.__('messages.auction_minutes').' '.str_pad((string) ($secondsLeft % 60), 2, '0', STR_PAD_LEFT).' '.__('messages.auction_seconds')
-                        : __('messages.auction_countdown_ended');
-                @endphp
-                <div
-                    class="mb-2 text-sm font-semibold"
-                    @if($secondsLeft > 0)
-                        x-data="auctionCountdown(@js($listing->auction_ends_at->toIso8601String()), @js([
-                            'days' => __('messages.auction_days'),
-                            'hours' => __('messages.auction_hours'),
-                            'minutes' => __('messages.auction_minutes'),
-                            'seconds' => __('messages.auction_seconds'),
-                            'ended' => __('messages.auction_countdown_ended'),
-                        ]))"
-                    @endif
-                >
-                    <span @if($secondsLeft > 0) x-text="text" @endif>{{ $countdownLabel }}</span>
-                </div>
-            @endif
+            <x-auction-countdown :listing="$listing" size="view" />
             @if($listing->showsNegotiablePrice())
                 <div class="text-2xl font-bold text-brand-600">{{ __('messages.pricing_negotiable') }}</div>
             @else
@@ -125,17 +104,21 @@
                         @endforelse
                     </div>
                 @elseif($listing->auctionIsOpen())
-                    <form method="POST" action="{{ route('listings.bids.store', $listing) }}" class="mt-4 space-y-2">
+                    <form method="POST" action="{{ route('listings.bids.store', $listing) }}" class="mt-4">
                         @csrf
                         @guest
-                            <input class="input" disabled placeholder="{{ __('messages.login_to_bid') }}">
-                            <button type="button" class="btn-primary w-full" disabled>{{ __('messages.bid_submit') }}</button>
-                            <a href="{{ route('login') }}" class="inline-block text-sm text-brand-600">{{ __('messages.login_to_bid') }}</a>
+                            <div class="auction-bid-row">
+                                <input class="input" disabled placeholder="{{ __('messages.login_to_bid') }}">
+                                <button type="button" class="btn-primary" disabled>{{ __('messages.bid_submit') }}</button>
+                            </div>
+                            <a href="{{ route('login') }}" class="mt-2 inline-block text-sm text-brand-600">{{ __('messages.login_to_bid') }}</a>
                         @else
                             <label class="label" for="bid-amount">{{ __('messages.bid_amount') }}</label>
-                            <input id="bid-amount" type="number" name="amount" min="{{ $listing->nextBidMinimum() }}" class="input" required placeholder="{{ number_format($listing->nextBidMinimum()) }}">
-                            @error('amount')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
-                            <button type="submit" class="btn-primary w-full">{{ __('messages.bid_submit') }}</button>
+                            <div class="auction-bid-row">
+                                <input id="bid-amount" type="number" name="amount" min="{{ $listing->nextBidMinimum() }}" class="input" required placeholder="{{ number_format($listing->nextBidMinimum()) }}">
+                                <button type="submit" class="btn-primary">{{ __('messages.bid_submit') }}</button>
+                            </div>
+                            @error('amount')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                         @endguest
                     </form>
                 @endif
@@ -336,34 +319,3 @@
 
     <x-ad-banner :spot="\App\Support\AdSpot::ListingSidebar" desktop-only />
 </div>
-@once
-    <script>
-        document.addEventListener('alpine:init', () => {
-            Alpine.data('auctionCountdown', (endsAt, labels) => ({
-                text: '',
-                timer: null,
-                init() {
-                    const tick = () => {
-                        const end = Date.parse(endsAt);
-                        const diff = Math.max(0, end - Date.now());
-                        if (!Number.isFinite(end) || diff <= 0) {
-                            this.text = labels.ended;
-                            return;
-                        }
-                        const days = Math.floor(diff / 86400000);
-                        const hours = Math.floor((diff % 86400000) / 3600000);
-                        const minutes = Math.floor((diff % 3600000) / 60000);
-                        const seconds = Math.floor((diff % 60000) / 1000);
-                        const pad = (value) => String(value).padStart(2, '0');
-                        this.text = `${days} ${labels.days} ${pad(hours)} ${labels.hours} ${pad(minutes)} ${labels.minutes} ${pad(seconds)} ${labels.seconds}`;
-                    };
-                    tick();
-                    this.timer = setInterval(tick, 1000);
-                },
-                destroy() {
-                    clearInterval(this.timer);
-                },
-            }));
-        });
-    </script>
-@endonce
