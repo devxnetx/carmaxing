@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\VehicleModel;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -73,14 +74,29 @@ class ListingAuctionTest extends TestCase
         $listing->refresh();
         $this->assertSame(6000, (int) $listing->price);
 
+        Carbon::setTestNow($listing->auction_ends_at->copy()->subDays(12)->subHours(13)->subMinutes(2)->subSeconds(3));
+        $secondsLeft = (int) abs(now()->diffInSeconds($listing->auction_ends_at));
+        $plainCountdown = intdiv($secondsLeft, 86400).' '.__('messages.auction_days')
+            .' '.intdiv($secondsLeft % 86400, 3600).' '.__('messages.auction_hours')
+            .' '.intdiv($secondsLeft % 3600, 60).' '.__('messages.auction_minutes')
+            .' '.($secondsLeft % 60).' '.__('messages.auction_seconds');
+        $this->assertSame('12 '.__('messages.auction_days').' 13 '.__('messages.auction_hours').' 2 '.__('messages.auction_minutes').' 3 '.__('messages.auction_seconds'), $plainCountdown);
+
         $this->actingAs($seller)->get($show)
             ->assertOk()
             ->assertSee('0888000002', false)
-            ->assertSee(__('messages.bid_accept'), false);
+            ->assertSee(__('messages.bid_accept'), false)
+            ->assertSee('class="auction-clock-plain"', false)
+            ->assertSee($plainCountdown, false)
+            ->assertDontSee('class="auction-clock auction-clock--view"', false);
 
         $this->actingAs($highBidder)->get($show)
             ->assertOk()
-            ->assertDontSee('0888000002', false);
+            ->assertDontSee('0888000002', false)
+            ->assertSee('class="auction-clock auction-clock--view"', false)
+            ->assertDontSee('class="auction-clock-plain"', false);
+
+        Carbon::setTestNow();
 
         $this->actingAs($seller)
             ->from($show)

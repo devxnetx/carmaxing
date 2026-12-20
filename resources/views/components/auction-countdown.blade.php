@@ -18,8 +18,21 @@
             'seconds' => __('messages.auction_seconds'),
         ];
         $sizeClass = $size === 'view' ? 'auction-clock--view' : 'auction-clock--card';
+        $plainCountdown = $secondsLeft > 0
+            ? $parts['days'].' '.$labels['days'].' '.((int) $parts['hours']).' '.$labels['hours'].' '.((int) $parts['minutes']).' '.$labels['minutes'].' '.((int) $parts['seconds']).' '.$labels['seconds']
+            : __('messages.auction_countdown_ended');
     @endphp
-    @if($secondsLeft > 0)
+    @if($size === 'plain')
+        @if($secondsLeft > 0)
+            <span
+                class="auction-clock-plain"
+                x-data="auctionCountdown(@js($listing->auction_ends_at->toIso8601String()))"
+                x-text="ended ? @js(__('messages.auction_countdown_ended')) : [Number(days), @js($labels['days']), Number(hours), @js($labels['hours']), Number(minutes), @js($labels['minutes']), Number(seconds), @js($labels['seconds'])].join(' ')"
+            >{{ $plainCountdown }}</span>
+        @else
+            <span class="auction-clock-plain">{{ $plainCountdown }}</span>
+        @endif
+    @elseif($secondsLeft > 0)
         <div
             class="auction-clock {{ $sizeClass }}"
             x-data="auctionCountdown(@js($listing->auction_ends_at->toIso8601String()))"
@@ -98,6 +111,15 @@
         .auction-clock--view .auction-clock-label {
             margin-top: 4px;
             font-size: 12px;
+        }
+        .auction-clock-plain {
+            flex: 0 1 auto;
+            max-width: 70%;
+            text-align: right;
+            font-size: 12px;
+            line-height: 1.35;
+            color: var(--color-text-muted);
+            font-variant-numeric: tabular-nums;
         }
         .auction-clock-ended {
             margin: 0;

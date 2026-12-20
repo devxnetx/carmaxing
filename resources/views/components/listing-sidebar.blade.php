@@ -19,7 +19,10 @@
 <div {{ $attributes->class('space-y-4 lg:sticky lg:top-20 lg:self-start') }}>
     @if($listing->isAuction() && $isOwner)
         <div class="card p-6">
-            <h2 class="text-sm font-semibold">{{ __('messages.auction_bids') }}</h2>
+            <div class="flex items-start justify-between gap-3">
+                <h2 class="text-sm font-semibold">{{ __('messages.auction_bids') }}</h2>
+                <x-auction-countdown :listing="$listing" size="plain" />
+            </div>
             @forelse($auctionBids as $bid)
                 <div class="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
                     <div class="flex min-w-0 items-center gap-3">
@@ -64,7 +67,9 @@
         @endif
 
         <div class="mt-4" @if($listing->hasFixedPrice()) x-data="{ priceHistoryOpen: false{{ $showLeasing ? ', leasingOpen: false' : '' }} }" @endif>
-            <x-auction-countdown :listing="$listing" size="view" />
+            @unless($isOwner)
+                <x-auction-countdown :listing="$listing" size="view" />
+            @endunless
             @if($listing->showsNegotiablePrice())
                 <div class="text-2xl font-bold text-brand-600">{{ __('messages.pricing_negotiable') }}</div>
             @else
