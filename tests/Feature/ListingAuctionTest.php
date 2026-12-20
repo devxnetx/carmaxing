@@ -36,6 +36,7 @@ class ListingAuctionTest extends TestCase
             ->assertSee(__('messages.auction_days'), false)
             ->assertSee('auction-clock--view', false)
             ->assertSee('auction-bid-row', false)
+            ->assertDontSee(__('messages.leasing'), false)
             ->assertDontSee('0888000002', false);
 
         $this->actingAs($lowBidder)
@@ -162,6 +163,7 @@ class ListingAuctionTest extends TestCase
         $this->getJson('/api/app/listings/'.$listing->id)
             ->assertOk()
             ->assertJsonPath('data.pricing_type', 'auction')
+            ->assertJsonPath('data.leasing', null)
             ->assertJsonPath('data.bids', [])
             ->assertJsonPath('data.owned', false);
 

@@ -13,9 +13,43 @@
     $isOwner = auth()->id() === $listing->user_id;
     $auctionBids = collect($auctionBids ?? []);
     $shownPrice = $listing->isAuction() ? $listing->currentPriceAmount() : (int) $listing->price;
+    $showLeasing = $listing->hasFixedPrice() && ! $listing->isAuction();
 @endphp
 
 <div {{ $attributes->class('space-y-4 lg:sticky lg:top-20 lg:self-start') }}>
+    @if($listing->isAuction() && $isOwner)
+        <div class="card p-6">
+            <h2 class="text-sm font-semibold">{{ __('messages.auction_bids') }}</h2>
+            @forelse($auctionBids as $bid)
+                <div class="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
+                    <div class="flex min-w-0 items-center gap-3">
+                        @if($bid->user?->avatarUrl())
+                            <img src="{{ $bid->user->avatarUrl() }}" alt="" class="h-9 w-9 rounded-full" style="object-fit:cover">
+                        @else
+                            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{{ mb_strtoupper(mb_substr($bid->user?->name ?: '?', 0, 1)) }}</span>
+                        @endif
+                        <div class="min-w-0">
+                            <div class="truncate text-sm font-medium">{{ $bid->user?->name }}</div>
+                            <div class="text-xs text-[var(--color-text-muted)]">{{ $bid->user?->phone }}</div>
+                        </div>
+                    </div>
+                    <div class="shrink-0 text-right">
+                        <div class="text-sm font-semibold">{{ number_format($bid->amount) }} {{ __('messages.eur') }}</div>
+                        @if((int) $listing->accepted_bid_id === (int) $bid->id)
+                            <div class="mt-1 text-xs font-medium text-brand-600">{{ __('messages.auction_accepted') }}</div>
+                        @else
+                            <form method="POST" action="{{ route('listings.bids.accept', [$listing, $bid]) }}">
+                                @csrf
+                                <button type="submit" class="btn-secondary mt-1 text-xs">{{ __('messages.bid_accept') }}</button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('messages.auction_no_bids') }}</p>
+            @endforelse
+        </div>
+    @endif
     <div class="card p-6">
         <h1 class="text-xl font-bold leading-tight">
             {{ $listing->vehicleName() }}
@@ -29,7 +63,7 @@
             </p>
         @endif
 
-        <div class="mt-4" @if($listing->hasFixedPrice()) x-data="{ priceHistoryOpen: false, leasingOpen: false }" @endif>
+        <div class="mt-4" @if($listing->hasFixedPrice()) x-data="{ priceHistoryOpen: false{{ $showLeasing ? ', leasingOpen: false' : '' }} }" @endif>
             <x-auction-countdown :listing="$listing" size="view" />
             @if($listing->showsNegotiablePrice())
                 <div class="text-2xl font-bold text-brand-600">{{ __('messages.pricing_negotiable') }}</div>
@@ -54,14 +88,16 @@
                         </div>
                         <div class="text-sm text-[var(--color-text-muted)]">{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
                     </div>
-                    <button
-                        type="button"
-                        @click="leasingOpen = true"
-                        class="btn-secondary shrink-0 text-sm text-brand-600"
-                    >
-                        <x-icon name="calculator" class="h-4 w-4" />
-                        {{ __('messages.leasing') }}
-                    </button>
+                    @if($showLeasing)
+                        <button
+                            type="button"
+                            @click="leasingOpen = true"
+                            class="btn-secondary shrink-0 text-sm text-brand-600"
+                        >
+                            <x-icon name="calculator" class="h-4 w-4" />
+                            {{ __('messages.leasing') }}
+                        </button>
+                    @endif
                 </div>
             @endif
             @if($listing->price_negotiable && $listing->hasFixedPrice() && ! $listing->isAuction() && ! $listing->showsNegotiablePrice())
@@ -71,39 +107,7 @@
                 @if($listing->accepted_bid_id)
                     <p class="mt-2 text-sm font-medium text-brand-600">{{ __('messages.auction_accepted') }}</p>
                 @endif
-                @if($isOwner)
-                    <div class="mt-4">
-                        <h2 class="text-sm font-semibold">{{ __('messages.auction_bids') }}</h2>
-                        @forelse($auctionBids as $bid)
-                            <div class="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
-                                <div class="flex min-w-0 items-center gap-3">
-                                    @if($bid->user?->avatarUrl())
-                                        <img src="{{ $bid->user->avatarUrl() }}" alt="" class="h-9 w-9 rounded-full" style="object-fit:cover">
-                                    @else
-                                        <span class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{{ mb_strtoupper(mb_substr($bid->user?->name ?: '?', 0, 1)) }}</span>
-                                    @endif
-                                    <div class="min-w-0">
-                                        <div class="truncate text-sm font-medium">{{ $bid->user?->name }}</div>
-                                        <div class="text-xs text-[var(--color-text-muted)]">{{ $bid->user?->phone }}</div>
-                                    </div>
-                                </div>
-                                <div class="shrink-0 text-right">
-                                    <div class="text-sm font-semibold">{{ number_format($bid->amount) }} {{ __('messages.eur') }}</div>
-                                    @if((int) $listing->accepted_bid_id === (int) $bid->id)
-                                        <div class="mt-1 text-xs font-medium text-brand-600">{{ __('messages.auction_accepted') }}</div>
-                                    @else
-                                        <form method="POST" action="{{ route('listings.bids.accept', [$listing, $bid]) }}">
-                                            @csrf
-                                            <button type="submit" class="btn-secondary mt-1 text-xs">{{ __('messages.bid_accept') }}</button>
-                                        </form>
-                                    @endif
-                                </div>
-                            </div>
-                        @empty
-                            <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('messages.auction_no_bids') }}</p>
-                        @endforelse
-                    </div>
-                @elseif($listing->auctionIsOpen())
+                @if(! $isOwner && $listing->auctionIsOpen())
                     <form method="POST" action="{{ route('listings.bids.store', $listing) }}" class="mt-4">
                         @csrf
                         @guest
@@ -126,7 +130,7 @@
             @if($listing->hasFixedPrice() && $listing->priceChanges->isNotEmpty())
                 <x-listing-price-history-modal :listing="$listing" />
             @endif
-            @if($listing->hasFixedPrice())
+            @if($showLeasing)
                 <div
                     x-show="leasingOpen"
                     x-cloak
