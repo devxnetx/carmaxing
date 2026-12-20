@@ -77,6 +77,8 @@ class ListingShowCacheTest extends TestCase
             ->assertSee('position: fixed', false)
             ->assertSeeInOrder(['listing-seller-btn call', 'listing-seller-btn message'], false)
             ->assertSee('listing-mobile-only', false)
+            ->assertSee('listing-gallery-slot', false)
+            ->assertSee('listing-gallery-slot { margin-top: 12px; }', false)
             ->assertSee('order:2', false)
             ->assertSee('order:4', false)
             ->assertSee('order:6', false);

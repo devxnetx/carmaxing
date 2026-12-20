@@ -78,6 +78,7 @@
                 background: var(--color-surface);
             }
             .listing-stack { padding-top: calc(57px + env(safe-area-inset-top, 0px)); }
+            .listing-gallery-slot { margin-top: 12px; }
         }
         @media (min-width: 1024px) {
             .listing-stack {
@@ -127,7 +128,7 @@
     <div class="listing-stack">
         <x-listing-mobile-seller :listing="$listing" />
         <div class="listing-main">
-            <div style="order:2">
+            <div class="listing-gallery-slot" style="order:2">
             <x-listing-gallery :listing="$listing" />
             </div>
 
