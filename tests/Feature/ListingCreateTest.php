@@ -7,6 +7,7 @@ use App\Models\ListingImage;
 use App\Models\Region;
 use App\Models\User;
 use App\Models\VehicleModel;
+use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -23,7 +24,7 @@ class ListingCreateTest extends TestCase
 
     public function test_authenticated_user_can_open_listing_create_form(): void
     {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->get('/listings/create');
@@ -37,6 +38,9 @@ class ListingCreateTest extends TestCase
         $response->assertSee('name="year"', false);
         $response->assertSee('name="mileage"', false);
         $response->assertSee('name="city"', false);
+        $response->assertSee('location-switch', false);
+        $response->assertSee('name="location_type" value="bg"', false);
+        $response->assertSee(__('messages.location_abroad'), false);
         $response->assertSee('name="price_on_request"', false);
         $response->assertSee('value="0"', false);
         $response->assertSee('value="1"', false);
@@ -62,7 +66,7 @@ class ListingCreateTest extends TestCase
 
     public function test_listing_form_saves_bulgarian_city_and_safe_description(): void
     {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
 
         $user = User::factory()->create();
         $model = VehicleModel::query()->firstOrFail();
@@ -103,7 +107,7 @@ class ListingCreateTest extends TestCase
 
     public function test_price_on_request_stores_zero_price(): void
     {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
 
         $user = User::factory()->create();
         $model = VehicleModel::query()->firstOrFail();
@@ -130,7 +134,7 @@ class ListingCreateTest extends TestCase
 
     public function test_other_country_hides_bulgarian_city(): void
     {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
 
         $user = User::factory()->create();
         $model = VehicleModel::query()->firstOrFail();
@@ -155,7 +159,7 @@ class ListingCreateTest extends TestCase
 
     public function test_photo_order_reorders_and_clear_removes_images(): void
     {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
 
         $user = User::factory()->create();
         $model = VehicleModel::query()->firstOrFail();

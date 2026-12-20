@@ -132,6 +132,8 @@
             })),
             regionId: config.regionId ? String(config.regionId) : '',
             city: config.city || '',
+            locationType: config.locationType === 'abroad' ? 'abroad' : 'bg',
+            countryCode: config.countryCode || '',
             fuels: [...(config.fuels || [])].map(String),
             transmissions: [...(config.transmissions || [])].map(String),
             fuelOptions: config.fuelOptions || [],

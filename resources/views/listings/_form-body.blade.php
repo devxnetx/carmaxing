@@ -314,13 +314,10 @@
             </label> --}}
             <div x-data="{ locationType: @js($formLocationType) }">
                 <label class="label">{{ __('messages.location') }} *</label>
-                <select name="location_type" class="input @error('location_type') border-red-500 @enderror" x-model="locationType" required>
-                    <option value="bg">{{ __('messages.location_bulgaria') }}</option>
-                    <option value="abroad">{{ __('messages.location_abroad') }}</option>
-                </select>
+                <x-location-switch :location-type="$formLocationType" />
 
-                <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                    <div :class="locationType === 'bg' ? '' : 'hidden sm:block sm:invisible'">
+                <div class="mt-3">
+                    <div x-show="locationType === 'bg'" @if($formLocationType !== 'bg') x-cloak @endif>
                         <label class="label">{{ __('messages.city') }} *</label>
                         <select
                             name="city"
@@ -346,7 +343,7 @@
                         @error('region_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                     </div>
 
-                    <div :class="locationType === 'abroad' ? '' : 'hidden sm:block sm:invisible'">
+                    <div x-show="locationType === 'abroad'" @if($formLocationType !== 'abroad') x-cloak @endif>
                         <label class="label">{{ __('messages.location_country') }} *</label>
                         <select
                             name="country_code"

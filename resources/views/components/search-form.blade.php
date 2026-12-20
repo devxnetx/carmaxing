@@ -25,6 +25,8 @@
     $make = ['picks' => [], 'summary' => ''];
     $picker = null;
     $placeSummary = '';
+    $locationType = ($filters['location_type'] ?? '') === 'abroad' ? 'abroad' : 'bg';
+    $countryCode = $locationType === 'abroad' ? strtoupper((string) ($filters['country_code'] ?? '')) : '';
 
     if ($scope !== SearchScope::Auctions) {
         $make = SearchMakeFilter::present($filters);
@@ -48,6 +50,8 @@
             'picks' => $make['picks'],
             'regionId' => $filters['region_id'] ?? '',
             'city' => $filters['city'] ?? '',
+            'locationType' => $locationType,
+            'countryCode' => $countryCode,
             'fuels' => array_values((array) ($filters['fuel_type'] ?? [])),
             'transmissions' => array_values((array) ($filters['transmission'] ?? [])),
             'fuelOptions' => collect($fuelTypes)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all(),
@@ -200,14 +204,25 @@
 
             @if($scope === SearchScope::Listings)
                 <div class="min-w-0">
-                    <label class="label">{{ __('messages.location_region') }}</label>
-                    <button type="button" class="input search-picker-trigger" @click="openCounties()">
-                        <span x-text="placeSummary || labels.any">{{ $placeSummary !== '' ? $placeSummary : __('messages.any') }}</span>
-                        <x-icon name="chevron-right" class="h-4 w-4" />
-                    </button>
-                    <input type="hidden" name="location_type" value="bg">
-                    <input type="hidden" name="region_id" value="{{ $filters['region_id'] ?? '' }}" x-bind:value="regionId">
-                    <input type="hidden" name="city" value="{{ $filters['city'] ?? '' }}" x-bind:value="city">
+                    <x-location-switch :location-type="$locationType" />
+                    <div class="mt-3" x-show="locationType === 'bg'" @if($locationType !== 'bg') x-cloak @endif>
+                        <label class="label">{{ __('messages.location_region') }}</label>
+                        <button type="button" class="input search-picker-trigger" @click="openCounties()">
+                            <span x-text="placeSummary || labels.any">{{ $placeSummary !== '' ? $placeSummary : __('messages.any') }}</span>
+                            <x-icon name="chevron-right" class="h-4 w-4" />
+                        </button>
+                    </div>
+                    <div class="mt-3" x-show="locationType === 'abroad'" @if($locationType !== 'abroad') x-cloak @endif>
+                        <label class="label">{{ __('messages.location_country') }}</label>
+                        <select name="country_code" class="input" x-model="countryCode" @disabled($locationType !== 'abroad') :disabled="locationType !== 'abroad'">
+                            <option value="">{{ __('messages.any') }}</option>
+                            @foreach($countries as $country)
+                                <option value="{{ $country['code'] }}" @selected($countryCode === $country['code'])>{{ $country['name'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <input type="hidden" name="region_id" value="{{ $filters['region_id'] ?? '' }}" x-bind:value="regionId" @disabled($locationType !== 'bg') :disabled="locationType !== 'bg'">
+                    <input type="hidden" name="city" value="{{ $filters['city'] ?? '' }}" x-bind:value="city" @disabled($locationType !== 'bg') :disabled="locationType !== 'bg'">
                 </div>
             @endif
         </div>

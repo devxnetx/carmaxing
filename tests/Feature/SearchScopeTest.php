@@ -75,11 +75,36 @@ class SearchScopeTest extends TestCase
     }
 
     #[Test]
+    public function test_search_form_defaults_to_bulgaria_and_can_switch_outside(): void
+    {
+        $bulgaria = $this->get(route('search.form'))
+            ->assertOk()
+            ->assertSee('location-switch', false)
+            ->assertSee(__('messages.location_bulgaria'))
+            ->assertSee(__('messages.location_abroad'))
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/name="location_type" value="bg"[^>]*checked/', $bulgaria);
+        $this->assertDoesNotMatchRegularExpression('/name="region_id" value="[^"]*" x-bind:value="regionId" disabled/', $bulgaria);
+
+        $abroad = $this->get(route('search.form', ['location_type' => 'abroad', 'country_code' => 'DE']))
+            ->assertOk()
+            ->assertSee(__('messages.location_country'))
+            ->assertSee('value="DE"', false)
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/name="location_type" value="abroad"[^>]*checked/', $abroad);
+        $this->assertMatchesRegularExpression('/name="region_id" value="[^"]*" x-bind:value="regionId" disabled/', $abroad);
+        $this->assertDoesNotMatchRegularExpression('/name="country_code"[^>]*" disabled/', $abroad);
+    }
+
+    #[Test]
     public function test_auction_search_form_shows_tender_period_filters(): void
     {
         $this->get(route('search.form', ['scope' => 'auctions']))
             ->assertOk()
             ->assertSee(__('messages.tender_period_upcoming'))
-            ->assertDontSee('name="brand_id"', false);
+            ->assertDontSee('name="brand_id"', false)
+            ->assertDontSee('location-switch', false);
     }
 }

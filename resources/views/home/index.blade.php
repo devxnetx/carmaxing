@@ -34,6 +34,31 @@
                 {{ number_format($bulgariaCount) }} {{ __('messages.listings_count_short') }}
             </span>
         </a>
+        <a href="{{ route('search.form', ['location_type' => 'abroad']) }}" class="home-place card">
+            <span class="home-place-icon" aria-hidden="true">
+                <svg width="168" height="112" viewBox="0 0 168 112">
+                    <defs>
+                        <clipPath id="home-globe-clip">
+                            <circle cx="84" cy="56" r="40" />
+                        </clipPath>
+                    </defs>
+                    <circle cx="84" cy="56" r="40" fill="var(--color-brand-600)" />
+                    <g clip-path="url(#home-globe-clip)">
+                        <ellipse cx="84" cy="56" rx="16" ry="40" fill="none" stroke="#ffffff" stroke-width="3" />
+                        <ellipse cx="84" cy="56" rx="32" ry="40" fill="none" stroke="#ffffff" stroke-width="3" />
+                        <line x1="44" y1="56" x2="124" y2="56" stroke="#ffffff" stroke-width="3" />
+                        <line x1="44" y1="40" x2="124" y2="40" stroke="#ffffff" stroke-width="3" />
+                        <line x1="44" y1="72" x2="124" y2="72" stroke="#ffffff" stroke-width="3" />
+                        <line x1="84" y1="16" x2="84" y2="96" stroke="#ffffff" stroke-width="3" />
+                    </g>
+                </svg>
+            </span>
+            <span class="home-place-title">{{ __('messages.search_outside_bulgaria') }}</span>
+            <span class="home-place-meta">
+                <x-icon name="search" class="h-4 w-4" />
+                {{ number_format($abroadCount) }} {{ __('messages.listings_count_short') }}
+            </span>
+        </a>
         <a href="{{ route('dealers.index') }}" class="home-place card">
             <span class="home-place-icon" aria-hidden="true">
                 <svg width="168" height="112" viewBox="0 0 168 112">

@@ -3,6 +3,7 @@
     'brands',
     'brandCounts' => [],
     'regionCounts' => [],
+    'countries' => [],
     'filters' => [],
 ])
 
@@ -16,6 +17,8 @@
     $selectedTransmissions = array_values((array) ($filters['transmission'] ?? []));
     $region = collect($regions)->firstWhere('id', (int) ($filters['region_id'] ?? 0));
     $placeSummary = collect([$region?->name, $filters['city'] ?? null])->filter()->implode(', ');
+    $locationType = ($filters['location_type'] ?? '') === 'abroad' ? 'abroad' : 'bg';
+    $countryCode = $locationType === 'abroad' ? strtoupper((string) ($filters['country_code'] ?? '')) : '';
     $fuelSummary = collect($fuelTypes)->filter(fn ($label, $value) => in_array($value, $selectedFuels, true))->implode(', ');
     $transmissionSummary = collect($transmissions)->filter(fn ($label, $value) => in_array($value, $selectedTransmissions, true))->implode(', ');
     $yearFrom = $filters['year_from'] ?? '';
@@ -31,6 +34,7 @@
         : ($priceFrom !== '' ? __('messages.from').' '.$priceText($priceFrom).' '.__('messages.eur') : ($priceTo !== '' ? __('messages.to').' '.$priceText($priceTo).' '.__('messages.eur') : ''));
     $canClear = $placeSummary !== '' || $make['summary'] !== '' || $yearValue !== '' || $priceValue !== ''
         || $fuelSummary !== '' || $transmissionSummary !== ''
+        || $locationType === 'abroad' || $countryCode !== ''
         || ! empty($filters['series_ids']) || ! empty($filters['model_ids']) || ! empty($filters['brand_ids']);
     $currentYear = (int) date('Y');
     $picker = [
@@ -51,6 +55,8 @@
         'picks' => $make['picks'],
         'regionId' => $filters['region_id'] ?? '',
         'city' => $filters['city'] ?? '',
+        'locationType' => $locationType,
+        'countryCode' => $countryCode,
         'fuels' => $selectedFuels,
         'transmissions' => $selectedTransmissions,
         'fuelOptions' => collect($fuelTypes)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all(),
@@ -93,21 +99,34 @@
         .app-search-clear { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--color-text-muted); }
         .app-search-clear.is-on { border-color: var(--color-brand-600); color: var(--color-brand-600); }
         .app-search-go { flex: 1; min-height: 48px; border-radius: 10px; }
+        .app-search-switch { padding: 12px 16px; border-bottom: 1px solid var(--color-border); }
+        .app-search-country { padding: 0 16px 14px; border-bottom: 1px solid var(--color-border); }
         @media (max-width: 1023px) {
             body:has(.app-search) { background: var(--color-surface); }
         }
     </style>
 
-    <button type="button" class="app-search-row" @click="openCounties()">
+    <div class="app-search-switch">
+        <x-location-switch :location-type="$locationType" />
+    </div>
+    <button type="button" class="app-search-row" @click="openCounties()" x-show="locationType === 'bg'" @if($locationType !== 'bg') x-cloak @endif>
         <span class="app-search-copy">
             <span class="app-search-label">{{ __('messages.location_region') }}</span>
             <span class="app-search-value" x-show="placeSummary" x-cloak x-text="placeSummary">@if($placeSummary !== ''){{ $placeSummary }}@endif</span>
         </span>
         <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
     </button>
-    <input type="hidden" name="location_type" value="bg">
-    <input type="hidden" name="region_id" value="{{ $filters['region_id'] ?? '' }}" x-bind:value="regionId">
-    <input type="hidden" name="city" value="{{ $filters['city'] ?? '' }}" x-bind:value="city">
+    <div class="app-search-country" x-show="locationType === 'abroad'" @if($locationType !== 'abroad') x-cloak @endif>
+        <label class="app-search-label" for="app-search-country">{{ __('messages.location_country') }}</label>
+        <select id="app-search-country" name="country_code" class="input mt-2" x-model="countryCode" @disabled($locationType !== 'abroad') :disabled="locationType !== 'abroad'">
+            <option value="">{{ __('messages.any') }}</option>
+            @foreach($countries as $country)
+                <option value="{{ $country['code'] }}" @selected($countryCode === $country['code'])>{{ $country['name'] }}</option>
+            @endforeach
+        </select>
+    </div>
+    <input type="hidden" name="region_id" value="{{ $filters['region_id'] ?? '' }}" x-bind:value="regionId" @disabled($locationType !== 'bg') :disabled="locationType !== 'bg'">
+    <input type="hidden" name="city" value="{{ $filters['city'] ?? '' }}" x-bind:value="city" @disabled($locationType !== 'bg') :disabled="locationType !== 'bg'">
 
     <button type="button" class="app-search-row" @click="openBrands()">
         <span class="app-search-copy">

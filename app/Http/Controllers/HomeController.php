@@ -48,6 +48,7 @@ class HomeController extends Controller
             'featureCategories' => CatalogCache::featureCategories(),
             'newestListings' => $this->newestListings->preview(12),
             'bulgariaCount' => $this->catalogCounts->publishedBulgariaCount(),
+            'abroadCount' => $this->catalogCounts->publishedAbroadCount(),
             'dealerCount' => Company::query()->count(),
             'favoritedIds' => $favoritedIds,
             'countries' => LocationCatalog::countriesForLocale(),

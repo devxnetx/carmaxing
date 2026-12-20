@@ -13,6 +13,7 @@
                 :brands="$brands"
                 :brand-counts="$brandCounts"
                 :region-counts="$regionCounts"
+                :countries="$countries"
                 :filters="$filters"
             />
         </div>
