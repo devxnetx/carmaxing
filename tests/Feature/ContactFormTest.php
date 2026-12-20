@@ -58,6 +58,12 @@ class ContactFormTest extends TestCase
         $response->assertRedirect(route('pages.contact'));
         $response->assertSessionHas('success');
 
+        $this->get(route('pages.contact'))
+            ->assertOk()
+            ->assertSee('flash-toasts', false)
+            ->assertSee(__('pages.contact.sent_success'), false)
+            ->assertDontSee('mx-auto mt-4 max-w-7xl px-4', false);
+
         $this->assertDatabaseHas('contact_messages', [
             'email' => 'ivan@example.com',
             'subject' => 'API question',

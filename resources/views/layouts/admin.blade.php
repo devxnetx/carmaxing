@@ -58,17 +58,7 @@
                 </div>
             </header>
 
-            @if(session('success'))
-                <div class="mx-4 mt-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200 lg:mx-8">
-                    {{ session('success') }}
-                </div>
-            @endif
-
-            @if(session('error'))
-                <div class="mx-4 mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200 lg:mx-8">
-                    {{ session('error') }}
-                </div>
-            @endif
+            <x-flash-toasts />
 
             <main class="w-full min-w-0 flex-1 px-4 py-6 lg:px-8 lg:py-8">
                 @yield('content')
