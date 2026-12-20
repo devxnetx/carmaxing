@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Listing;
 use App\Models\VehicleBrand;
-use App\Models\VehicleModel;
 use App\Support\HtmlToPlainText;
 use App\Support\LocationCatalog;
 use Illuminate\Http\JsonResponse;
@@ -137,7 +136,7 @@ class ListingApiController extends Controller
             'price_on_request' => ['boolean'],
             'currency' => ['in:EUR,BGN,USD'],
             'year' => ['integer', 'min:1950'],
-            'mileage' => ['nullable', 'integer'],
+            'mileage' => ['nullable', 'integer', 'min:0', 'max:9999999'],
             'fuel_type' => ['nullable', 'string'],
             'engine_power_hp' => ['nullable', 'integer'],
             'transmission' => ['nullable', 'string'],
@@ -158,7 +157,9 @@ class ListingApiController extends Controller
             $rules['year'][] = 'required';
         }
 
-        $data = $request->validate($rules);
+        $data = $request->validate($rules, [
+            'mileage.max' => __('messages.mileage_max'),
+        ]);
 
         if ($request->boolean('price_on_request')) {
             $data['price'] = 0;

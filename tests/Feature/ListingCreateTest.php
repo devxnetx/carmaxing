@@ -97,6 +97,7 @@ class ListingCreateTest extends TestCase
         $this->assertNull($listing->country_code);
         $this->assertNull($listing->month);
         $this->assertSame(2018, (int) $listing->year);
+        $this->assertNull($listing->mileage);
         $this->assertSame('2030-05-01', $listing->warranty_until?->toDateString());
         $this->assertSame('2016-07-15', $listing->first_registration_date?->toDateString());
         $this->assertStringContainsString('<strong>car</strong>', (string) $listing->description);
@@ -104,6 +105,36 @@ class ListingCreateTest extends TestCase
         $this->assertStringContainsString('<p>Second line</p>', (string) $listing->description);
         $this->assertStringNotContainsString('alert', (string) $listing->description);
         $this->assertStringNotContainsString('onclick', (string) $listing->description);
+    }
+
+    public function test_mileage_accepts_grouped_thousands_and_rejects_values_past_the_column(): void
+    {
+        $this->seed(CatalogSeeder::class);
+
+        $user = User::factory()->create();
+        $model = VehicleModel::query()->firstOrFail();
+        $region = Region::query()->where('slug', 'sofia-grad')->firstOrFail();
+        $payload = [
+            'brand_id' => $model->brand_id,
+            'model_id' => $model->id,
+            'price' => 15000,
+            'currency' => 'EUR',
+            'year' => 2018,
+            'location_type' => 'bg',
+            'city' => $region->id.'::София',
+            'photo_order_submitted' => '1',
+        ];
+
+        $this->actingAs($user)->post('/listings', [...$payload, 'mileage' => '180.000'])
+            ->assertRedirect();
+
+        $this->assertSame(180000, (int) Listing::query()->value('mileage'));
+
+        $this->actingAs($user)->from('/listings/create')->post('/listings', [...$payload, 'mileage' => '10000000000'])
+            ->assertRedirect('/listings/create')
+            ->assertSessionHasErrors('mileage');
+
+        $this->assertSame(1, Listing::query()->count());
     }
 
     public function test_price_on_request_stores_zero_price(): void

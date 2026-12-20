@@ -162,6 +162,7 @@ return [
     'specifications' => 'Specifications',
     'year' => 'Year',
     'mileage' => 'Mileage',
+    'mileage_max' => 'Mileage cannot be higher than 9,999,999 km.',
     'power' => 'Power',
     'engine' => 'Engine',
     'color' => 'Color',

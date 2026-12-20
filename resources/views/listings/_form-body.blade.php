@@ -214,7 +214,8 @@
                 </div>
                 <div>
                     <label class="label">{{ __('messages.mileage') }}</label>
-                    <input type="number" name="mileage" class="input" min="0" value="{{ old('mileage', $listing->mileage) }}">
+                    <input type="number" name="mileage" class="input" min="0" max="9999999" step="1" inputmode="numeric" value="{{ old('mileage', $listing->mileage) }}">
+                    @error('mileage')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
             </div>
         </div>

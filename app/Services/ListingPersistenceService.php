@@ -22,7 +22,10 @@ class ListingPersistenceService
     public function persist(Listing $listing, Request $request, ?User $actingUser = null): Listing
     {
         $this->prepareLocation($request);
-        $data = $request->validate($this->rules($request));
+        $this->prepareMileage($request);
+        $data = $request->validate($this->rules($request), [
+            'mileage.max' => __('messages.mileage_max'),
+        ]);
 
         $data = $this->applyPricingType($listing, $request, $data);
 
@@ -92,7 +95,7 @@ class ListingPersistenceService
             'currency' => ['required', 'in:EUR,BGN,USD'],
             'price_negotiable' => ['boolean'],
             'year' => ['required', 'integer', 'min:1950', 'max:'.(date('Y') + 1)],
-            'mileage' => ['nullable', 'integer', 'min:0'],
+            'mileage' => ['nullable', 'integer', 'min:0', 'max:9999999'],
             'fuel_type' => ['nullable', 'string'],
             'engine_power_hp' => ['nullable', 'integer'],
             'engine_displacement_cc' => ['nullable', 'integer'],
@@ -132,6 +135,47 @@ class ListingPersistenceService
             'photo_order' => ['nullable', 'array', 'max:20'],
             'photo_order.*' => ['string', 'max:20'],
         ];
+    }
+
+    private function prepareMileage(Request $request): void
+    {
+        if (! $request->exists('mileage')) {
+            return;
+        }
+
+        $value = $request->input('mileage');
+
+        if ($value === null || $value === '') {
+            return;
+        }
+
+        if (is_int($value) || (is_float($value) && is_finite($value))) {
+            if ($value > 9999999) {
+                $request->merge(['mileage' => '10000000']);
+
+                return;
+            }
+
+            if ($value < 0) {
+                return;
+            }
+
+            $request->merge(['mileage' => (int) round($value)]);
+
+            return;
+        }
+
+        if (! is_string($value)) {
+            return;
+        }
+
+        $cleaned = str_replace(["\u{00A0}", ' '], '', trim($value));
+
+        if (preg_match('/^\d{1,3}([.,]\d{3})+$/', $cleaned) === 1) {
+            $cleaned = str_replace([',', '.'], '', $cleaned);
+        }
+
+        $request->merge(['mileage' => $cleaned]);
     }
 
     private function priceIsRequired(Request $request): bool
