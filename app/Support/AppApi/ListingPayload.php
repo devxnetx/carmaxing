@@ -294,7 +294,9 @@ class ListingPayload
                 ->map(fn ($bid) => [
                     'id' => $bid->id,
                     'amount' => (int) $bid->amount,
+                    'amount_label' => number_format((int) $bid->amount).' '.__('messages.eur'),
                     'accepted' => $bid->accepted_at !== null || (int) $listing->accepted_bid_id === (int) $bid->id,
+                    'accept_url' => route('listings.bids.accept', [$listing, $bid]),
                     'created_at' => $bid->created_at?->toIso8601String(),
                     'ago' => $bid->created_at?->locale(app()->getLocale())->diffForHumans(),
                     'user' => [
@@ -306,6 +308,11 @@ class ListingPayload
                 ->all();
         }
 
+        $secondsLeft = $listing->auction_ends_at && $listing->auction_ends_at->isFuture()
+            ? (int) abs(now()->diffInSeconds($listing->auction_ends_at))
+            : 0;
+        $open = $listing->auctionIsOpen();
+
         return [
             'pricing_type' => 'auction',
             'auction' => [
@@ -313,11 +320,72 @@ class ListingPayload
                 'start_price' => (int) ($listing->auction_start_price ?? 0),
                 'current_price' => $listing->currentPriceAmount(),
                 'minimum_bid' => $listing->nextBidMinimum(),
-                'open' => $listing->auctionIsOpen(),
+                'open' => $open,
                 'accepted' => (bool) $listing->accepted_bid_id,
+                'poll_interval_ms' => self::auctionPollInterval($secondsLeft, $open),
             ],
             'bids' => $bids,
         ];
+    }
+
+    public static function auctionPollInterval(int $secondsLeft, bool $open): int
+    {
+        if (! $open) {
+            return 0;
+        }
+
+        if ($secondsLeft <= 120) {
+            return 2000;
+        }
+
+        if ($secondsLeft <= 3600) {
+            return 5000;
+        }
+
+        return 15000;
+    }
+
+    public static function auctionPollIntervalFor(Listing $listing): int
+    {
+        $secondsLeft = $listing->auction_ends_at && $listing->auction_ends_at->isFuture()
+            ? (int) abs(now()->diffInSeconds($listing->auction_ends_at))
+            : 0;
+
+        return self::auctionPollInterval($secondsLeft, $listing->auctionIsOpen());
+    }
+
+    /** @return array<string, mixed> */
+    public static function auctionPoll(Listing $listing, ?User $viewer): array
+    {
+        $listing->refresh();
+        $listing->unsetRelation('bids');
+
+        $state = self::auctionState($listing, $viewer);
+        $price = (int) ($state['auction']['current_price'] ?? 0);
+        $bgn = self::amountInBgn($listing, $price);
+        $isOwner = $viewer && $viewer->id === $listing->user_id;
+
+        return [
+            'price' => $price,
+            'price_bgn' => $bgn,
+            'price_label' => number_format($price).' '.__('messages.eur'),
+            'price_bgn_label' => number_format($bgn).' '.__('messages.bgn'),
+            'poll_interval_ms' => (int) ($state['auction']['poll_interval_ms'] ?? 0),
+            'auction' => $state['auction'],
+            'bids' => $isOwner ? $state['bids'] : null,
+        ];
+    }
+
+    private static function amountInBgn(Listing $listing, int $amount): float
+    {
+        $rate = match ($listing->currency) {
+            'BGN' => 1,
+            'EUR' => 1.95583,
+            'USD' => 1.80,
+            default => 1.95583,
+        };
+
+        return round($amount * $rate, 2);
     }
 
     public static function user(User $user): array

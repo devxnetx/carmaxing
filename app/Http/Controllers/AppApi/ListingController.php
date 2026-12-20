@@ -88,6 +88,16 @@ class ListingController extends Controller
         ]);
     }
 
+    public function auction(string $id): JsonResponse
+    {
+        $listing = $this->publishedListing($id, []);
+        abort_unless($listing->isAuction(), 404);
+
+        return response()->json([
+            'data' => ListingPayload::auctionPoll($listing, auth('sanctum')->user()),
+        ]);
+    }
+
     public function bid(Request $request, string $id): JsonResponse
     {
         $listing = $this->publishedListing($id, []);

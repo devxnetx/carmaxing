@@ -218,6 +218,82 @@ class ListingAuctionTest extends TestCase
             ->assertSee(__('messages.auction_bids'), false);
     }
 
+    public function test_auction_state_polls_price_for_everyone_and_offers_for_the_seller(): void
+    {
+        [$seller, $listing] = $this->auctionListing();
+        $bidder = User::factory()->create(['phone' => '0888000005', 'name' => 'Live Bidder']);
+        auth()->logout();
+        Carbon::setTestNow(now());
+
+        $this->actingAs($bidder)
+            ->post(route('listings.bids.store', $listing), ['amount' => 6400])
+            ->assertRedirect();
+        auth()->logout();
+
+        $views = (int) $listing->fresh()->views_count;
+        $state = route('listings.auction-state', $listing);
+
+        $this->getJson($state)
+            ->assertOk()
+            ->assertJsonPath('price', 6400)
+            ->assertJsonPath('bids', null)
+            ->assertJsonPath('auction.open', true)
+            ->assertJsonPath('poll_interval_ms', 15000)
+            ->assertJsonPath('price_label', '6,400 '.__('messages.eur'));
+
+        $this->assertSame($views, (int) $listing->fresh()->views_count);
+
+        $this->get(route('listings.show', $listing))
+            ->assertOk()
+            ->assertSee('data-auction-live', false)
+            ->assertSee($state, false)
+            ->assertSee('data-auction-price', false);
+
+        $this->assertSame($views + 1, (int) $listing->fresh()->views_count);
+        $this->getJson($state)->assertOk();
+        $this->assertSame($views + 1, (int) $listing->fresh()->views_count);
+
+        $sellerState = $this->actingAs($seller)->getJson($state)
+            ->assertOk()
+            ->assertJsonPath('bids.0.user.phone', '0888000005')
+            ->assertJsonPath('bids.0.user.name', 'Live Bidder')
+            ->assertJsonPath('bids.0.amount', 6400);
+        $this->assertMatchesRegularExpression('/\d/', (string) $sellerState->json('bids.0.ago'));
+
+        auth()->logout();
+        $this->getJson('/api/app/listings/'.$listing->id.'/auction')
+            ->assertOk()
+            ->assertJsonPath('data.bids', null)
+            ->assertJsonPath('data.price', 6400);
+
+        Sanctum::actingAs($seller);
+        $this->getJson('/api/app/listings/'.$listing->id.'/auction')
+            ->assertOk()
+            ->assertJsonPath('data.bids.0.user.phone', '0888000005')
+            ->assertJsonPath('data.poll_interval_ms', 15000);
+
+        Carbon::setTestNow($listing->fresh()->auction_ends_at->copy()->subSeconds(90));
+        $this->getJson($state)
+            ->assertOk()
+            ->assertJsonPath('poll_interval_ms', 2000);
+
+        $bidId = ListingBid::query()->where('user_id', $bidder->id)->value('id');
+        $this->actingAs($seller)
+            ->post(route('listings.bids.accept', [$listing, $bidId]))
+            ->assertRedirect();
+
+        $this->getJson($state)
+            ->assertOk()
+            ->assertJsonPath('auction.open', false)
+            ->assertJsonPath('auction.accepted', true)
+            ->assertJsonPath('poll_interval_ms', 0);
+
+        Carbon::setTestNow();
+
+        $listing->update(['pricing_type' => 'fixed', 'accepted_bid_id' => null]);
+        $this->getJson(route('listings.auction-state', $listing))->assertNotFound();
+    }
+
     /** @return array{0: User, 1: Listing} */
     private function auctionListing(): array
     {

@@ -14,17 +14,31 @@
     $auctionBids = collect($auctionBids ?? []);
     $shownPrice = $listing->isAuction() ? $listing->currentPriceAmount() : (int) $listing->price;
     $showLeasing = $listing->hasFixedPrice() && ! $listing->isAuction();
+    $auctionInterval = $listing->isAuction()
+        ? \App\Support\AppApi\ListingPayload::auctionPollIntervalFor($listing)
+        : null;
+    $offerSignature = $auctionBids
+        ->map(fn ($bid) => $bid->id.':'.$bid->amount.':'.((int) $listing->accepted_bid_id === (int) $bid->id ? '1' : '0'))
+        ->implode('|');
 @endphp
 
-<div {{ $attributes->class('space-y-4 lg:sticky lg:top-20 lg:self-start') }}>
+<div
+    {{ $attributes->class('space-y-4 lg:sticky lg:top-20 lg:self-start') }}
+    @if($listing->isAuction())
+        data-auction-live
+        data-auction-url="{{ route('listings.auction-state', $listing) }}"
+        data-auction-interval="{{ $auctionInterval }}"
+    @endif
+>
     @if($listing->isAuction() && $isOwner)
         <div class="card p-6">
             <div class="flex items-start justify-between gap-3">
                 <h2 class="text-sm font-semibold">{{ __('messages.auction_bids') }}</h2>
                 <x-auction-countdown :listing="$listing" size="plain" />
             </div>
+            <div data-auction-offers data-signature="{{ $offerSignature }}" data-empty="{{ __('messages.auction_no_bids') }}">
             @forelse($auctionBids as $bid)
-                <div class="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
+                <div class="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3" data-offer-id="{{ $bid->id }}">
                     <div class="flex min-w-0 items-center gap-3">
                         @if($bid->user?->avatarUrl())
                             <img src="{{ $bid->user->avatarUrl() }}" alt="" class="h-9 w-9 rounded-full" style="object-fit:cover">
@@ -35,7 +49,7 @@
                             <div class="flex min-w-0 items-center gap-2">
                                 <span class="truncate text-sm font-medium">{{ $bid->user?->name }}</span>
                                 @if($bid->created_at)
-                                    <span class="shrink-0 text-xs text-[var(--color-text-muted)]">{{ $bid->created_at->locale(app()->getLocale())->diffForHumans() }}</span>
+                                    <span class="shrink-0 text-xs text-[var(--color-text-muted)]" data-offer-ago="{{ $bid->id }}">{{ $bid->created_at->locale(app()->getLocale())->diffForHumans() }}</span>
                                 @endif
                             </div>
                             <div class="text-xs text-[var(--color-text-muted)]">{{ $bid->user?->phone }}</div>
@@ -59,6 +73,33 @@
             @empty
                 <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('messages.auction_no_bids') }}</p>
             @endforelse
+            </div>
+            <template id="auction-offer-template">
+                <div class="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <img data-avatar alt="" class="h-9 w-9 rounded-full" style="object-fit:cover" hidden>
+                        <span data-initial class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white"></span>
+                        <div class="min-w-0">
+                            <div class="flex min-w-0 items-center gap-2">
+                                <span data-name class="truncate text-sm font-medium"></span>
+                                <span data-offer-ago class="shrink-0 text-xs text-[var(--color-text-muted)]"></span>
+                            </div>
+                            <div data-phone class="text-xs text-[var(--color-text-muted)]"></div>
+                        </div>
+                    </div>
+                    <div class="shrink-0 text-right">
+                        <div data-amount class="text-sm font-semibold"></div>
+                        <div data-accepted class="mt-1 text-xs font-medium text-brand-600">{{ __('messages.auction_accepted') }}</div>
+                        <form data-accept method="POST">
+                            @csrf
+                            <button type="submit" class="btn-secondary auction-accept mt-1">
+                                <x-icon name="check" class="h-3.5 w-3.5" />
+                                {{ __('messages.bid_accept') }}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </template>
         </div>
     @endif
     <div class="card p-6">
@@ -84,7 +125,7 @@
                 <div class="flex items-center justify-between gap-3">
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <div class="text-3xl font-bold text-brand-600">
+                            <div class="text-3xl font-bold text-brand-600" @if($listing->isAuction()) data-auction-price @endif>
                                 {{ number_format($shownPrice) }} {{ __('messages.eur') }}
                             </div>
                             @if($listing->priceChanges->isNotEmpty())
@@ -99,7 +140,7 @@
                                 </button>
                             @endif
                         </div>
-                        <div class="text-sm text-[var(--color-text-muted)]">{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
+                        <div class="text-sm text-[var(--color-text-muted)]" @if($listing->isAuction()) data-auction-bgn @endif>{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
                     </div>
                     @if($showLeasing)
                         <button
@@ -117,11 +158,9 @@
                 <span class="badge mt-2 bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">{{ __('messages.negotiable') }}</span>
             @endif
             @if($listing->isAuction())
-                @if($listing->accepted_bid_id)
-                    <p class="mt-2 text-sm font-medium text-brand-600">{{ __('messages.auction_accepted') }}</p>
-                @endif
+                <p class="mt-2 text-sm font-medium text-brand-600" data-auction-accepted @unless($listing->accepted_bid_id) hidden @endunless>{{ __('messages.auction_accepted') }}</p>
                 @if(! $isOwner && $listing->auctionIsOpen())
-                    <form method="POST" action="{{ route('listings.bids.store', $listing) }}" class="mt-4">
+                    <form method="POST" action="{{ route('listings.bids.store', $listing) }}" class="mt-4" data-auction-bid>
                         @csrf
                         @guest
                             <div class="auction-bid-row">
@@ -132,7 +171,7 @@
                         @else
                             <label class="label" for="bid-amount">{{ __('messages.bid_amount') }}</label>
                             <div class="auction-bid-row">
-                                <input id="bid-amount" type="number" name="amount" min="{{ $listing->nextBidMinimum() }}" class="input" required placeholder="{{ number_format($listing->nextBidMinimum()) }}">
+                                <input id="bid-amount" type="number" name="amount" min="{{ $listing->nextBidMinimum() }}" class="input" required placeholder="{{ number_format($listing->nextBidMinimum()) }}" data-auction-amount>
                                 <button type="submit" class="btn-primary">{{ __('messages.bid_submit') }}</button>
                             </div>
                             @error('amount')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
@@ -336,3 +375,155 @@
 
     <x-ad-banner :spot="\App\Support\AdSpot::ListingSidebar" desktop-only />
 </div>
+@if($listing->isAuction())
+    @once
+        <script>
+            (function () {
+                var root = document.querySelector('[data-auction-live]');
+                if (!root) {
+                    return;
+                }
+                var url = root.getAttribute('data-auction-url');
+                var timer = null;
+                var stopped = false;
+
+                function wait(ms) {
+                    if (stopped || !ms) {
+                        return;
+                    }
+                    timer = setTimeout(tick, ms);
+                }
+
+                function renderOffer(offer) {
+                    var template = document.getElementById('auction-offer-template');
+                    if (!template) {
+                        return null;
+                    }
+                    var node = template.content.firstElementChild.cloneNode(true);
+                    node.setAttribute('data-offer-id', String(offer.id));
+                    var initial = node.querySelector('[data-initial]');
+                    var avatar = node.querySelector('[data-avatar]');
+                    var name = offer.user && offer.user.name ? offer.user.name : '';
+                    if (offer.user && offer.user.avatar_url) {
+                        avatar.src = offer.user.avatar_url;
+                        avatar.hidden = false;
+                        initial.remove();
+                    } else {
+                        avatar.remove();
+                        initial.textContent = (name || '?').trim().charAt(0).toLocaleUpperCase();
+                    }
+                    node.querySelector('[data-name]').textContent = name;
+                    var ago = node.querySelector('[data-offer-ago]');
+                    ago.setAttribute('data-offer-ago', String(offer.id));
+                    ago.textContent = offer.ago || '';
+                    node.querySelector('[data-phone]').textContent = offer.user && offer.user.phone ? offer.user.phone : '';
+                    node.querySelector('[data-amount]').textContent = offer.amount_label || '';
+                    if (offer.accepted) {
+                        node.querySelector('[data-accept]').remove();
+                    } else {
+                        node.querySelector('[data-accepted]').remove();
+                        node.querySelector('[data-accept]').action = offer.accept_url;
+                    }
+                    return node;
+                }
+
+                function applyOffers(offers) {
+                    var box = document.querySelector('[data-auction-offers]');
+                    if (!box || !Array.isArray(offers)) {
+                        return;
+                    }
+                    var signature = offers.map(function (offer) {
+                        return offer.id + ':' + offer.amount + ':' + (offer.accepted ? '1' : '0');
+                    }).join('|');
+                    if (box.getAttribute('data-signature') === signature) {
+                        offers.forEach(function (offer) {
+                            var ago = box.querySelector('[data-offer-ago="' + offer.id + '"]');
+                            if (ago) {
+                                ago.textContent = offer.ago || '';
+                            }
+                        });
+                        return;
+                    }
+                    box.setAttribute('data-signature', signature);
+                    box.replaceChildren();
+                    if (!offers.length) {
+                        var empty = document.createElement('p');
+                        empty.className = 'mt-2 text-sm text-[var(--color-text-muted)]';
+                        empty.textContent = box.getAttribute('data-empty') || '';
+                        box.append(empty);
+                        return;
+                    }
+                    offers.forEach(function (offer) {
+                        var row = renderOffer(offer);
+                        if (row) {
+                            box.append(row);
+                        }
+                    });
+                }
+
+                function apply(data) {
+                    var price = document.querySelector('[data-auction-price]');
+                    var bgn = document.querySelector('[data-auction-bgn]');
+                    if (price && data.price_label) {
+                        price.textContent = data.price_label;
+                    }
+                    if (bgn && data.price_bgn_label) {
+                        bgn.textContent = data.price_bgn_label;
+                    }
+                    var accepted = document.querySelector('[data-auction-accepted]');
+                    if (accepted && data.auction) {
+                        accepted.hidden = !data.auction.accepted;
+                    }
+                    var form = document.querySelector('[data-auction-bid]');
+                    if (form && data.auction) {
+                        form.hidden = !data.auction.open;
+                    }
+                    var input = document.querySelector('[data-auction-amount]');
+                    if (input && data.auction) {
+                        input.min = String(data.auction.minimum_bid);
+                        try {
+                            input.placeholder = new Intl.NumberFormat(document.documentElement.lang || undefined).format(data.auction.minimum_bid);
+                        } catch (error) {
+                            input.placeholder = String(data.auction.minimum_bid);
+                        }
+                    }
+                    applyOffers(data.bids);
+                }
+
+                async function tick() {
+                    if (stopped) {
+                        return;
+                    }
+                    if (document.hidden) {
+                        wait(5000);
+                        return;
+                    }
+                    try {
+                        var response = await fetch(url, {
+                            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                            credentials: 'same-origin',
+                        });
+                        if (!response.ok) {
+                            wait(15000);
+                            return;
+                        }
+                        var data = await response.json();
+                        apply(data);
+                        wait(Number(data.poll_interval_ms) || 0);
+                    } catch (error) {
+                        wait(15000);
+                    }
+                }
+
+                document.addEventListener('visibilitychange', function () {
+                    if (!document.hidden && !stopped) {
+                        clearTimeout(timer);
+                        tick();
+                    }
+                });
+
+                wait(Number(root.getAttribute('data-auction-interval')) || 15000);
+            })();
+        </script>
+    @endonce
+@endif

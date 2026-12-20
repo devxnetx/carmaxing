@@ -7,8 +7,10 @@ use App\Models\Listing;
 use App\Services\ListingPersistenceService;
 use App\Services\ListingShowService;
 use App\Services\RecentlyViewedService;
+use App\Support\AppApi\ListingPayload;
 use App\Support\CatalogCache;
 use App\Support\LocationCatalog;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -63,6 +65,17 @@ class ListingController extends Controller
             'favoritedIds' => $favoritedIds,
             'auctionBids' => $auctionBids,
         ]);
+    }
+
+    public function auctionState(Listing $listing): JsonResponse
+    {
+        $viewer = auth()->user();
+        $isOwner = $viewer && $viewer->id === $listing->user_id;
+
+        abort_unless($listing->isAuction(), 404);
+        abort_unless($listing->status === ListingStatus::Published || $isOwner, 404);
+
+        return response()->json(ListingPayload::auctionPoll($listing, $viewer));
     }
 
     public function create(): View

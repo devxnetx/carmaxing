@@ -171,6 +171,10 @@ Route::middleware('tenders.enabled')->prefix('tenders')->name('tenders.')->group
     Route::get('/{tender:slug}', [TenderController::class, 'show'])->name('show');
 });
 
+Route::get('/avtomobil/{listing}/auction', [ListingController::class, 'auctionState'])
+    ->where('listing', '.+-\d+')
+    ->middleware('throttle:180,1')
+    ->name('listings.auction-state');
 Route::get('/avtomobil/{listing}', [ListingController::class, 'show'])
     ->where('listing', '.+-\d+')
     ->name('listings.show');

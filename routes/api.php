@@ -44,6 +44,9 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
     Route::get('/promotion-plans', [AppPromotionController::class, 'plans']);
     Route::get('/listings', [AppListingController::class, 'index']);
     Route::get('/listings/{id}', [AppListingController::class, 'show']);
+    Route::get('/listings/{id}/auction', [AppListingController::class, 'auction'])
+        ->withoutMiddleware('throttle:60,1')
+        ->middleware('throttle:180,1');
     Route::post('/listings/{id}/phone', [AppListingController::class, 'phoneClick']);
     Route::post('/listings/{id}/report', [AppListingController::class, 'report']);
 
