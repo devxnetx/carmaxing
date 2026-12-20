@@ -40,8 +40,41 @@ class ListingShowService
 
         $freshViews = Listing::query()->whereKey($listing->id)->value('views_count');
         $data['listing']->setAttribute('views_count', (int) $freshViews);
+        $this->overlayCommerce($data['listing']);
 
         return $data;
+    }
+
+    private function overlayCommerce(Listing $listing): void
+    {
+        $fresh = Listing::query()->whereKey($listing->id)->first([
+            'id',
+            'price',
+            'currency',
+            'price_negotiable',
+            'price_on_request',
+            'pricing_type',
+            'auction_start_price',
+            'auction_ends_at',
+            'accepted_bid_id',
+        ]);
+
+        if (! $fresh) {
+            return;
+        }
+
+        foreach ([
+            'price',
+            'currency',
+            'price_negotiable',
+            'price_on_request',
+            'pricing_type',
+            'auction_start_price',
+            'auction_ends_at',
+            'accepted_bid_id',
+        ] as $attribute) {
+            $listing->setAttribute($attribute, $fresh->getAttribute($attribute));
+        }
     }
 
     public function forget(Listing $listing): void

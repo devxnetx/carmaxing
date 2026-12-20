@@ -13,11 +13,14 @@
 
     <div class="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>
-            @if($listing->price_on_request)
-                <div class="text-xl font-bold">{{ __('messages.price_on_request') }}</div>
+            @if($listing->showsNegotiablePrice())
+                <div class="text-xl font-bold">{{ __('messages.pricing_negotiable') }}</div>
             @else
-                <div class="text-2xl font-bold">{{ number_format($listing->price) }} {{ __('messages.eur') }}</div>
+                <div class="text-2xl font-bold">{{ number_format($listing->isAuction() ? $listing->currentPriceAmount() : $listing->price) }} {{ __('messages.eur') }}</div>
                 <div class="text-sm text-gray-600">{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
+                @if($listing->isAuction())
+                    <div class="text-sm">{{ __('messages.auction_badge') }}</div>
+                @endif
             @endif
             @if($listing->locationLabel())
                 <p class="mt-2 text-sm text-gray-600">{{ $listing->locationLabel() }}</p>

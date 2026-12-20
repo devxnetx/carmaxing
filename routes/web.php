@@ -15,6 +15,7 @@ use App\Http\Controllers\DocsController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\ListingBidController;
 use App\Http\Controllers\ListingContactController;
 use App\Http\Controllers\ListingController;
 use App\Http\Controllers\ListingPhoneClickController;
@@ -187,6 +188,15 @@ Route::post('/avtomobil/{listing}/contact', [ListingContactController::class, 's
 Route::post('/avtomobil/{listing}/report', [ListingReportController::class, 'store'])
     ->where('listing', '.+-\d+')
     ->name('listings.report');
+Route::middleware('auth')->group(function () {
+    Route::post('/avtomobil/{listing}/bids', [ListingBidController::class, 'store'])
+        ->where('listing', '.+-\d+')
+        ->name('listings.bids.store');
+    Route::post('/avtomobil/{listing}/bids/{bid}/accept', [ListingBidController::class, 'accept'])
+        ->where('listing', '.+-\d+')
+        ->name('listings.bids.accept');
+});
+
 Route::post('/avtomobil/{listing}/phone-click', [ListingPhoneClickController::class, 'store'])
     ->where('listing', '.+-\d+')
     ->name('listings.phone-click');

@@ -10,7 +10,6 @@
             <h1 class="text-xl font-bold sm:text-2xl">{{ $searchHeading }}</h1>
             <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.search_auctions_subtitle') }}</p>
         </div>
-        <x-search-scope-tabs :scope="$scope" :filters="$filters" />
     </div>
 
     <x-search-results-toolbar

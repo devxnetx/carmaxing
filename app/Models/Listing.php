@@ -16,7 +16,8 @@ class Listing extends Model
 {
     protected $fillable = [
         'user_id', 'company_id', 'brand_id', 'model_id', 'car_variant', 'ad_name', 'title', 'slug', 'description',
-        'status', 'price', 'currency', 'price_negotiable', 'price_on_request', 'year', 'month', 'mileage',
+        'status', 'price', 'currency', 'price_negotiable', 'price_on_request', 'pricing_type',
+        'auction_start_price', 'auction_ends_at', 'accepted_bid_id', 'year', 'month', 'mileage',
         'mileage_unit', 'fuel_type', 'engine_power_hp', 'engine_displacement_cc',
         'transmission', 'drivetrain', 'body_type', 'color_exterior', 'color_interior',
         'doors', 'seats', 'euro_standard', 'registration_type', 'vin', 'region_id',
@@ -38,6 +39,7 @@ class Listing extends Model
             'first_registration_date' => 'date',
             'published_at' => 'datetime',
             'archived_at' => 'datetime',
+            'auction_ends_at' => 'datetime',
             'wltp_consumption' => 'decimal:1',
             'battery_capacity_kwh' => 'decimal:1',
         ];
@@ -178,6 +180,87 @@ class Listing extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    public function bids(): HasMany
+    {
+        return $this->hasMany(ListingBid::class);
+    }
+
+    public function acceptedBid(): BelongsTo
+    {
+        return $this->belongsTo(ListingBid::class, 'accepted_bid_id');
+    }
+
+    public function pricingType(): string
+    {
+        return $this->pricing_type ?: 'fixed';
+    }
+
+    public function displayPricingType(): string
+    {
+        if ($this->pricing_type === 'auction' || $this->pricing_type === 'negotiable') {
+            return $this->pricing_type;
+        }
+
+        if ($this->price_on_request) {
+            return 'negotiable';
+        }
+
+        return 'fixed';
+    }
+
+    public function showsNegotiablePrice(): bool
+    {
+        return $this->displayPricingType() === 'negotiable';
+    }
+
+    public function isAuction(): bool
+    {
+        return $this->pricingType() === 'auction';
+    }
+
+    public function isNegotiableListing(): bool
+    {
+        return $this->showsNegotiablePrice() || $this->price_negotiable;
+    }
+
+    public function auctionIsOpen(): bool
+    {
+        return $this->isAuction()
+            && $this->accepted_bid_id === null
+            && $this->auction_ends_at !== null
+            && $this->auction_ends_at->isFuture()
+            && $this->status === ListingStatus::Published;
+    }
+
+    public function highestBidAmount(): int
+    {
+        if ($this->relationLoaded('bids')) {
+            return (int) ($this->bids->max('amount') ?? 0);
+        }
+
+        return (int) ($this->bids()->max('amount') ?? 0);
+    }
+
+    public function currentPriceAmount(): int
+    {
+        if (! $this->isAuction()) {
+            return (int) $this->price;
+        }
+
+        return max((int) ($this->auction_start_price ?? 0), $this->highestBidAmount(), (int) $this->price);
+    }
+
+    public function nextBidMinimum(): int
+    {
+        $highest = $this->highestBidAmount();
+
+        if ($highest > 0) {
+            return $highest + 1;
+        }
+
+        return max(1, (int) ($this->auction_start_price ?? $this->price));
     }
 
     public function brand(): BelongsTo

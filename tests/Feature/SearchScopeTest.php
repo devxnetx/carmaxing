@@ -20,6 +20,10 @@ class SearchScopeTest extends TestCase
             ->assertSee(__('messages.brand_and_model'))
             ->assertSee(__('messages.clear_search'))
             ->assertSee('app-search-bar', false)
+            ->assertSee('name="pricing_type"', false)
+            ->assertSee(__('messages.pricing_negotiable'), false)
+            ->assertSee(__('messages.pricing_auction'), false)
+            ->assertDontSee('search-scope-tabs', false)
             ->assertDontSee(__('messages.search_scope_imports'), false);
     }
 
@@ -52,7 +56,9 @@ class SearchScopeTest extends TestCase
     {
         $this->get(route('search.auctions'))
             ->assertOk()
-            ->assertSee(__('messages.search_scope_auctions'));
+            ->assertSee(__('messages.search_scope_auctions'))
+            ->assertSee(__('messages.search_auctions_subtitle'))
+            ->assertDontSee('search-scope-tabs', false);
     }
 
     #[Test]

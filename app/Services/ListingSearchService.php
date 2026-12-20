@@ -140,6 +140,8 @@ class ListingSearchService
             $query->whereIn('seats', array_map('intval', (array) $request->input('seats')));
         }
 
+        $this->applyPricingTypeFilter($query, $request);
+
         if ($request->boolean('price_negotiable')) {
             $query->where('price_negotiable', true);
         }
@@ -172,6 +174,35 @@ class ListingSearchService
                     ->orWhere('ad_name', 'like', $term)
                     ->orWhere('description', 'like', $term);
             });
+        }
+    }
+
+    private function applyPricingTypeFilter(Builder $query, Request $request): void
+    {
+        $type = (string) $request->input('pricing_type', '');
+
+        if ($type === 'negotiable') {
+            $query->where(function (Builder $inner) {
+                $inner->where('pricing_type', 'negotiable')
+                    ->orWhere('price_negotiable', true)
+                    ->orWhere('price_on_request', true);
+            });
+
+            return;
+        }
+
+        if ($type === 'priced') {
+            $query->where('price_on_request', false)
+                ->where('price', '>', 0)
+                ->where(function (Builder $inner) {
+                    $inner->whereNull('pricing_type')->orWhere('pricing_type', 'fixed');
+                });
+
+            return;
+        }
+
+        if ($type === 'auction') {
+            $query->where('pricing_type', 'auction');
         }
     }
 

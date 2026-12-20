@@ -33,6 +33,9 @@
                 </td>
                 <td class="px-4 py-3">
                     <a href="{{ route('admin.listings.edit', $listing) }}" class="font-medium hover:text-brand-600">{{ $listing->title }}</a>
+                    @if($listing->isAuction())
+                        <span class="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{{ __('messages.auction_badge') }}</span>
+                    @endif
                     @if($listing->company)
                         <div class="text-xs text-[var(--color-text-muted)]">{{ $listing->company->name }}</div>
                     @endif

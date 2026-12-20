@@ -123,11 +123,14 @@
             </div>
 
             <div class="shrink-0 text-right leading-tight">
-                @if($listing->price_on_request)
-                    <div class="text-sm font-bold text-brand-600">{{ __('messages.price_on_request') }}</div>
+                @if($listing->showsNegotiablePrice())
+                    <div class="text-sm font-bold text-brand-600">{{ __('messages.pricing_negotiable') }}</div>
                 @else
                     <div class="text-base font-bold text-brand-600 sm:text-lg">{{ number_format($listing->price) }} {{ __('messages.eur') }}</div>
                     <div class="text-[11px] text-[var(--color-text-muted)]">{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
+                    @if($listing->isAuction())
+                        <div class="text-xs font-medium text-amber-700">{{ __('messages.auction_badge') }}</div>
+                    @endif
                 @endif
             </div>
         </div>

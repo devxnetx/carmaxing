@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Listing;
+use App\Models\ListingImage;
 use App\Models\ListingPriceChange;
 use App\Models\User;
 use App\Support\LocationCatalog;
@@ -23,13 +24,7 @@ class ListingPersistenceService
         $this->prepareLocation($request);
         $data = $request->validate($this->rules($request));
 
-        $data['price_on_request'] = $request->boolean('price_on_request');
-        $data['price_negotiable'] = $request->boolean('price_negotiable');
-
-        if ($data['price_on_request']) {
-            $data['price'] = 0;
-            $data['price_negotiable'] = false;
-        }
+        $data = $this->applyPricingType($listing, $request, $data);
 
         $data['has_vin'] = $request->boolean('has_vin');
         $data['has_video'] = $request->boolean('has_video');
@@ -91,8 +86,9 @@ class ListingPersistenceService
             'ad_name' => ['nullable', 'string', 'max:160'],
             'title' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'pricing_type' => ['nullable', 'in:fixed,negotiable,auction'],
             'price_on_request' => ['boolean'],
-            'price' => [Rule::requiredIf(! $request->boolean('price_on_request')), 'integer', 'min:0'],
+            'price' => [Rule::requiredIf($this->priceIsRequired($request)), 'nullable', 'integer', 'min:0'],
             'currency' => ['required', 'in:EUR,BGN,USD'],
             'price_negotiable' => ['boolean'],
             'year' => ['required', 'integer', 'min:1950', 'max:'.(date('Y') + 1)],
@@ -136,6 +132,72 @@ class ListingPersistenceService
             'photo_order' => ['nullable', 'array', 'max:20'],
             'photo_order.*' => ['string', 'max:20'],
         ];
+    }
+
+    private function priceIsRequired(Request $request): bool
+    {
+        $type = $this->resolvedPricingType($request);
+
+        return $type !== 'negotiable';
+    }
+
+    private function resolvedPricingType(Request $request): string
+    {
+        $type = (string) $request->input('pricing_type', '');
+
+        if (in_array($type, ['fixed', 'negotiable', 'auction'], true)) {
+            return $type;
+        }
+
+        return $request->boolean('price_on_request') ? 'negotiable' : 'fixed';
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function applyPricingType(Listing $listing, Request $request, array $data): array
+    {
+        $type = $this->resolvedPricingType($request);
+        $data['pricing_type'] = $type;
+
+        if ($type === 'negotiable') {
+            $data['price'] = 0;
+            $data['price_on_request'] = true;
+            $data['price_negotiable'] = true;
+            $data['auction_start_price'] = null;
+            $data['auction_ends_at'] = null;
+            $data['accepted_bid_id'] = null;
+
+            return $data;
+        }
+
+        $data['price_on_request'] = false;
+        $data['price_negotiable'] = false;
+
+        if ($type === 'auction') {
+            $start = (int) ($data['price'] ?? 0);
+            $hasBids = $listing->exists && $listing->bids()->exists();
+            $data['auction_start_price'] = $hasBids
+                ? (int) ($listing->auction_start_price ?: $start)
+                : $start;
+            $highest = $hasBids ? (int) $listing->bids()->max('amount') : 0;
+            $data['price'] = max($data['auction_start_price'], $highest);
+
+            if ($listing->pricing_type !== 'auction' || $listing->auction_ends_at === null) {
+                $data['auction_ends_at'] = now()->addDays(14);
+            } else {
+                $data['auction_ends_at'] = $listing->auction_ends_at;
+            }
+
+            return $data;
+        }
+
+        $data['auction_start_price'] = null;
+        $data['auction_ends_at'] = null;
+        $data['accepted_bid_id'] = null;
+
+        return $data;
     }
 
     private function prepareLocation(Request $request): void
@@ -246,7 +308,7 @@ class ListingPersistenceService
         }
     }
 
-    private function storeOneListingImage(Listing $listing, mixed $file, int $sortOrder, bool $primary): ?\App\Models\ListingImage
+    private function storeOneListingImage(Listing $listing, mixed $file, int $sortOrder, bool $primary): ?ListingImage
     {
         if (! $file) {
             return null;

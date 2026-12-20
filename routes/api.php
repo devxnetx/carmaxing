@@ -72,6 +72,8 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
         Route::put('/subscriptions', [AppProfileController::class, 'updateSubscription']);
         Route::get('/favorites', [AppFavoriteController::class, 'index']);
         Route::post('/listings/{id}/favorite', [AppFavoriteController::class, 'toggle']);
+        Route::post('/listings/{id}/bids', [AppListingController::class, 'bid']);
+        Route::post('/listings/{id}/bids/{bid}/accept', [AppListingController::class, 'acceptBid']);
         Route::post('/listings/{id}/contact', [AppListingController::class, 'contact']);
     });
 });

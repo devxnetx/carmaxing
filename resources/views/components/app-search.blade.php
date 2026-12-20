@@ -32,7 +32,11 @@
     $priceValue = $priceFrom !== '' && $priceTo !== ''
         ? $priceText($priceFrom).' – '.$priceText($priceTo).' '.__('messages.eur')
         : ($priceFrom !== '' ? __('messages.from').' '.$priceText($priceFrom).' '.__('messages.eur') : ($priceTo !== '' ? __('messages.to').' '.$priceText($priceTo).' '.__('messages.eur') : ''));
-    $canClear = $placeSummary !== '' || $make['summary'] !== '' || $yearValue !== '' || $priceValue !== ''
+    $pricingType = (string) ($filters['pricing_type'] ?? '');
+    if (! in_array($pricingType, ['negotiable', 'priced', 'auction'], true)) {
+        $pricingType = '';
+    }
+    $canClear = $placeSummary !== '' || $make['summary'] !== '' || $yearValue !== '' || $priceValue !== '' || $pricingType !== ''
         || $fuelSummary !== '' || $transmissionSummary !== ''
         || $locationType === 'abroad' || $countryCode !== ''
         || ! empty($filters['series_ids']) || ! empty($filters['model_ids']) || ! empty($filters['brand_ids']);
@@ -177,17 +181,29 @@
         </div>
     </div>
 
-    <button type="button" class="app-search-row" @click="togglePanel('price')">
-        <span class="app-search-copy">
-            <span class="app-search-label">{{ __('messages.price') }}</span>
-            @if($priceValue !== '')<span class="app-search-value">{{ $priceValue }}</span>@endif
-        </span>
-        <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
-    </button>
-    <div class="app-search-panel" x-show="panel === 'price'" x-cloak>
-        <div class="flex gap-2">
-            <input type="number" name="price_from" value="{{ $priceFrom }}" class="input" placeholder="{{ __('messages.from') }}">
-            <input type="number" name="price_to" value="{{ $priceTo }}" class="input" placeholder="{{ __('messages.to') }}">
+    <div x-data="{ pricingType: @js($pricingType) }">
+        <button type="button" class="app-search-row" @click="togglePanel('price')">
+            <span class="app-search-copy">
+                <span class="app-search-label">{{ __('messages.price') }}</span>
+                <span class="app-search-value" x-show="pricingType === 'negotiable'" @if($pricingType !== 'negotiable') x-cloak @endif>{{ __('messages.pricing_negotiable') }}</span>
+                <span class="app-search-value" x-show="pricingType === 'priced'" @if($pricingType !== 'priced') x-cloak @endif>{{ __('messages.pricing_priced') }}@if($priceValue !== '') · {{ $priceValue }}@endif</span>
+                <span class="app-search-value" x-show="pricingType === 'auction'" @if($pricingType !== 'auction') x-cloak @endif>{{ __('messages.pricing_auction') }}@if($priceValue !== '') · {{ $priceValue }}@endif</span>
+                @if($pricingType === '' && $priceValue !== '')<span class="app-search-value" x-show="pricingType === ''">{{ $priceValue }}</span>@endif
+            </span>
+            <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
+        </button>
+        <div class="app-search-panel" x-show="panel === 'price'" x-cloak>
+            <label class="label">{{ __('messages.pricing_type') }}</label>
+            <select name="pricing_type" class="input" x-model="pricingType">
+                <option value="" @selected($pricingType === '')>{{ __('messages.pricing_all') }}</option>
+                <option value="negotiable" @selected($pricingType === 'negotiable')>{{ __('messages.pricing_negotiable') }}</option>
+                <option value="priced" @selected($pricingType === 'priced')>{{ __('messages.pricing_priced') }}</option>
+                <option value="auction" @selected($pricingType === 'auction')>{{ __('messages.pricing_auction') }}</option>
+            </select>
+            <div class="mt-3 flex gap-2" x-show="pricingType !== 'negotiable'" @if($pricingType === 'negotiable') x-cloak @endif>
+                <input type="number" name="price_from" value="{{ $priceFrom }}" class="input" placeholder="{{ __('messages.from') }}" @disabled($pricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
+                <input type="number" name="price_to" value="{{ $priceTo }}" class="input" placeholder="{{ __('messages.to') }}" @disabled($pricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
+            </div>
         </div>
     </div>
 

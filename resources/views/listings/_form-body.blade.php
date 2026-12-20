@@ -8,7 +8,20 @@
     $formAction = $formAction ?? ($listing->exists ? route('listings.update', $listing) : route('listings.store'));
     $cancelUrl = $cancelUrl ?? route('dashboard');
     $submitLabel = $submitLabel ?? ($listing->exists ? __('messages.save') : __('messages.publish_listing'));
-    $priceOnRequest = (bool) old('price_on_request', $listing->price_on_request);
+    $pricingType = old('pricing_type');
+    if (! in_array($pricingType, ['fixed', 'negotiable', 'auction'], true)) {
+        $pricingType = $listing->exists ? $listing->displayPricingType() : 'fixed';
+    }
+    $priceInput = old('price');
+    if ($priceInput === null) {
+        if (! $listing->exists || $pricingType === 'negotiable') {
+            $priceInput = '';
+        } elseif ($pricingType === 'auction') {
+            $priceInput = $listing->auction_start_price ?: $listing->price;
+        } else {
+            $priceInput = $listing->price_on_request ? '' : $listing->price;
+        }
+    }
     $yearMax = (int) date('Y') + 1;
     $selectedYear = old('year', $listing->year);
     $selectedModelId = old('model_id', $listing->model_id);
@@ -55,7 +68,7 @@
         : [];
     $stepFields = [
         0 => ['brand_id', 'model_id', 'car_variant', 'title', 'year', 'mileage', 'images', 'photo_order', 'remove_images', 'description', 'has_vin', 'has_video', 'has_vr360'],
-        1 => ['price', 'price_on_request', 'currency', 'price_negotiable', 'location_type', 'region_id', 'city', 'country_code'],
+        1 => ['price', 'pricing_type', 'currency', 'location_type', 'region_id', 'city', 'country_code'],
         2 => ['fuel_type', 'engine_power_hp', 'engine_displacement_cc', 'transmission', 'drivetrain', 'body_type', 'color_exterior', 'color_interior', 'doors', 'seats', 'euro_standard', 'registration_type', 'vin', 'condition', 'warranty_until', 'first_registration_date', 'wltp_consumption', 'battery_capacity_kwh'],
         3 => ['features'],
     ];
@@ -281,37 +294,33 @@
     <div data-step="1" x-show="step === 1" x-cloak>
     <section class="card p-5 sm:p-6">
         <h2 class="text-lg font-semibold">{{ __('messages.form_section_price') }}</h2>
-        <div class="mt-4 space-y-4" x-data="{ onRequest: @js($priceOnRequest ? '1' : '0') }">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <label class="flex items-center gap-2 text-sm">
-                    <input type="radio" name="price_on_request" value="0" x-model="onRequest" @checked(! $priceOnRequest)>
-                    {{ __('messages.form_step_price') }}
-                </label>
-                <div class="sm:w-56" x-show="onRequest === '0'" x-cloak>
-                    <input
-                        type="number"
-                        name="price"
-                        class="input @error('price') border-red-500 @enderror"
-                        min="0"
-                        placeholder="EUR"
-                        @disabled($priceOnRequest)
-                        @required(! $priceOnRequest)
-                        :required="onRequest === '0'"
-                        :disabled="onRequest !== '0'"
-                        value="{{ old('price', $listing->price_on_request ? '' : $listing->price) }}"
-                        aria-label="{{ __('messages.form_step_price') }} (EUR)"
-                    >
-                    @error('price')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
-                </div>
+        <div class="mt-4 space-y-4" x-data="{ pricingType: @js($pricingType) }">
+            <div>
+                <label class="label">{{ __('messages.pricing_type') }}</label>
+                <select name="pricing_type" class="input sm:w-72" x-model="pricingType">
+                    <option value="fixed" @selected($pricingType === 'fixed')>{{ __('messages.pricing_priced') }}</option>
+                    <option value="negotiable" @selected($pricingType === 'negotiable')>{{ __('messages.pricing_negotiable') }}</option>
+                    <option value="auction" @selected($pricingType === 'auction')>{{ __('messages.pricing_auction') }}</option>
+                </select>
+                <p class="mt-2 text-xs text-[var(--color-text-muted)]" x-show="pricingType === 'auction'" @if($pricingType !== 'auction') x-cloak @endif>{{ __('messages.auction_length_note') }}</p>
             </div>
-            <label class="flex items-center gap-2 text-sm">
-                <input type="radio" name="price_on_request" value="1" x-model="onRequest" @checked($priceOnRequest)>
-                {{ __('messages.price_on_request') }}
-            </label>
-            {{-- <label class="flex items-center gap-2 text-sm" x-show="onRequest === '0'">
-                <input type="checkbox" name="price_negotiable" value="1" @checked(old('price_negotiable', $listing->price_negotiable))>
-                {{ __('messages.negotiable') }}
-            </label> --}}
+            <div class="sm:w-56" x-show="pricingType !== 'negotiable'" @if($pricingType === 'negotiable') x-cloak @endif>
+                <label class="label" x-text="pricingType === 'auction' ? @js(__('messages.auction_start_price')) : @js(__('messages.form_step_price'))">{{ $pricingType === 'auction' ? __('messages.auction_start_price') : __('messages.form_step_price') }}</label>
+                <input
+                    type="number"
+                    name="price"
+                    class="input @error('price') border-red-500 @enderror"
+                    min="1"
+                    placeholder="EUR"
+                    @disabled($pricingType === 'negotiable')
+                    @required($pricingType !== 'negotiable')
+                    :required="pricingType !== 'negotiable'"
+                    :disabled="pricingType === 'negotiable'"
+                    value="{{ $priceInput }}"
+                    aria-label="{{ __('messages.form_step_price') }} (EUR)"
+                >
+                @error('price')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+            </div>
             <div x-data="{ locationType: @js($formLocationType) }">
                 <label class="label">{{ __('messages.location') }} *</label>
                 <x-location-switch :location-type="$formLocationType" />

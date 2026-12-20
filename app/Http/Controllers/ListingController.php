@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Enums\ListingStatus;
 use App\Models\Listing;
-use App\Support\CatalogCache;
 use App\Services\ListingPersistenceService;
 use App\Services\ListingShowService;
 use App\Services\RecentlyViewedService;
+use App\Support\CatalogCache;
 use App\Support\LocationCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class ListingController extends Controller
@@ -46,6 +47,10 @@ class ListingController extends Controller
         }
 
         $showData = $this->listingShow->cachedShowData($listing);
+        $auctionBids = new Collection;
+        if ($isOwner && $showData['listing']->isAuction()) {
+            $auctionBids = $showData['listing']->bids()->with('user')->orderByDesc('amount')->orderByDesc('id')->get();
+        }
 
         $isFavorited = auth()->check() && auth()->user()->hasFavorited($listing->id);
         $favoritedIds = auth()->check()
@@ -56,6 +61,7 @@ class ListingController extends Controller
             ...$showData,
             'isFavorited' => $isFavorited,
             'favoritedIds' => $favoritedIds,
+            'auctionBids' => $auctionBids,
         ]);
     }
 

@@ -41,9 +41,10 @@ class ListingCreateTest extends TestCase
         $response->assertSee('location-switch', false);
         $response->assertSee('name="location_type" value="bg"', false);
         $response->assertSee(__('messages.location_abroad'), false);
-        $response->assertSee('name="price_on_request"', false);
-        $response->assertSee('value="0"', false);
-        $response->assertSee('value="1"', false);
+        $response->assertSee('name="pricing_type"', false);
+        $response->assertSee('value="negotiable"', false);
+        $response->assertSee('value="auction"', false);
+        $response->assertDontSee('name="price_on_request"', false);
         $response->assertDontSee('name="price_negotiable"', false);
         $response->assertSee('София', false);
         $response->assertSee('listingPhotos', false);
@@ -129,7 +130,8 @@ class ListingCreateTest extends TestCase
         $listing = Listing::query()->first();
         $this->assertTrue($listing->price_on_request);
         $this->assertSame(0, (int) $listing->price);
-        $this->assertFalse($listing->price_negotiable);
+        $this->assertTrue($listing->price_negotiable);
+        $this->assertSame('negotiable', $listing->pricing_type);
     }
 
     public function test_other_country_hides_bulgarian_city(): void

@@ -25,6 +25,10 @@
     $make = ['picks' => [], 'summary' => ''];
     $picker = null;
     $placeSummary = '';
+    $searchPricingType = (string) ($filters['pricing_type'] ?? '');
+    if (! in_array($searchPricingType, ['negotiable', 'priced', 'auction'], true)) {
+        $searchPricingType = '';
+    }
     $locationType = ($filters['location_type'] ?? '') === 'abroad' ? 'abroad' : 'bg';
     $countryCode = $locationType === 'abroad' ? strtoupper((string) ($filters['country_code'] ?? '')) : '';
 
@@ -91,12 +95,6 @@
     @endif
     class="card p-5"
 >
-    @if($showScopeTabs)
-        <div class="mb-5">
-            <x-search-scope-tabs :scope="$scope" :filters="$filters" :target="$scopeTabTarget" />
-        </div>
-    @endif
-
     @if($scope === SearchScope::Auctions)
         <div class="grid gap-6 sm:grid-cols-2">
             <div>
@@ -190,16 +188,38 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="label">
-                        {{ __('messages.price_from') }} / {{ __('messages.price_to') }}
-                        ({{ $priceCurrency }})
-                    </label>
-                    <div class="flex gap-2">
-                        <input type="number" name="price_from" value="{{ $filters['price_from'] ?? '' }}" class="input" placeholder="{{ __('messages.from') }}">
-                        <input type="number" name="price_to" value="{{ $filters['price_to'] ?? '' }}" class="input" placeholder="{{ __('messages.to') }}">
+                @if($scope === SearchScope::Listings)
+                    <div x-data="{ pricingType: @js($searchPricingType) }">
+                        <label class="label">{{ __('messages.pricing_type') }}</label>
+                        <select name="pricing_type" class="input" x-model="pricingType">
+                            <option value="" @selected($searchPricingType === '')>{{ __('messages.pricing_all') }}</option>
+                            <option value="negotiable" @selected($searchPricingType === 'negotiable')>{{ __('messages.pricing_negotiable') }}</option>
+                            <option value="priced" @selected($searchPricingType === 'priced')>{{ __('messages.pricing_priced') }}</option>
+                            <option value="auction" @selected($searchPricingType === 'auction')>{{ __('messages.pricing_auction') }}</option>
+                        </select>
+                        <div class="mt-4" x-show="pricingType !== 'negotiable'" @if($searchPricingType === 'negotiable') x-cloak @endif>
+                            <label class="label">
+                                {{ __('messages.price_from') }} / {{ __('messages.price_to') }}
+                                ({{ $priceCurrency }})
+                            </label>
+                            <div class="flex gap-2">
+                                <input type="number" name="price_from" value="{{ $filters['price_from'] ?? '' }}" class="input" placeholder="{{ __('messages.from') }}" @disabled($searchPricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
+                                <input type="number" name="price_to" value="{{ $filters['price_to'] ?? '' }}" class="input" placeholder="{{ __('messages.to') }}" @disabled($searchPricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
+                            </div>
+                        </div>
                     </div>
-                </div>
+                @else
+                    <div>
+                        <label class="label">
+                            {{ __('messages.price_from') }} / {{ __('messages.price_to') }}
+                            ({{ $priceCurrency }})
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="number" name="price_from" value="{{ $filters['price_from'] ?? '' }}" class="input" placeholder="{{ __('messages.from') }}">
+                            <input type="number" name="price_to" value="{{ $filters['price_to'] ?? '' }}" class="input" placeholder="{{ __('messages.to') }}">
+                        </div>
+                    </div>
+                @endif
             </div>
 
             @if($scope === SearchScope::Listings)

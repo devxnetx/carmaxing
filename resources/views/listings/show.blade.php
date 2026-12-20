@@ -279,6 +279,7 @@
                 :is-favorited="$isFavorited"
                 :latest-price-change="$latestPriceChange"
                 :market-estimate="$marketEstimate"
+                :auction-bids="$auctionBids"
                 style="order:4"
             />
         </div>

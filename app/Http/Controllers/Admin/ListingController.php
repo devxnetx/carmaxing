@@ -50,7 +50,7 @@ class ListingController extends Controller
 
     public function edit(Listing $listing): View
     {
-        $listing->load(['features', 'images', 'user', 'company']);
+        $listing->load(['features', 'images', 'user', 'company', 'bids.user']);
 
         return view('admin.listings.edit', [
             'listing' => $listing,

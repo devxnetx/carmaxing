@@ -6,8 +6,10 @@ use App\Enums\ListingStatus;
 use App\Http\Controllers\Controller;
 use App\Mail\ListingInquiryMail;
 use App\Models\Listing;
+use App\Models\ListingBid;
 use App\Models\ListingInquiry;
 use App\Models\ListingReport;
+use App\Services\ListingBidService;
 use App\Services\ListingSearchService;
 use App\Support\AppApi\ListingPayload;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +21,7 @@ class ListingController extends Controller
 {
     public function __construct(
         private ListingSearchService $search,
+        private ListingBidService $bids,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -74,9 +77,44 @@ class ListingController extends Controller
             $listing->company_id ? $this->relatedCards($listing, 'dealer') : [],
         );
         $data['owned'] = (bool) ($viewer && $viewer->id === $listing->user_id);
+        $data = array_merge($data, ListingPayload::auctionState($listing, $viewer));
+        if ($listing->isAuction()) {
+            $data['price'] = $listing->currentPriceAmount();
+            $data['leasing'] = null;
+        }
 
         return response()->json([
             'data' => $data,
+        ]);
+    }
+
+    public function bid(Request $request, string $id): JsonResponse
+    {
+        $listing = $this->publishedListing($id, []);
+        $data = $request->validate([
+            'amount' => ['required', 'integer', 'min:1'],
+        ]);
+        $bid = $this->bids->place($listing, $request->user(), (int) $data['amount']);
+        $listing->refresh();
+
+        return response()->json([
+            'message' => __('messages.bid_placed'),
+            'bid_id' => $bid->id,
+            'current_price' => $listing->currentPriceAmount(),
+            'minimum_bid' => $listing->nextBidMinimum(),
+        ]);
+    }
+
+    public function acceptBid(Request $request, string $id, string $bid): JsonResponse
+    {
+        abort_unless(ctype_digit($id) && ctype_digit($bid), 404);
+        $listing = Listing::query()->findOrFail((int) $id);
+        $model = ListingBid::query()->where('listing_id', $listing->id)->findOrFail((int) $bid);
+        $this->bids->accept($listing, $model, $request->user());
+
+        return response()->json([
+            'message' => __('messages.bid_accepted'),
+            'accepted_bid_id' => $model->id,
         ]);
     }
 

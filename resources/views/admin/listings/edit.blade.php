@@ -51,6 +51,32 @@
         </form>
     </div>
 
+    @if($listing->isAuction())
+        <div class="card mb-6 p-4">
+            <h2 class="font-semibold">{{ __('messages.auction_bids') }}</h2>
+            <p class="mt-1 text-sm text-[var(--color-text-muted)]">
+                {{ __('messages.auction_start_price') }}: {{ number_format((int) $listing->auction_start_price) }} {{ __('messages.eur') }}
+                · {{ __('messages.auction_ends') }}: {{ $listing->auction_ends_at?->timezone(config('app.timezone'))->format('d.m.Y H:i') }}
+            </p>
+            @forelse($listing->bids->sortByDesc('amount') as $bid)
+                <div class="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3 text-sm">
+                    <div>
+                        <div class="font-medium">{{ $bid->user?->name }}</div>
+                        <div class="text-xs text-[var(--color-text-muted)]">{{ $bid->user?->phone }}</div>
+                    </div>
+                    <div class="text-right font-semibold">
+                        {{ number_format($bid->amount) }} {{ __('messages.eur') }}
+                        @if((int) $listing->accepted_bid_id === (int) $bid->id)
+                            <div class="text-xs font-medium text-brand-600">{{ __('messages.auction_accepted') }}</div>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <p class="mt-3 text-sm text-[var(--color-text-muted)]">{{ __('messages.auction_no_bids') }}</p>
+            @endforelse
+        </div>
+    @endif
+
     @include('listings._form-body', [
         'formAction' => route('admin.listings.update', $listing),
         'cancelUrl' => route('admin.listings.index'),

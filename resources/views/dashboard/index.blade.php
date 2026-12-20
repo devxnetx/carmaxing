@@ -123,12 +123,15 @@
                 @endif
                 <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
                     <span class="font-semibold text-brand-600">
-                        @if($listing->price_on_request)
-                            {{ __('messages.price_on_request') }}
+                        @if($listing->showsNegotiablePrice())
+                            {{ __('messages.pricing_negotiable') }}
                         @else
                             {{ number_format($listing->price) }} €
                         @endif
                     </span>
+                    @if($listing->isAuction())
+                        <span class="badge bg-amber-100 text-amber-800">{{ __('messages.auction_badge') }}</span>
+                    @endif
                     <span class="badge bg-[var(--color-surface-3)]">{{ $listing->status->value }}</span>
                 </div>
                 <div class="mt-3 grid grid-cols-2 gap-2 text-xs text-[var(--color-text-muted)]">
@@ -192,10 +195,13 @@
                             <div class="text-xs text-[var(--color-text-muted)]">{{ $listing->brand->name }} · {{ $listing->year }}</div>
                         </td>
                         <td class="px-4 py-3">
-                            @if($listing->price_on_request)
-                                {{ __('messages.price_on_request') }}
+                            @if($listing->showsNegotiablePrice())
+                                {{ __('messages.pricing_negotiable') }}
                             @else
                                 {{ number_format($listing->price) }} €
+                            @endif
+                            @if($listing->isAuction())
+                                <span class="ml-1 text-xs text-amber-700">{{ __('messages.auction_badge') }}</span>
                             @endif
                         </td>
                         <td class="px-4 py-3">{{ number_format($stats['views']) }}</td>

@@ -1,4 +1,4 @@
-@props(['listing', 'isFavorited' => false, 'latestPriceChange' => null, 'marketEstimate' => null])
+@props(['listing', 'isFavorited' => false, 'latestPriceChange' => null, 'marketEstimate' => null, 'auctionBids' => null])
 
 @php
     $shareUrl = route('listings.show', $listing);
@@ -11,6 +11,8 @@
         'max_months' => $b['max_months'],
     ])->values();
     $isOwner = auth()->id() === $listing->user_id;
+    $auctionBids = collect($auctionBids ?? []);
+    $shownPrice = $listing->isAuction() ? $listing->currentPriceAmount() : (int) $listing->price;
 @endphp
 
 <div {{ $attributes->class('space-y-4 lg:sticky lg:top-20 lg:self-start') }}>
@@ -28,14 +30,36 @@
         @endif
 
         <div class="mt-4" @if($listing->hasFixedPrice()) x-data="{ priceHistoryOpen: false, leasingOpen: false }" @endif>
-            @if($listing->price_on_request)
-                <div class="text-2xl font-bold text-brand-600">{{ __('messages.price_on_request') }}</div>
+            @if($listing->isAuction() && $listing->auction_ends_at)
+                @php
+                    $secondsLeft = $listing->auction_ends_at->isFuture() ? (int) abs(now()->diffInSeconds($listing->auction_ends_at)) : 0;
+                    $countdownLabel = $secondsLeft > 0
+                        ? intdiv($secondsLeft, 86400).' '.__('messages.auction_days').' '.str_pad((string) intdiv($secondsLeft % 86400, 3600), 2, '0', STR_PAD_LEFT).' '.__('messages.auction_hours').' '.str_pad((string) intdiv($secondsLeft % 3600, 60), 2, '0', STR_PAD_LEFT).' '.__('messages.auction_minutes').' '.str_pad((string) ($secondsLeft % 60), 2, '0', STR_PAD_LEFT).' '.__('messages.auction_seconds')
+                        : __('messages.auction_countdown_ended');
+                @endphp
+                <div
+                    class="mb-2 text-sm font-semibold"
+                    @if($secondsLeft > 0)
+                        x-data="auctionCountdown(@js($listing->auction_ends_at->toIso8601String()), @js([
+                            'days' => __('messages.auction_days'),
+                            'hours' => __('messages.auction_hours'),
+                            'minutes' => __('messages.auction_minutes'),
+                            'seconds' => __('messages.auction_seconds'),
+                            'ended' => __('messages.auction_countdown_ended'),
+                        ]))"
+                    @endif
+                >
+                    <span @if($secondsLeft > 0) x-text="text" @endif>{{ $countdownLabel }}</span>
+                </div>
+            @endif
+            @if($listing->showsNegotiablePrice())
+                <div class="text-2xl font-bold text-brand-600">{{ __('messages.pricing_negotiable') }}</div>
             @else
                 <div class="flex items-center justify-between gap-3">
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
                             <div class="text-3xl font-bold text-brand-600">
-                                {{ number_format($listing->price) }} {{ __('messages.eur') }}
+                                {{ number_format($shownPrice) }} {{ __('messages.eur') }}
                             </div>
                             @if($listing->priceChanges->isNotEmpty())
                                 <button
@@ -61,8 +85,60 @@
                     </button>
                 </div>
             @endif
-            @if($listing->price_negotiable && $listing->hasFixedPrice())
+            @if($listing->price_negotiable && $listing->hasFixedPrice() && ! $listing->isAuction() && ! $listing->showsNegotiablePrice())
                 <span class="badge mt-2 bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">{{ __('messages.negotiable') }}</span>
+            @endif
+            @if($listing->isAuction())
+                @if($listing->accepted_bid_id)
+                    <p class="mt-2 text-sm font-medium text-brand-600">{{ __('messages.auction_accepted') }}</p>
+                @endif
+                @if($isOwner)
+                    <div class="mt-4">
+                        <h2 class="text-sm font-semibold">{{ __('messages.auction_bids') }}</h2>
+                        @forelse($auctionBids as $bid)
+                            <div class="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
+                                <div class="flex min-w-0 items-center gap-3">
+                                    @if($bid->user?->avatarUrl())
+                                        <img src="{{ $bid->user->avatarUrl() }}" alt="" class="h-9 w-9 rounded-full" style="object-fit:cover">
+                                    @else
+                                        <span class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{{ mb_strtoupper(mb_substr($bid->user?->name ?: '?', 0, 1)) }}</span>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <div class="truncate text-sm font-medium">{{ $bid->user?->name }}</div>
+                                        <div class="text-xs text-[var(--color-text-muted)]">{{ $bid->user?->phone }}</div>
+                                    </div>
+                                </div>
+                                <div class="shrink-0 text-right">
+                                    <div class="text-sm font-semibold">{{ number_format($bid->amount) }} {{ __('messages.eur') }}</div>
+                                    @if((int) $listing->accepted_bid_id === (int) $bid->id)
+                                        <div class="mt-1 text-xs font-medium text-brand-600">{{ __('messages.auction_accepted') }}</div>
+                                    @else
+                                        <form method="POST" action="{{ route('listings.bids.accept', [$listing, $bid]) }}">
+                                            @csrf
+                                            <button type="submit" class="btn-secondary mt-1 text-xs">{{ __('messages.bid_accept') }}</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </div>
+                        @empty
+                            <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('messages.auction_no_bids') }}</p>
+                        @endforelse
+                    </div>
+                @elseif($listing->auctionIsOpen())
+                    <form method="POST" action="{{ route('listings.bids.store', $listing) }}" class="mt-4 space-y-2">
+                        @csrf
+                        @guest
+                            <input class="input" disabled placeholder="{{ __('messages.login_to_bid') }}">
+                            <button type="button" class="btn-primary w-full" disabled>{{ __('messages.bid_submit') }}</button>
+                            <a href="{{ route('login') }}" class="inline-block text-sm text-brand-600">{{ __('messages.login_to_bid') }}</a>
+                        @else
+                            <label class="label" for="bid-amount">{{ __('messages.bid_amount') }}</label>
+                            <input id="bid-amount" type="number" name="amount" min="{{ $listing->nextBidMinimum() }}" class="input" required placeholder="{{ number_format($listing->nextBidMinimum()) }}">
+                            @error('amount')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                            <button type="submit" class="btn-primary w-full">{{ __('messages.bid_submit') }}</button>
+                        @endguest
+                    </form>
+                @endif
             @endif
             @if($listing->hasFixedPrice() && $listing->priceChanges->isNotEmpty())
                 <x-listing-price-history-modal :listing="$listing" />
@@ -92,7 +168,7 @@
                         </button>
                         <h2 class="pr-8 text-lg font-semibold">{{ __('messages.leasing_calculator') }}</h2>
                         <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('messages.leasing_disclaimer') }}</p>
-                        <div class="mt-4 space-y-3" x-data="leasingCalculator(@js($listing->price), @js($banks), @js(config('leasing')))">
+                        <div class="mt-4 space-y-3" x-data="leasingCalculator(@js($shownPrice), @js($banks), @js(config('leasing')))">
                             <div>
                                 <label class="label">{{ __('messages.leasing_bank') }}</label>
                                 <select x-model="bankSlug" @change="syncBank()" class="input">
@@ -260,3 +336,34 @@
 
     <x-ad-banner :spot="\App\Support\AdSpot::ListingSidebar" desktop-only />
 </div>
+@once
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('auctionCountdown', (endsAt, labels) => ({
+                text: '',
+                timer: null,
+                init() {
+                    const tick = () => {
+                        const end = Date.parse(endsAt);
+                        const diff = Math.max(0, end - Date.now());
+                        if (!Number.isFinite(end) || diff <= 0) {
+                            this.text = labels.ended;
+                            return;
+                        }
+                        const days = Math.floor(diff / 86400000);
+                        const hours = Math.floor((diff % 86400000) / 3600000);
+                        const minutes = Math.floor((diff % 3600000) / 60000);
+                        const seconds = Math.floor((diff % 60000) / 1000);
+                        const pad = (value) => String(value).padStart(2, '0');
+                        this.text = `${days} ${labels.days} ${pad(hours)} ${labels.hours} ${pad(minutes)} ${labels.minutes} ${pad(seconds)} ${labels.seconds}`;
+                    };
+                    tick();
+                    this.timer = setInterval(tick, 1000);
+                },
+                destroy() {
+                    clearInterval(this.timer);
+                },
+            }));
+        });
+    </script>
+@endonce

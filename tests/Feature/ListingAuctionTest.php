@@ -1,0 +1,219 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Listing;
+use App\Models\ListingBid;
+use App\Models\Region;
+use App\Models\User;
+use App\Models\VehicleModel;
+use Database\Seeders\CatalogSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class ListingAuctionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_auction_listing_accepts_bids_and_a_lower_offer(): void
+    {
+        [$seller, $listing] = $this->auctionListing();
+        $lowBidder = User::factory()->create(['phone' => '0888000002', 'name' => 'Low Bidder']);
+        $highBidder = User::factory()->create(['phone' => '0888000003', 'name' => 'High Bidder']);
+
+        $this->assertSame('auction', $listing->pricing_type);
+        $this->assertSame(5000, (int) $listing->auction_start_price);
+        $this->assertSame(5000, (int) $listing->price);
+        $this->assertTrue($listing->auction_ends_at->between(now()->addDays(13), now()->addDays(15)));
+
+        $show = route('listings.show', $listing);
+        auth()->logout();
+
+        $this->get($show)
+            ->assertOk()
+            ->assertSee(__('messages.login_to_bid'), false)
+            ->assertSee(__('messages.auction_days'), false)
+            ->assertDontSee('0888000002', false);
+
+        $this->actingAs($lowBidder)
+            ->from($show)
+            ->post(route('listings.bids.store', $listing), ['amount' => 4999])
+            ->assertRedirect($show)
+            ->assertSessionHasErrors('amount');
+
+        $this->actingAs($lowBidder)
+            ->from($show)
+            ->post(route('listings.bids.store', $listing), ['amount' => 5000])
+            ->assertRedirect($show)
+            ->assertSessionHas('success');
+
+        $listing->refresh();
+        $this->assertSame(5000, (int) $listing->price);
+
+        $this->actingAs($highBidder)
+            ->from($show)
+            ->post(route('listings.bids.store', $listing), ['amount' => 5000])
+            ->assertSessionHasErrors('amount');
+
+        $this->actingAs($highBidder)
+            ->from($show)
+            ->post(route('listings.bids.store', $listing), ['amount' => 6000])
+            ->assertSessionHas('success');
+
+        $this->actingAs($seller)
+            ->from($show)
+            ->post(route('listings.bids.store', $listing), ['amount' => 7000])
+            ->assertSessionHasErrors('amount');
+
+        $lowBid = ListingBid::query()->where('user_id', $lowBidder->id)->firstOrFail();
+        $listing->refresh();
+        $this->assertSame(6000, (int) $listing->price);
+
+        $this->actingAs($seller)->get($show)
+            ->assertOk()
+            ->assertSee('0888000002', false)
+            ->assertSee(__('messages.bid_accept'), false);
+
+        $this->actingAs($highBidder)->get($show)
+            ->assertOk()
+            ->assertDontSee('0888000002', false);
+
+        $this->actingAs($seller)
+            ->from($show)
+            ->post(route('listings.bids.accept', [$listing, $lowBid]))
+            ->assertRedirect($show)
+            ->assertSessionHas('success');
+
+        $listing->refresh();
+        $this->assertSame($lowBid->id, (int) $listing->accepted_bid_id);
+        $this->assertSame(6000, (int) $listing->price);
+        $this->assertNotNull($lowBid->fresh()->accepted_at);
+
+        $this->actingAs($highBidder)
+            ->from($show)
+            ->post(route('listings.bids.store', $listing), ['amount' => 8000])
+            ->assertSessionHasErrors('amount');
+
+        $endsAt = $listing->auction_ends_at->getTimestamp();
+        $this->actingAs($seller)->put(route('listings.update', $listing), $this->payload($listing, [
+            'pricing_type' => 'auction',
+            'price' => 5000,
+        ]))->assertRedirect();
+        $this->assertSame($endsAt, $listing->fresh()->auction_ends_at->getTimestamp());
+    }
+
+    public function test_guest_cannot_post_a_bid_and_search_filters_pricing_type(): void
+    {
+        [$seller, $listing] = $this->auctionListing();
+        auth()->logout();
+
+        $this->post(route('listings.bids.store', $listing), ['amount' => 5000])
+            ->assertRedirect(route('login'));
+
+        $this->actingAs($seller)->post('/listings', $this->payload($listing, [
+            'pricing_type' => 'negotiable',
+            'price' => '',
+            'car_variant' => 'NegotiableCar',
+        ]))->assertRedirect();
+
+        $this->get(route('search', ['pricing_type' => 'auction']))
+            ->assertOk()
+            ->assertSee($listing->composeDisplayTitle(), false);
+
+        $negotiable = Listing::query()->where('pricing_type', 'negotiable')->firstOrFail();
+        $this->get(route('search', ['pricing_type' => 'negotiable']))
+            ->assertOk()
+            ->assertSee($negotiable->composeDisplayTitle(), false)
+            ->assertDontSee($listing->composeDisplayTitle(), false);
+
+        $this->get(route('search', ['pricing_type' => 'priced']))
+            ->assertOk()
+            ->assertDontSee($listing->composeDisplayTitle(), false)
+            ->assertDontSee($negotiable->composeDisplayTitle(), false);
+    }
+
+    public function test_app_and_admin_can_see_auction_bids(): void
+    {
+        [$seller, $listing] = $this->auctionListing();
+        $bidder = User::factory()->create(['phone' => '0888000004', 'name' => 'App Bidder']);
+        auth()->logout();
+
+        $this->postJson('/api/app/listings/'.$listing->id.'/bids', ['amount' => 5100])
+            ->assertUnauthorized();
+
+        Sanctum::actingAs($bidder);
+        $this->postJson('/api/app/listings/'.$listing->id.'/bids', ['amount' => 4999])
+            ->assertStatus(422);
+        $this->postJson('/api/app/listings/'.$listing->id.'/bids', ['amount' => 5100])
+            ->assertOk()
+            ->assertJsonPath('current_price', 5100);
+
+        $this->getJson('/api/app/listings/'.$listing->id)
+            ->assertOk()
+            ->assertJsonPath('data.pricing_type', 'auction')
+            ->assertJsonPath('data.bids', [])
+            ->assertJsonPath('data.owned', false);
+
+        Sanctum::actingAs($seller);
+        $this->getJson('/api/app/listings/'.$listing->id)
+            ->assertOk()
+            ->assertJsonPath('data.owned', true)
+            ->assertJsonPath('data.bids.0.user.phone', '0888000004')
+            ->assertJsonPath('data.bids.0.amount', 5100);
+
+        $bidId = ListingBid::query()->where('user_id', $bidder->id)->value('id');
+        $this->postJson('/api/app/listings/'.$listing->id.'/bids/'.$bidId.'/accept')
+            ->assertOk()
+            ->assertJsonPath('accepted_bid_id', $bidId);
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)
+            ->get(route('admin.listings.index'))
+            ->assertOk()
+            ->assertSee(__('messages.auction_badge'), false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.listings.edit', $listing))
+            ->assertOk()
+            ->assertSee('0888000004', false)
+            ->assertSee('App Bidder', false)
+            ->assertSee(__('messages.auction_bids'), false);
+    }
+
+    /** @return array{0: User, 1: Listing} */
+    private function auctionListing(): array
+    {
+        $this->seed(CatalogSeeder::class);
+        $seller = User::factory()->create(['phone' => '0888000001', 'name' => 'Seller']);
+
+        $this->actingAs($seller)->post('/listings', $this->payload(null, [
+            'pricing_type' => 'auction',
+            'price' => 5000,
+            'car_variant' => 'AuctionCar',
+        ]))->assertRedirect();
+
+        $listing = Listing::query()->where('user_id', $seller->id)->firstOrFail();
+
+        return [$seller, $listing];
+    }
+
+    /** @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function payload(?Listing $listing, array $overrides): array
+    {
+        $model = VehicleModel::query()->firstOrFail();
+        $region = Region::query()->where('slug', 'sofia-grad')->firstOrFail();
+
+        return array_merge([
+            'brand_id' => $listing?->brand_id ?? $model->brand_id,
+            'model_id' => $listing?->model_id ?? $model->id,
+            'currency' => 'EUR',
+            'year' => 2018,
+            'location_type' => 'bg',
+            'city' => $region->id.'::София',
+            'photo_order_submitted' => '1',
+        ], $overrides);
+    }
+}

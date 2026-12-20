@@ -41,11 +41,12 @@ class ListingPayload
             'id' => $listing->id,
             'title' => $listing->composeDisplayTitle(),
             'year' => $listing->year,
-            'price' => $listing->price_on_request ? null : (int) $listing->price,
+            'price' => $listing->showsNegotiablePrice() ? null : (int) $listing->price,
             'currency' => $listing->currency,
-            'price_bgn' => $listing->price_on_request ? null : $listing->priceInBgn(),
-            'price_on_request' => $listing->price_on_request,
+            'price_bgn' => $listing->showsNegotiablePrice() ? null : $listing->priceInBgn(),
+            'price_on_request' => $listing->showsNegotiablePrice(),
             'price_negotiable' => (bool) $listing->price_negotiable,
+            'pricing_type' => $listing->displayPricingType(),
             'mileage' => $listing->mileage,
             'fuel_type' => $listing->fuel_type,
             'fuel_label' => ListingPresenter::fuelLabel($listing->fuel_type),
@@ -115,8 +116,14 @@ class ListingPayload
             'year' => $listing->year ? (int) $listing->year : null,
             'mileage' => $listing->mileage,
             'description' => $listing->description,
-            'price' => $listing->price_on_request ? null : (int) $listing->price,
-            'price_on_request' => (bool) $listing->price_on_request,
+            'pricing_type' => $listing->displayPricingType(),
+            'price' => match ($listing->displayPricingType()) {
+                'negotiable' => null,
+                'auction' => (int) ($listing->auction_start_price ?: $listing->price),
+                default => (int) $listing->price,
+            },
+            'auction_start_price' => $listing->auction_start_price ? (int) $listing->auction_start_price : null,
+            'price_on_request' => $listing->showsNegotiablePrice(),
             'price_negotiable' => (bool) $listing->price_negotiable,
             'location_type' => $bulgaria ? 'bg' : 'abroad',
             'region_id' => $listing->region_id,
@@ -235,7 +242,7 @@ class ListingPayload
                 'changed_at' => $change->created_at?->toIso8601String(),
             ])->values()->all(),
             'market_estimate' => app(MarketValueService::class)->estimate($listing),
-            'leasing' => $listing->hasFixedPrice() ? [
+            'leasing' => $listing->hasFixedPrice() && ! $listing->isAuction() ? [
                 'max_months' => (int) config('leasing.max_months'),
                 'min_months' => (int) config('leasing.min_months'),
                 'default_down_payment_percent' => (int) config('leasing.default_down_payment_percent'),
@@ -261,6 +268,53 @@ class ListingPayload
             'web_url' => PublicUrl::page(route('listings.show', $listing)),
             'similar' => $similar,
             'dealer_listings' => $dealerListings,
+        ];
+    }
+
+    /** @return array{pricing_type: string, auction: ?array<string, mixed>, bids: list<array<string, mixed>>} */
+    public static function auctionState(Listing $listing, ?User $viewer): array
+    {
+        $type = $listing->displayPricingType();
+
+        if ($type !== 'auction') {
+            return [
+                'pricing_type' => $type,
+                'auction' => null,
+                'bids' => [],
+            ];
+        }
+
+        $bids = [];
+        if ($viewer && $viewer->id === $listing->user_id) {
+            $listing->loadMissing(['bids.user']);
+            $bids = $listing->bids
+                ->sortByDesc(fn ($bid) => sprintf('%012d-%012d', (int) $bid->amount, (int) $bid->id))
+                ->values()
+                ->map(fn ($bid) => [
+                    'id' => $bid->id,
+                    'amount' => (int) $bid->amount,
+                    'accepted' => $bid->accepted_at !== null || (int) $listing->accepted_bid_id === (int) $bid->id,
+                    'created_at' => $bid->created_at?->toIso8601String(),
+                    'user' => [
+                        'name' => $bid->user?->name,
+                        'phone' => $bid->user?->phone,
+                        'avatar_url' => PublicUrl::storage($bid->user?->avatarUrl()),
+                    ],
+                ])
+                ->all();
+        }
+
+        return [
+            'pricing_type' => 'auction',
+            'auction' => [
+                'ends_at' => $listing->auction_ends_at?->toIso8601String(),
+                'start_price' => (int) ($listing->auction_start_price ?? 0),
+                'current_price' => $listing->currentPriceAmount(),
+                'minimum_bid' => $listing->nextBidMinimum(),
+                'open' => $listing->auctionIsOpen(),
+                'accepted' => (bool) $listing->accepted_bid_id,
+            ],
+            'bids' => $bids,
         ];
     }
 
