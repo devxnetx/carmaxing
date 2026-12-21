@@ -143,7 +143,7 @@
                     @if(auth()->user()->isAdmin())
                         <x-admin-menu />
                     @endif
-                    <x-user-menu :user="auth()->user()" :unread="$messageCount" />
+                    <x-user-menu :user="auth()->user()" />
                 @endauth
             </div>
         </div>

@@ -53,6 +53,11 @@ class ListingShowCacheTest extends TestCase
             ->assertSee(__('messages.my_account'), false)
             ->assertSee('M5 20c1.5-3.5 4.5-5.5 7-5.5s5.5 2 7 5.5', false)
             ->assertSee(route('messages.index'), false)
+            ->assertSee(route('favorites.index'), false)
+            ->assertSee(route('compare.index'), false)
+            ->assertDontSee('href="'.route('messages.index').'" class="flex items-center gap-2 px-4 py-2.5', false)
+            ->assertDontSee('href="'.route('favorites.index').'" class="flex items-center gap-2 px-4 py-2.5', false)
+            ->assertDontSee('href="'.route('compare.index').'" class="flex items-center gap-2 px-4 py-2.5', false)
             ->assertDontSee('header-login', false);
     }
 
