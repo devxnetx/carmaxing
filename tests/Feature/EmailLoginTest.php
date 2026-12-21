@@ -84,11 +84,21 @@ class EmailLoginTest extends TestCase
             'company_name' => 'Ratola Motors',
             'company_phone' => '888123456',
             'company_city' => 'София',
+            'company_address' => 'ул. Витоша 1',
+            'company_eik' => '123456789',
+            'company_vat_number' => 'bg123456789',
+            'company_mol' => 'Иван',
         ])->assertOk()
             ->assertJsonPath('data.needs_onboarding', false)
-            ->assertJsonPath('data.account_type', 'company');
+            ->assertJsonPath('data.account_type', 'company')
+            ->assertJsonPath('data.company.eik', '123456789')
+            ->assertJsonPath('data.company.address', 'ул. Витоша 1');
 
-        $this->assertTrue(Company::query()->where('name', 'Ratola Motors')->exists());
+        $company = Company::query()->where('name', 'Ratola Motors')->first();
+        $this->assertNotNull($company);
+        $this->assertSame('123456789', $company->eik);
+        $this->assertSame('BG123456789', $company->vat_number);
+        $this->assertSame('Иван', $company->mol);
     }
 
     private function sentCode(): string

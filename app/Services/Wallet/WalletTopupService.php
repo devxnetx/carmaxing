@@ -2,6 +2,7 @@
 
 namespace App\Services\Wallet;
 
+use App\Enums\AccountType;
 use App\Mail\FiscalDocumentMail;
 use App\Models\BillingProfile;
 use App\Models\CompanySetting;
@@ -37,10 +38,7 @@ class WalletTopupService
         return $quote;
     }
 
-    /**
-     * @param  array<string, mixed>  $input
-     */
-    public function start(User $user, int $netCents, array $input, ?string $returnUrl): string
+    public function start(User $user, int $netCents, ?string $returnUrl): string
     {
         if (! config('services.stripe.secret')) {
             throw new PromotionCheckoutException('boost_not_configured');
@@ -50,7 +48,7 @@ class WalletTopupService
             throw new PromotionCheckoutException('wallet_amount');
         }
 
-        $billing = $this->billing($user, $input);
+        $billing = $this->billing($user);
         $quote = CompanySetting::current()->quote($netCents);
         $return = $this->returns->appReturnUrl($returnUrl);
 
@@ -201,14 +199,14 @@ class WalletTopupService
     }
 
     /**
-     * @param  array<string, mixed>  $input
      * @return array{customer_type: string, customer_name: string, customer_eik: ?string, customer_vat_number: ?string, customer_mol: ?string, customer_address: ?string, customer_country: string}
      */
-    private function billing(User $user, array $input): array
+    private function billing(User $user): array
     {
-        $company = filter_var($input['company_invoice'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $user->loadMissing('company');
+        $company = $user->company;
 
-        if (! $company) {
+        if ($user->account_type !== AccountType::Company || ! $company) {
             return [
                 'customer_type' => 'b2c',
                 'customer_name' => $user->name ?: $user->email,
@@ -220,25 +218,24 @@ class WalletTopupService
             ];
         }
 
-        $name = trim((string) ($input['customer_name'] ?? ''));
-        $eik = preg_replace('/\D/', '', (string) ($input['eik'] ?? '')) ?? '';
-        $address = trim((string) ($input['address'] ?? ''));
+        $name = trim((string) $company->name);
+        $eik = preg_replace('/\D/', '', (string) $company->eik) ?? '';
+        $address = trim((string) $company->address);
 
         if ($name === '' || strlen($eik) !== 9 || $address === '') {
             throw new PromotionCheckoutException('wallet_billing');
         }
 
-        $vat = strtoupper(trim((string) ($input['vat_number'] ?? '')));
-        $country = strtoupper(substr(trim((string) ($input['country_code'] ?? 'BG')), 0, 2)) ?: 'BG';
+        $vat = strtoupper(trim((string) $company->vat_number));
 
         return [
             'customer_type' => 'b2b',
             'customer_name' => $name,
             'customer_eik' => $eik,
             'customer_vat_number' => $vat !== '' ? $vat : null,
-            'customer_mol' => trim((string) ($input['mol'] ?? '')) ?: null,
+            'customer_mol' => trim((string) $company->mol) ?: null,
             'customer_address' => $address,
-            'customer_country' => $country,
+            'customer_country' => 'BG',
         ];
     }
 

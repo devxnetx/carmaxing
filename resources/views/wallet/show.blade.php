@@ -26,20 +26,6 @@
             <input type="hidden" name="amount" value="{{ \App\Support\Money::amount($amount) }}">
             <p class="text-lg font-semibold">{{ $quoteLabel }}</p>
 
-            <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="company_invoice" value="1" @checked(old('company_invoice', $profile?->customer_type === 'b2b'))>
-                {{ __('messages.wallet_company_invoice') }}
-            </label>
-
-            <div class="space-y-3">
-                <input name="customer_name" value="{{ old('customer_name', $profile?->customer_name) }}" class="input w-full" placeholder="{{ __('admin.company_name') }}">
-                <input name="eik" value="{{ old('eik', $profile?->eik) }}" class="input w-full" placeholder="{{ __('admin.company_eik') }}" inputmode="numeric">
-                <input name="vat_number" value="{{ old('vat_number', $profile?->vat_number) }}" class="input w-full" placeholder="{{ __('admin.company_vat_number') }}">
-                <input name="mol" value="{{ old('mol', $profile?->mol) }}" class="input w-full" placeholder="{{ __('admin.company_mol') }}">
-                <input name="address" value="{{ old('address', $profile?->address) }}" class="input w-full" placeholder="{{ __('admin.company_address') }}">
-                <input name="country_code" value="{{ old('country_code', $profile?->country_code ?: 'BG') }}" class="input w-full" maxlength="2">
-            </div>
-
             <button type="submit" class="btn-primary w-full">{{ __('messages.wallet_pay') }}</button>
         </form>
     @endif

@@ -434,6 +434,12 @@ class ListingPayload
                 'id' => $company->id,
                 'name' => $company->name,
                 'slug' => $company->slug,
+                'phone' => $company->phone,
+                'city' => $company->city,
+                'address' => $company->address,
+                'eik' => $company->eik,
+                'vat_number' => $company->vat_number,
+                'mol' => $company->mol,
             ] : null,
             'subscriptions' => [
                 'price_digest' => (bool) $user->subscribe_price_digest,

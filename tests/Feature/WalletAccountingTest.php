@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AccountType;
 use App\Enums\ListingStatus;
 use App\Http\Controllers\StripeWebhookController;
 use App\Mail\AccountingPackageMail;
 use App\Mail\FiscalDocumentMail;
 use App\Models\BillingProfile;
+use App\Models\Company;
 use App\Models\CompanySetting;
 use App\Models\CreditNote;
 use App\Models\Invoice;
@@ -171,34 +173,62 @@ class WalletAccountingTest extends TestCase
         $this->assertStringNotContainsString('app_return=', (string) $this->gateway->successUrl);
     }
 
-    public function test_a_company_invoice_needs_a_name_eik_and_address(): void
+    public function test_a_company_invoice_uses_the_saved_company_profile(): void
     {
-        $user = User::factory()->create();
-
-        $this->actingAs($user)->post(route('wallet.checkout'), [
-            'amount' => '50',
-            'company_invoice' => '1',
-        ])->assertRedirect(route('wallet.show', ['amount' => '50']))
-            ->assertSessionHas('error', __('messages.wallet_billing'));
-
-        $this->assertSame(0, WalletTopup::query()->count());
-
-        $this->actingAs($user)->post(route('wallet.checkout'), [
-            'amount' => '50',
-            'company_invoice' => '1',
-            'customer_name' => 'Фирма ЕООД',
-            'eik' => '123456789',
-            'vat_number' => 'bg123456789',
-            'mol' => 'МОЛ',
+        $user = User::factory()->create(['account_type' => AccountType::Company]);
+        Company::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Фирма ЕООД',
+            'slug' => 'firma-eood',
             'address' => 'София',
-            'country_code' => 'BG',
+            'eik' => '123456789',
+            'vat_number' => 'BG123456789',
+            'mol' => 'МОЛ',
+        ]);
+
+        $this->actingAs($user)->post(route('wallet.checkout'), [
+            'amount' => '50',
+            'eik' => '999999999',
+            'customer_name' => 'Друга фирма',
         ])->assertRedirect('https://checkout.stripe.test/wallet');
 
-        $profile = BillingProfile::query()->first();
+        $profile = BillingProfile::query()->where('user_id', $user->id)->first();
         $this->assertSame('b2b', $profile->customer_type);
+        $this->assertSame('Фирма ЕООД', $profile->customer_name);
         $this->assertSame('123456789', $profile->eik);
         $this->assertSame('BG123456789', $profile->vat_number);
         $this->assertSame('София', $profile->address);
+        $this->assertSame('123456789', WalletTopup::query()->where('user_id', $user->id)->value('customer_eik'));
+
+        $incomplete = User::factory()->create(['account_type' => AccountType::Company]);
+        Company::query()->create([
+            'user_id' => $incomplete->id,
+            'name' => 'Без ЕИК',
+            'slug' => 'bez-eik',
+        ]);
+
+        $this->actingAs($incomplete)->post(route('wallet.checkout'), [
+            'amount' => '50',
+            'eik' => '123456789',
+            'address' => 'София',
+        ])->assertRedirect(route('company.edit'))
+            ->assertSessionHas('error', __('messages.wallet_billing'));
+
+        $this->assertSame(1, WalletTopup::query()->count());
+
+        $private = User::factory()->create(['account_type' => AccountType::Private]);
+
+        $this->actingAs($private)->get(route('wallet.show', ['amount' => 50]))
+            ->assertOk()
+            ->assertDontSee(__('messages.wallet_company_invoice'), false)
+            ->assertDontSee('name="eik"', false)
+            ->assertDontSee('name="company_invoice"', false);
+
+        $this->actingAs($private)->post(route('wallet.checkout'), [
+            'amount' => '50',
+        ])->assertRedirect('https://checkout.stripe.test/wallet');
+
+        $this->assertSame('b2c', BillingProfile::query()->where('user_id', $private->id)->value('customer_type'));
     }
 
     public function test_a_boost_uses_the_balance_and_shows_up_as_spending(): void

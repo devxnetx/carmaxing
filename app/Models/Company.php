@@ -21,6 +21,9 @@ class Company extends Model
         'email',
         'website',
         'address',
+        'eik',
+        'vat_number',
+        'mol',
         'region_id',
         'city',
         'working_hours',
@@ -46,6 +49,32 @@ class Company extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function syncBillingProfile(): void
+    {
+        $name = trim((string) $this->name);
+        $eik = preg_replace('/\D/', '', (string) $this->eik) ?? '';
+        $address = trim((string) $this->address);
+
+        if ($name === '' || strlen($eik) !== 9 || $address === '') {
+            return;
+        }
+
+        $vat = strtoupper(trim((string) $this->vat_number));
+
+        BillingProfile::query()->updateOrCreate(
+            ['user_id' => $this->user_id],
+            [
+                'customer_type' => 'b2b',
+                'customer_name' => $name,
+                'eik' => $eik,
+                'vat_number' => $vat !== '' ? $vat : null,
+                'mol' => trim((string) $this->mol) ?: null,
+                'address' => $address,
+                'country_code' => 'BG',
+            ],
+        );
     }
 
     public function region(): BelongsTo

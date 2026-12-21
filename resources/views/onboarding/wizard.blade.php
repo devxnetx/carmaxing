@@ -81,6 +81,26 @@
                     </div>
                 </div>
             </div>
+            <div>
+                <label class="label">{{ __('messages.address') }} *</label>
+                <input type="text" name="company_address" class="input" value="{{ old('company_address') }}" :disabled="type !== 'company'" :required="type === 'company'">
+                @error('company_address')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <label class="label">{{ __('messages.company_eik') }} *</label>
+                <input type="text" name="company_eik" class="input" value="{{ old('company_eik') }}" inputmode="numeric" maxlength="9" :disabled="type !== 'company'" :required="type === 'company'">
+                @error('company_eik')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <label class="label">{{ __('messages.company_vat_number') }}</label>
+                <input type="text" name="company_vat_number" class="input" value="{{ old('company_vat_number') }}" :disabled="type !== 'company'">
+                @error('company_vat_number')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <label class="label">{{ __('messages.company_mol') }}</label>
+                <input type="text" name="company_mol" class="input" value="{{ old('company_mol') }}" :disabled="type !== 'company'">
+                @error('company_mol')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            </div>
         </div>
 
         <button type="submit" class="btn-primary w-full">{{ __('messages.continue') }}</button>

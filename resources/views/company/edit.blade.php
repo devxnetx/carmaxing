@@ -70,9 +70,27 @@
         </div>
 
         <div>
-            <label class="label">{{ __('messages.address') }}</label>
-            <input type="text" name="address" class="input" value="{{ old('address', $company->address) }}">
+            <label class="label">{{ __('messages.address') }} *</label>
+            <input type="text" name="address" class="input" value="{{ old('address', $company->address) }}" required>
             @error('address')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+        </div>
+
+        <div>
+            <label class="label">{{ __('messages.company_eik') }} *</label>
+            <input type="text" name="eik" class="input" value="{{ old('eik', $company->eik) }}" inputmode="numeric" maxlength="9" required>
+            @error('eik')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+        </div>
+
+        <div>
+            <label class="label">{{ __('messages.company_vat_number') }}</label>
+            <input type="text" name="vat_number" class="input" value="{{ old('vat_number', $company->vat_number) }}">
+            @error('vat_number')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+        </div>
+
+        <div>
+            <label class="label">{{ __('messages.company_mol') }}</label>
+            <input type="text" name="mol" class="input" value="{{ old('mol', $company->mol) }}">
+            @error('mol')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
         </div>
 
         <div x-data="regionCityPicker(@js(old('region_id', $company->region_id)), @js(old('city', $company->city)))" x-init="init()">

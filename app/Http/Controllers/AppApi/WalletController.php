@@ -49,7 +49,7 @@ class WalletController extends Controller
         }
 
         try {
-            $url = $this->topups->start($request->user(), $cents, $request->all(), $request->input('return_url'));
+            $url = $this->topups->start($request->user(), $cents, $request->input('return_url'));
         } catch (PromotionCheckoutException $exception) {
             $status = $exception->translationKey === 'boost_not_configured' ? 503 : 422;
 

@@ -14,6 +14,33 @@ use Illuminate\Http\Request;
 
 class CompanyController extends Controller
 {
+    public function update(Request $request): JsonResponse
+    {
+        $company = $request->user()->company;
+        abort_unless($company, 403);
+
+        $request->merge([
+            'eik' => preg_replace('/\D/', '', (string) $request->input('eik')),
+            'vat_number' => strtoupper(trim((string) $request->input('vat_number'))) ?: null,
+            'mol' => trim((string) $request->input('mol')) ?: null,
+        ]);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'address' => ['required', 'string', 'max:255'],
+            'eik' => ['required', 'digits:9'],
+            'vat_number' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z]{2}[A-Za-z0-9]+$/'],
+            'mol' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $company->update($data);
+        $company->syncBillingProfile();
+
+        return response()->json([
+            'data' => ListingPayload::user($request->user()->fresh()),
+        ]);
+    }
+
     public function show(Request $request, string $id): JsonResponse
     {
         abort_unless(ctype_digit($id), 404);

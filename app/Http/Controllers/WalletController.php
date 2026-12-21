@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BillingProfile;
-use App\Models\CompanySetting;
 use App\Models\WalletTopup;
 use App\Services\Promotions\PromotionCheckout;
 use App\Services\Promotions\PromotionCheckoutException;
@@ -24,9 +22,7 @@ class WalletController extends Controller
     public function show(Request $request): View
     {
         $amount = WalletAmounts::parse($request->query('amount'));
-        $settings = CompanySetting::current();
         $quote = $amount ? $this->topups->quote($amount) : null;
-        $profile = BillingProfile::query()->where('user_id', $request->user()->id)->first();
 
         return view('wallet.show', [
             'presets' => WalletAmounts::PRESETS,
@@ -34,8 +30,6 @@ class WalletController extends Controller
             'amountInput' => $request->query('amount'),
             'quote' => $quote,
             'quoteLabel' => $quote ? Money::quote($quote['net'], $quote['vat'], $quote['gross'], $quote['rate']) : null,
-            'vatEnabled' => (bool) $settings->vat_enabled,
-            'profile' => $profile,
             'minimum' => Money::euros(WalletAmounts::MIN_CENTS),
         ]);
     }
@@ -49,12 +43,13 @@ class WalletController extends Controller
         }
 
         try {
-            $url = $this->topups->start($request->user(), $cents, $request->all(), null);
+            $url = $this->topups->start($request->user(), $cents, null);
         } catch (PromotionCheckoutException $exception) {
+            $missingCompany = $exception->translationKey === 'wallet_billing' && $request->user()->isCompany();
+
             return redirect()
-                ->route('wallet.show', ['amount' => $request->input('amount')])
-                ->with('error', __('messages.'.$exception->translationKey))
-                ->withInput();
+                ->route($missingCompany ? 'company.edit' : 'wallet.show', $missingCompany ? [] : ['amount' => $request->input('amount')])
+                ->with('error', __('messages.'.$exception->translationKey));
         } catch (\Throwable) {
             return redirect()->route('wallet.show', ['amount' => $request->input('amount')])
                 ->with('error', __('messages.boost_failed'));

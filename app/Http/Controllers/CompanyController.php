@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Company;
 use App\Models\Listing;
 use App\Models\MobileBgImportRun;
+use App\Models\Region;
 use App\Models\VehicleBrand;
 use App\Rules\BulgarianPhoneLocal;
 use App\Services\ImageProcessor;
@@ -67,7 +68,7 @@ class CompanyController extends Controller
 
         return view('company.edit', [
             'company' => $company,
-            'regions' => \App\Models\Region::query()->orderBy('sort_order')->get(),
+            'regions' => Region::query()->orderBy('sort_order')->get(),
             'latestImport' => MobileBgImportRun::latestForCompany($company),
         ]);
     }
@@ -77,13 +78,22 @@ class CompanyController extends Controller
         $company = auth()->user()->company;
         abort_unless($company, 403);
 
+        $request->merge([
+            'eik' => preg_replace('/\D/', '', (string) $request->input('eik')),
+            'vat_number' => strtoupper(trim((string) $request->input('vat_number'))) ?: null,
+            'mol' => trim((string) $request->input('mol')) ?: null,
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'phone' => ['required', 'string', new BulgarianPhoneLocal],
             'email' => ['nullable', 'email'],
             'website' => ['nullable', 'url'],
-            'address' => ['nullable', 'string'],
+            'address' => ['required', 'string', 'max:255'],
+            'eik' => ['required', 'digits:9'],
+            'vat_number' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z]{2}[A-Za-z0-9]+$/'],
+            'mol' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string'],
             'region_id' => ['nullable', 'exists:regions,id'],
             'logo' => ['nullable', 'image', 'max:2048'],
@@ -129,6 +139,7 @@ class CompanyController extends Controller
         $data['phone'] = PhoneNumber::fromLocalPart($data['phone']);
 
         $company->update($data);
+        $company->syncBillingProfile();
 
         return back()->with('success', __('messages.company_updated'));
     }
