@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AccountType;
 use App\Enums\ListingStatus;
 use App\Models\Company;
 use App\Models\Invoice;
@@ -79,6 +80,13 @@ class ListingPromotionTest extends TestCase
         ]);
 
         $this->actingAs($owner)
+            ->post(route('listings.promote', $listing), ['plan_id' => $plan->id])
+            ->assertRedirect()
+            ->assertSessionHas('error', __('messages.boost_company_only'));
+
+        $owner->forceFill(['account_type' => AccountType::Company])->save();
+
+        $this->actingAs($owner)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Спонсорирай')
@@ -125,7 +133,10 @@ class ListingPromotionTest extends TestCase
     public function test_app_lists_plan_descriptions_and_opens_checkout(): void
     {
         [$owner, $listing] = $this->ownerListing();
-        $owner->forceFill(['wallet_balance_cents' => 5000])->save();
+        $owner->forceFill([
+            'account_type' => AccountType::Company,
+            'wallet_balance_cents' => 5000,
+        ])->save();
         PromotionPlan::query()->create([
             'name' => 'Gold',
             'description' => 'Gold border on this model.',
@@ -167,6 +178,7 @@ class ListingPromotionTest extends TestCase
         });
 
         [$owner, $listing] = $this->ownerListing();
+        $owner->forceFill(['account_type' => AccountType::Company])->save();
         $return = 'exp://127.0.0.1:8081/--/sponsor-return';
         $pending = [
             'listing_id' => $listing->id,

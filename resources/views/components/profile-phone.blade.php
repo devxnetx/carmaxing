@@ -22,15 +22,14 @@
     if ($tenders) {
         $rows[] = ['href' => route('my.tenders.index'), 'icon' => 'clock', 'label' => __('messages.my_tenders'), 'badge' => 0];
     }
-    $rows = [
-        ...$rows,
-        ['href' => route('favorites.index'), 'icon' => 'heart', 'label' => __('messages.my_favorites'), 'badge' => 0],
-        ['href' => route('saved-searches.index'), 'icon' => 'save', 'label' => __('messages.saved_searches'), 'badge' => 0],
-        ['href' => route('subscriptions.index'), 'icon' => 'bell', 'label' => __('messages.subscriptions'), 'badge' => 0],
-        ['href' => route('search-history.index'), 'icon' => 'clock', 'label' => __('messages.search_history'), 'badge' => 0],
-        ['href' => route('compare.index'), 'icon' => 'compare', 'label' => __('messages.compare'), 'badge' => 0],
-        ['href' => route('settings'), 'icon' => 'cog', 'label' => __('messages.settings'), 'badge' => 0],
-    ];
+    $rows[] = ['href' => route('favorites.index'), 'icon' => 'heart', 'label' => __('messages.my_favorites'), 'badge' => 0];
+    if (! $user->isCompany()) {
+        $rows[] = ['href' => route('saved-searches.index'), 'icon' => 'save', 'label' => __('messages.saved_searches'), 'badge' => 0];
+        $rows[] = ['href' => route('subscriptions.index'), 'icon' => 'bell', 'label' => __('messages.subscriptions'), 'badge' => 0];
+        $rows[] = ['href' => route('search-history.index'), 'icon' => 'clock', 'label' => __('messages.search_history'), 'badge' => 0];
+    }
+    $rows[] = ['href' => route('compare.index'), 'icon' => 'compare', 'label' => __('messages.compare'), 'badge' => 0];
+    $rows[] = ['href' => route('settings'), 'icon' => 'cog', 'label' => __('messages.settings'), 'badge' => 0];
     if ($user->isCompany()) {
         $rows[] = ['href' => route('company.edit'), 'icon' => 'building', 'label' => __('messages.company_profile'), 'badge' => 0];
         if ($user->company) {

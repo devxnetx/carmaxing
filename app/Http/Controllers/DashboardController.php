@@ -28,18 +28,21 @@ class DashboardController extends Controller
             'phone_clicks' => $listingStats->sum(fn ($row) => $row['stats']['phone_clicks']),
         ];
 
-        $promotionPlans = PromotionPlan::query()
-            ->where('is_active', true)
-            ->orderByDesc('priority')
-            ->orderBy('price_cents')
-            ->get();
-
+        $promotionPlans = collect();
         $openBoost = null;
-        $boostId = (int) request()->query('boost', 0);
-        if ($boostId > 0) {
-            $candidate = $user->listings()->whereKey($boostId)->first();
-            if ($candidate && $candidate->status->isPublic() && ! $candidate->activePromotion()->exists()) {
-                $openBoost = $candidate;
+        if ($user->isCompany()) {
+            $promotionPlans = PromotionPlan::query()
+                ->where('is_active', true)
+                ->orderByDesc('priority')
+                ->orderBy('price_cents')
+                ->get();
+
+            $boostId = (int) request()->query('boost', 0);
+            if ($boostId > 0) {
+                $candidate = $user->listings()->whereKey($boostId)->first();
+                if ($candidate && $candidate->status->isPublic() && ! $candidate->activePromotion()->exists()) {
+                    $openBoost = $candidate;
+                }
             }
         }
 

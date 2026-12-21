@@ -330,20 +330,22 @@
                 <span x-text="extended ? '−' : '+'"></span> {{ __('messages.search_extended') }}
             </button>
         @endif
-        <a
-            href="{{ auth()->check() ? route('saved-searches.index') : route('login', ['redirect' => route('saved-searches.index')]) }}"
-            class="btn-secondary"
-            title="{{ __('messages.saved_searches_subtitle') }}"
-        >
-            <x-icon name="bell" class="h-4 w-4" /> {{ __('messages.saved_searches') }}
-        </a>
-        <a
-            href="{{ auth()->check() ? route('search-history.index') : route('login', ['redirect' => route('search-history.index')]) }}"
-            class="btn-secondary"
-            title="{{ __('messages.search_history_subtitle') }}"
-        >
-            <x-icon name="clock" class="h-4 w-4" /> {{ __('messages.search_history') }}
-        </a>
+        @unless(auth()->check() && auth()->user()->isCompany())
+            <a
+                href="{{ auth()->check() ? route('saved-searches.index') : route('login', ['redirect' => route('saved-searches.index')]) }}"
+                class="btn-secondary"
+                title="{{ __('messages.saved_searches_subtitle') }}"
+            >
+                <x-icon name="bell" class="h-4 w-4" /> {{ __('messages.saved_searches') }}
+            </a>
+            <a
+                href="{{ auth()->check() ? route('search-history.index') : route('login', ['redirect' => route('search-history.index')]) }}"
+                class="btn-secondary"
+                title="{{ __('messages.search_history_subtitle') }}"
+            >
+                <x-icon name="clock" class="h-4 w-4" /> {{ __('messages.search_history') }}
+            </a>
+        @endunless
     </div>
 
     @if($scope === SearchScope::Listings)

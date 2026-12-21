@@ -27,6 +27,7 @@ return [
     'boost_canceled' => 'Плащането е отказано.',
     'boost_unpaid' => 'Плащането не е завършено.',
     'boost_forbidden' => 'Можеш да буустнеш само свои обяви.',
+    'boost_company_only' => 'Буустът е достъпен за фирмени профили.',
     'boost_not_published' => 'Първо публикувай обявата.',
     'boost_plan_unavailable' => 'Този план не е наличен.',
     'boost_already_active' => 'Тази обява вече има активен бууст.',

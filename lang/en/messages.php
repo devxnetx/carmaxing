@@ -27,6 +27,7 @@ return [
     'boost_canceled' => 'Payment was canceled.',
     'boost_unpaid' => 'The payment is not complete.',
     'boost_forbidden' => 'You can boost only your own ads.',
+    'boost_company_only' => 'Boosting is available for company profiles.',
     'boost_not_published' => 'Publish the ad before boosting it.',
     'boost_plan_unavailable' => 'That plan is not available.',
     'boost_already_active' => 'This ad already has an active boost.',

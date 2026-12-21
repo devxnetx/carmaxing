@@ -82,7 +82,7 @@ class PromotionController extends Controller
             $this->checkout->start($request->user(), $listing, $plan);
         } catch (PromotionCheckoutException $exception) {
             $status = match ($exception->translationKey) {
-                'boost_forbidden' => 403,
+                'boost_forbidden', 'boost_company_only' => 403,
                 'boost_not_configured' => 503,
                 default => 422,
             };

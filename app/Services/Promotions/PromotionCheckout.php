@@ -20,6 +20,10 @@ class PromotionCheckout
             throw new PromotionCheckoutException('boost_forbidden');
         }
 
+        if (! $user->isCompany()) {
+            throw new PromotionCheckoutException('boost_company_only');
+        }
+
         if (! $listing->status->isPublic()) {
             throw new PromotionCheckoutException('boost_not_published');
         }

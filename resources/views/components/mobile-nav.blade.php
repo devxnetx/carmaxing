@@ -47,8 +47,11 @@
                         @endif
                         <a href="{{ route('listings.create') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.publish_listing') }}</a>
                         <a href="{{ route('favorites.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.my_favorites') }}</a>
-                        <a href="{{ route('saved-searches.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.saved_searches') }}</a>
-                        <a href="{{ route('search-history.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.search_history') }}</a>
+                        @unless(auth()->user()->isCompany())
+                            <a href="{{ route('saved-searches.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.saved_searches') }}</a>
+                            <a href="{{ route('subscriptions.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.subscriptions') }}</a>
+                            <a href="{{ route('search-history.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.search_history') }}</a>
+                        @endunless
                         <a href="{{ route('compare.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.compare') }}</a>
                         <a href="{{ route('settings') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.settings') }}</a>
                         @if(auth()->user()->isCompany() && auth()->user()->company)

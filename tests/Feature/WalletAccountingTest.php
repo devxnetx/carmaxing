@@ -234,6 +234,7 @@ class WalletAccountingTest extends TestCase
     public function test_a_boost_uses_the_balance_and_shows_up_as_spending(): void
     {
         [$owner, $listing] = $this->ownerListing();
+        $owner->forceFill(['account_type' => AccountType::Company])->save();
         $plan = PromotionPlan::query()->create([
             'name' => 'Platinum',
             'price_cents' => 1900,
