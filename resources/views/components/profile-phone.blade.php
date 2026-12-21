@@ -120,10 +120,12 @@
             @endif
         </div>
         <div class="profile-name">{{ $title }}</div>
-        <div class="profile-balance">
-            <span class="profile-balance-amount">{{ \App\Support\Money::euros((int) $user->wallet_balance_cents) }}</span>
-            <a href="{{ route('wallet.show') }}" class="profile-topup">{{ __('messages.top_up') }}</a>
-        </div>
+        @if($user->isCompany())
+            <div class="profile-balance">
+                <span class="profile-balance-amount">{{ \App\Support\Money::euros((int) $user->wallet_balance_cents) }}</span>
+                <a href="{{ route('wallet.show') }}" class="profile-topup">{{ __('messages.top_up') }}</a>
+            </div>
+        @endif
         @if($name !== '')
             <div class="profile-email">{{ $email }}</div>
         @endif

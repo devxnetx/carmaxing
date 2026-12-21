@@ -19,8 +19,12 @@ class WalletController extends Controller
         private PromotionCheckout $returns,
     ) {}
 
-    public function show(Request $request): View
+    public function show(Request $request): View|RedirectResponse
     {
+        if (! $request->user()->isCompany()) {
+            return redirect()->route('dashboard')->with('error', __('messages.wallet_company_only'));
+        }
+
         $amount = WalletAmounts::parse($request->query('amount'));
         $quote = $amount ? $this->topups->quote($amount) : null;
 
@@ -45,6 +49,10 @@ class WalletController extends Controller
         try {
             $url = $this->topups->start($request->user(), $cents, null);
         } catch (PromotionCheckoutException $exception) {
+            if ($exception->translationKey === 'wallet_company_only') {
+                return redirect()->route('dashboard')->with('error', __('messages.wallet_company_only'));
+            }
+
             $missingCompany = $exception->translationKey === 'wallet_billing' && $request->user()->isCompany();
 
             return redirect()

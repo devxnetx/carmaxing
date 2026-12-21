@@ -79,6 +79,7 @@ class WalletAccountingTest extends TestCase
     public function test_a_topup_below_thirty_euros_is_rejected(): void
     {
         $user = User::factory()->create();
+        $this->asCompany($user);
 
         $this->actingAs($user, 'sanctum')
             ->getJson('/api/app/wallet/quote?amount=29')
@@ -219,16 +220,20 @@ class WalletAccountingTest extends TestCase
         $private = User::factory()->create(['account_type' => AccountType::Private]);
 
         $this->actingAs($private)->get(route('wallet.show', ['amount' => 50]))
-            ->assertOk()
-            ->assertDontSee(__('messages.wallet_company_invoice'), false)
-            ->assertDontSee('name="eik"', false)
-            ->assertDontSee('name="company_invoice"', false);
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('error', __('messages.wallet_company_only'));
 
         $this->actingAs($private)->post(route('wallet.checkout'), [
             'amount' => '50',
-        ])->assertRedirect('https://checkout.stripe.test/wallet');
+        ])->assertRedirect(route('dashboard'))
+            ->assertSessionHas('error', __('messages.wallet_company_only'));
 
-        $this->assertSame('b2c', BillingProfile::query()->where('user_id', $private->id)->value('customer_type'));
+        $this->actingAs($private, 'sanctum')
+            ->postJson('/api/app/wallet/checkout', ['amount_cents' => 5000])
+            ->assertForbidden()
+            ->assertJsonPath('code', 'wallet_company_only');
+
+        $this->assertNull(BillingProfile::query()->where('user_id', $private->id)->first());
     }
 
     public function test_a_boost_uses_the_balance_and_shows_up_as_spending(): void
@@ -423,6 +428,7 @@ class WalletAccountingTest extends TestCase
     public function test_spending_history_follows_payment_history_and_the_app_shows_the_balance(): void
     {
         $user = User::factory()->create([
+            'account_type' => AccountType::Company,
             'wallet_balance_cents' => 4500,
         ]);
 
@@ -466,8 +472,29 @@ class WalletAccountingTest extends TestCase
         ])->assertRedirect(route('admin.accounting.edit'));
     }
 
+    private function asCompany(User $user): void
+    {
+        if ($user->account_type !== AccountType::Company) {
+            $user->forceFill(['account_type' => AccountType::Company])->save();
+        }
+
+        if ($user->company) {
+            return;
+        }
+
+        Company::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Фирма ЕООД',
+            'slug' => 'firma-'.$user->id,
+            'address' => 'София',
+            'eik' => '123456789',
+        ]);
+        $user->unsetRelation('company');
+    }
+
     private function startTopup(User $user, int $cents, ?string $returnUrl = null): WalletTopup
     {
+        $this->asCompany($user);
         $payload = ['amount_cents' => $cents];
 
         if ($returnUrl !== null) {

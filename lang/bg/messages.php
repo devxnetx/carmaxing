@@ -44,6 +44,7 @@ return [
     'wallet_insufficient' => 'Няма достатъчно баланс. Зареди сметка, за да продължиш.',
     'wallet_amount' => 'Минималното зареждане е €30.',
     'wallet_billing' => 'Попълнете ЕИК и адреса в профила на фирмата.',
+    'wallet_company_only' => 'Зареждането на баланс е достъпно за фирмени профили.',
     'wallet_topped_up' => 'Балансът е зареден.',
     'wallet_topup_title' => 'Попълване на баланс',
     'wallet_invoice_subject' => 'Фактура :number',

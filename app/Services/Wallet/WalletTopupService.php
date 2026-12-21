@@ -44,6 +44,10 @@ class WalletTopupService
             throw new PromotionCheckoutException('boost_not_configured');
         }
 
+        if (! $user->isCompany()) {
+            throw new PromotionCheckoutException('wallet_company_only');
+        }
+
         if ($netCents < WalletAmounts::MIN_CENTS || $netCents > WalletAmounts::MAX_CENTS) {
             throw new PromotionCheckoutException('wallet_amount');
         }

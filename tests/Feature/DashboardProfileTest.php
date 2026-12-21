@@ -53,11 +53,13 @@ class DashboardProfileTest extends TestCase
             ->assertSee(route('subscriptions.index'), false)
             ->assertSee(route('search-history.index'), false)
             ->assertDontSee(route('campaigns.index'), false)
-            ->assertDontSee(__('messages.boost_this_ad'));
+            ->assertDontSee(__('messages.boost_this_ad'))
+            ->assertDontSee(__('messages.top_up'));
 
         $this->actingAs($company)
             ->get(route('dashboard'))
             ->assertOk()
+            ->assertSee(__('messages.top_up'))
             ->assertSee(route('campaigns.index'), false)
             ->assertDontSee(route('saved-searches.index'), false)
             ->assertDontSee(route('subscriptions.index'), false)

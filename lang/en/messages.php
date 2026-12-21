@@ -44,6 +44,7 @@ return [
     'wallet_insufficient' => 'Your balance is not enough. Top up to continue.',
     'wallet_amount' => 'The minimum top-up is €30.',
     'wallet_billing' => 'Add the company EIK and address in the company profile.',
+    'wallet_company_only' => 'Topping up is available for company profiles.',
     'wallet_topped_up' => 'The balance is topped up.',
     'wallet_topup_title' => 'Account balance top-up',
     'wallet_invoice_subject' => 'Invoice :number',

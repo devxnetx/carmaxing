@@ -53,7 +53,11 @@ class WalletController extends Controller
         try {
             $url = $this->topups->start($request->user(), $cents, $request->input('return_url'));
         } catch (PromotionCheckoutException $exception) {
-            $status = $exception->translationKey === 'boost_not_configured' ? 503 : 422;
+            $status = match ($exception->translationKey) {
+                'boost_not_configured' => 503,
+                'wallet_company_only' => 403,
+                default => 422,
+            };
 
             return response()->json([
                 'message' => __('messages.'.$exception->translationKey),

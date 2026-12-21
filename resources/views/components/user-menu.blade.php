@@ -26,10 +26,12 @@
     >
         <div class="border-b border-[var(--color-border)] px-4 py-3">
             <div class="truncate font-medium">{{ $user->name }}</div>
-            <div class="mt-1 flex items-center justify-between gap-2">
-                <span class="text-sm font-semibold">{{ \App\Support\Money::euros((int) $user->wallet_balance_cents) }}</span>
-                <a href="{{ route('wallet.show') }}" class="text-sm font-semibold text-brand-600">{{ __('messages.top_up') }}</a>
-            </div>
+            @if($user->isCompany())
+                <div class="mt-1 flex items-center justify-between gap-2">
+                    <span class="text-sm font-semibold">{{ \App\Support\Money::euros((int) $user->wallet_balance_cents) }}</span>
+                    <a href="{{ route('wallet.show') }}" class="text-sm font-semibold text-brand-600">{{ __('messages.top_up') }}</a>
+                </div>
+            @endif
             <div class="truncate text-xs text-[var(--color-text-muted)]">{{ $user->email }}</div>
         </div>
 
