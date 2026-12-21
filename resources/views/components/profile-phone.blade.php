@@ -16,6 +16,7 @@
         ['href' => route('messages.index'), 'icon' => 'send', 'label' => __('messages.messages_nav'), 'badge' => (int) $unread],
         ['href' => route('dashboard', ['section' => 'listings']), 'icon' => 'list', 'label' => __('messages.my_listings'), 'badge' => 0],
         ['href' => route('payments.index'), 'icon' => 'receipt', 'label' => __('messages.payment_history'), 'badge' => 0],
+        ['href' => route('spending.index'), 'icon' => 'list', 'label' => __('messages.spending_history'), 'badge' => 0],
         ['href' => route('listings.create'), 'icon' => 'plus', 'label' => __('messages.new_listing'), 'badge' => 0],
     ];
     if ($tenders) {
@@ -78,6 +79,9 @@
         }
         .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
         .profile-name { margin-top: 12px; font-size: 22px; font-weight: 800; line-height: 1.2; }
+        .profile-balance { margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .profile-balance-amount { font-size: 18px; font-weight: 800; }
+        .profile-topup { border: 1.5px solid var(--color-brand-600); color: var(--color-brand-600); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 13px; text-decoration: none; }
         .profile-email, .profile-kind { margin-top: 4px; color: var(--color-text-muted); }
         .profile-email { font-size: 14px; }
         .profile-kind { font-size: 13px; }
@@ -117,6 +121,10 @@
             @endif
         </div>
         <div class="profile-name">{{ $title }}</div>
+        <div class="profile-balance">
+            <span class="profile-balance-amount">{{ \App\Support\Money::euros((int) $user->wallet_balance_cents) }}</span>
+            <a href="{{ route('wallet.show') }}" class="profile-topup">{{ __('messages.top_up') }}</a>
+        </div>
         @if($name !== '')
             <div class="profile-email">{{ $email }}</div>
         @endif

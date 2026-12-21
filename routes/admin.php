@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\AccountingExportController;
+use App\Http\Controllers\Admin\AccountingSettingsController;
 use App\Http\Controllers\Admin\AdCampaignController;
 use App\Http\Controllers\Admin\AdPricingController;
 use App\Http\Controllers\Admin\ApiKeyController;
@@ -37,6 +39,11 @@ Route::middleware(['auth', 'onboarding', 'admin'])
         Route::put('/campaigns/{campaign}', [AdCampaignController::class, 'update'])->name('campaigns.update');
         Route::get('/campaign-prices', [AdPricingController::class, 'edit'])->name('campaign-prices.edit');
         Route::put('/campaign-prices', [AdPricingController::class, 'update'])->name('campaign-prices.update');
+        Route::get('/accounting', [AccountingSettingsController::class, 'edit'])->name('accounting.edit');
+        Route::put('/accounting', [AccountingSettingsController::class, 'update'])->name('accounting.update');
+        Route::get('/accounting/exports', [AccountingExportController::class, 'index'])->name('accounting.exports');
+        Route::post('/accounting/exports/send', [AccountingExportController::class, 'send'])->name('accounting.exports.send');
+        Route::post('/accounting/exports/samples', [AccountingExportController::class, 'samples'])->name('accounting.exports.samples');
         Route::get('/sales/create', [PromotionPlanController::class, 'create'])->name('sales.create');
         Route::post('/sales', [PromotionPlanController::class, 'store'])->name('sales.store');
         Route::get('/sales/{plan}/edit', [PromotionPlanController::class, 'edit'])->name('sales.edit');

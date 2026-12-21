@@ -30,14 +30,18 @@ class ListingPromotionController extends Controller
         }
 
         try {
-            $url = $this->checkout->start($request->user(), $listing, $plan);
+            $this->checkout->start($request->user(), $listing, $plan);
         } catch (PromotionCheckoutException $exception) {
-            return back()->with('error', __('messages.'.$exception->translationKey));
+            $redirect = $exception->translationKey === 'wallet_insufficient'
+                ? redirect()->route('wallet.show')
+                : back();
+
+            return $redirect->with('error', __('messages.'.$exception->translationKey));
         } catch (\Throwable) {
             return back()->with('error', __('messages.boost_failed'));
         }
 
-        return redirect()->away($url);
+        return redirect()->route('dashboard')->with('toast', __('messages.boost_started'));
     }
 
     public function success(Request $request): RedirectResponse|View

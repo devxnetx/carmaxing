@@ -26,6 +26,10 @@
     >
         <div class="border-b border-[var(--color-border)] px-4 py-3">
             <div class="truncate font-medium">{{ $user->name }}</div>
+            <div class="mt-1 flex items-center justify-between gap-2">
+                <span class="text-sm font-semibold">{{ \App\Support\Money::euros((int) $user->wallet_balance_cents) }}</span>
+                <a href="{{ route('wallet.show') }}" class="text-sm font-semibold text-brand-600">{{ __('messages.top_up') }}</a>
+            </div>
             <div class="truncate text-xs text-[var(--color-text-muted)]">{{ $user->email }}</div>
         </div>
 
@@ -42,6 +46,9 @@
             </a>
             <a href="{{ route('payments.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                 <x-icon name="receipt" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.payment_history') }}
+            </a>
+            <a href="{{ route('spending.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
+                <x-icon name="list" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.spending_history') }}
             </a>
             @if($user->isCompany())
                 <a href="{{ route('campaigns.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">

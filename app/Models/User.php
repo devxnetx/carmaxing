@@ -4,13 +4,13 @@ namespace App\Models;
 
 use App\Enums\AccountType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
@@ -25,6 +25,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'wallet_balance_cents',
         'phone',
         'avatar',
         'account_type',
@@ -52,7 +53,13 @@ class User extends Authenticatable
             'subscribe_news' => 'boolean',
             'subscription_prompted_at' => 'datetime',
             'password' => 'hashed',
+            'wallet_balance_cents' => 'integer',
         ];
+    }
+
+    public function billingProfile(): HasOne
+    {
+        return $this->hasOne(BillingProfile::class);
     }
 
     public function socialAccounts(): HasMany

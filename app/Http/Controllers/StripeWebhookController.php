@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\WalletTopup;
 use App\Services\Ads\AdCampaignCheckout;
 use App\Services\Promotions\PromotionCheckout;
+use App\Services\Wallet\WalletPayoutService;
+use App\Services\Wallet\WalletRefundService;
+use App\Services\Wallet\WalletTopupService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Stripe\Webhook;
@@ -13,6 +17,9 @@ class StripeWebhookController extends Controller
     public function __construct(
         private PromotionCheckout $checkout,
         private AdCampaignCheckout $campaigns,
+        private WalletTopupService $topups,
+        private WalletRefundService $refunds,
+        private WalletPayoutService $payouts,
     ) {}
 
     public function store(Request $request): JsonResponse
@@ -33,20 +40,92 @@ class StripeWebhookController extends Controller
             return response()->json(['message' => 'Invalid signature.'], 400);
         }
 
-        $session = $event->data->object;
+        return $this->handle($event);
+    }
 
-        if ($event->type === 'checkout.session.completed' && ($session->payment_status ?? null) === 'paid') {
-            $intent = $session->payment_intent ?? null;
-            $paymentIntent = is_object($intent) ? ($intent->id ?? null) : ($intent ?: null);
-            $this->checkout->activatePaidSession((string) $session->id, $paymentIntent);
-            $this->campaigns->activatePaidSession((string) $session->id, $paymentIntent);
+    public function handle(object $event): JsonResponse
+    {
+        $object = $event->data->object ?? null;
+
+        if (! is_object($object)) {
+            return response()->json(['received' => true]);
+        }
+
+        if ($event->type === 'checkout.session.completed' && ($object->payment_status ?? null) === 'paid') {
+            if ($this->meta($object, 'purpose') === 'wallet_topup') {
+                $this->topups->confirm((string) $object->id);
+            } else {
+                $intent = $object->payment_intent ?? null;
+                $paymentIntent = is_object($intent) ? ($intent->id ?? null) : ($intent ?: null);
+                $this->checkout->activatePaidSession((string) $object->id, $paymentIntent ? (string) $paymentIntent : null);
+                $this->campaigns->activatePaidSession((string) $object->id, $paymentIntent ? (string) $paymentIntent : null);
+            }
         }
 
         if ($event->type === 'checkout.session.expired') {
-            $this->checkout->cancelSession((string) $session->id);
-            $this->campaigns->cancelSession((string) $session->id);
+            if ($this->meta($object, 'purpose') === 'wallet_topup') {
+                $this->topups->cancel((string) $object->id);
+            } else {
+                $this->checkout->cancelSession((string) $object->id);
+                $this->campaigns->cancelSession((string) $object->id);
+            }
+        }
+
+        if ($event->type === 'payment_intent.succeeded' && $this->meta($object, 'purpose') === 'wallet_topup') {
+            $topup = WalletTopup::query()->find($this->meta($object, 'wallet_topup_id'));
+
+            if ($topup?->stripe_checkout_session_id) {
+                $this->topups->confirm($topup->stripe_checkout_session_id);
+            }
+        }
+
+        if ($event->type === 'charge.refunded') {
+            $refundId = $this->refundId($object);
+            $amount = (int) ($object->amount_refunded ?? 0);
+
+            if ($refundId) {
+                $this->refunds->apply((string) ($object->id ?? ''), $amount, $refundId);
+            }
+        }
+
+        if ($event->type === 'payout.paid') {
+            $this->payouts->attach((string) ($object->id ?? ''));
         }
 
         return response()->json(['received' => true]);
+    }
+
+    private function meta(object $object, string $key): ?string
+    {
+        $metadata = $object->metadata ?? null;
+
+        if (is_object($metadata) && isset($metadata->{$key})) {
+            return (string) $metadata->{$key};
+        }
+
+        if (is_array($metadata) && isset($metadata[$key])) {
+            return (string) $metadata[$key];
+        }
+
+        return null;
+    }
+
+    private function refundId(object $charge): ?string
+    {
+        $refunds = $charge->refunds->data ?? null;
+        $first = is_array($refunds) ? ($refunds[0] ?? null) : null;
+        $id = is_object($first) ? ($first->id ?? null) : (is_array($first) ? ($first['id'] ?? null) : null);
+
+        if (is_string($id) && $id !== '') {
+            return $id;
+        }
+
+        $amount = (int) ($charge->amount_refunded ?? 0);
+
+        if ($amount < 1 || ! isset($charge->id)) {
+            return null;
+        }
+
+        return 'refund-'.$charge->id.'-'.$amount;
     }
 }

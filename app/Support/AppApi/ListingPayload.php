@@ -10,6 +10,7 @@ use App\Services\PlatformSettings;
 use App\Support\HtmlToPlainText;
 use App\Support\ListingPresenter;
 use App\Support\LocationCatalog;
+use App\Support\Money;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -422,6 +423,8 @@ class ListingPayload
             'name' => $user->name,
             'email' => $user->email,
             'phone' => $user->phone,
+            'wallet_balance_cents' => (int) $user->wallet_balance_cents,
+            'wallet_balance_label' => Money::euros((int) $user->wallet_balance_cents),
             'avatar_url' => PublicUrl::storage($user->avatarUrl()),
             'account_type' => $user->account_type?->value,
             'locale' => $user->locale,

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdCampaignController;
+use App\Http\Controllers\Admin\AccountingExportController;
 use App\Http\Controllers\AdRailController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SocialAuthController;
@@ -35,10 +36,12 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SearchHistoryController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SpendingController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TenderBidController;
 use App\Http\Controllers\TenderController;
 use App\Http\Controllers\TenderRulesController;
+use App\Http\Controllers\WalletController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/sitemap.xml', [SitemapController::class, 'xml'])->name('sitemap');
@@ -105,10 +108,20 @@ Route::get('/campaigns/checkout/success', [AdCampaignController::class, 'success
 Route::get('/campaigns/checkout/cancel', [AdCampaignController::class, 'cancel'])->name('campaigns.checkout.cancel');
 Route::get('/promote/success', [ListingPromotionController::class, 'success'])->name('listings.promote.success');
 Route::get('/promote/cancel', [ListingPromotionController::class, 'cancel'])->name('listings.promote.cancel');
+Route::get('/wallet/success', [WalletController::class, 'success'])->name('wallet.success');
+Route::get('/wallet/cancel', [WalletController::class, 'cancel'])->name('wallet.cancel');
+Route::get('/payments/invoices/{invoice}', [PaymentHistoryController::class, 'topupInvoice'])->name('payments.topups.invoice');
+Route::get('/payments/credit-notes/{creditNote}', [PaymentHistoryController::class, 'creditNote'])->name('payments.credit-notes.download');
+Route::get('/accounting/package/{year}/{month}', [AccountingExportController::class, 'download'])
+    ->whereNumber(['year', 'month'])
+    ->name('accounting.package');
 
 Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/payments', [PaymentHistoryController::class, 'index'])->name('payments.index');
+    Route::get('/spending', [SpendingController::class, 'index'])->name('spending.index');
+    Route::get('/wallet', [WalletController::class, 'show'])->name('wallet.show');
+    Route::post('/wallet', [WalletController::class, 'store'])->name('wallet.checkout');
     Route::get('/campaigns', [AdCampaignController::class, 'index'])->name('campaigns.index');
     Route::get('/campaigns/create', [AdCampaignController::class, 'create'])->name('campaigns.create');
     Route::post('/campaigns', [AdCampaignController::class, 'store'])->name('campaigns.store');

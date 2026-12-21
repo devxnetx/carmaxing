@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdCampaign;
+use App\Models\CompanySetting;
 use App\Models\User;
 use App\Services\Ads\AdCampaignCheckout;
 use App\Services\Ads\AdCampaignCheckoutException;
 use App\Services\Ads\AdCampaignCheckoutGateway;
 use App\Services\Ads\AdCampaignInvoice;
 use App\Services\Ads\AdPricing;
+use App\Services\Promotions\PromotionCheckoutException;
 use App\Support\AdSpot;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
@@ -119,14 +121,16 @@ class AdCampaignController extends Controller
         ]);
 
         try {
-            $url = $this->checkout->start($user, $campaign);
+            $this->checkout->start($user, $campaign);
         } catch (AdCampaignCheckoutException $exception) {
             return redirect()->route('campaigns.create')->with('error', __('ads.'.$exception->translationKey));
+        } catch (PromotionCheckoutException $exception) {
+            return redirect()->route('campaigns.create')->with('error', __('messages.'.$exception->translationKey));
         } catch (\Throwable) {
             return redirect()->route('campaigns.create')->with('error', __('ads.campaign_failed'));
         }
 
-        return redirect()->away($url);
+        return redirect()->route('campaigns.index')->with('toast', __('ads.campaign_started'));
     }
 
     public function pause(AdCampaign $campaign): RedirectResponse
@@ -155,14 +159,14 @@ class AdCampaignController extends Controller
         $allowed = ($user && ($user->id === $campaign->user_id || $user->isAdmin()))
             || $request->hasValidSignature();
 
-        abort_unless($allowed && $campaign->isPaid(), 404);
+        abort_unless($allowed && $campaign->isPaid() && ($campaign->invoice_number || $campaign->stripe_payment_intent_id), 404);
 
         $this->invoices->issue($campaign);
         $campaign->refresh()->load('user.company');
 
         return Pdf::loadView('payments.campaign-invoice', [
             'campaign' => $campaign,
-            'seller' => config('invoicing.seller'),
+            'seller' => CompanySetting::current()->seller(),
         ])->setPaper('a4')->download('invoice-'.$campaign->invoice_number.'.pdf');
     }
 

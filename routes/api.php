@@ -11,6 +11,7 @@ use App\Http\Controllers\AppApi\FavoriteController as AppFavoriteController;
 use App\Http\Controllers\AppApi\ListingController as AppListingController;
 use App\Http\Controllers\AppApi\ProfileController as AppProfileController;
 use App\Http\Controllers\AppApi\PromotionController as AppPromotionController;
+use App\Http\Controllers\AppApi\WalletController as AppWalletController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -64,6 +65,9 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
         Route::post('/my/listings/{id}/publish', [AppProfileController::class, 'publishListing']);
         Route::post('/my/listings/{id}/promote', [AppPromotionController::class, 'store']);
         Route::get('/my/payments', [AppPromotionController::class, 'history']);
+        Route::get('/my/spending', [AppWalletController::class, 'spending']);
+        Route::get('/wallet/quote', [AppWalletController::class, 'quote']);
+        Route::post('/wallet/checkout', [AppWalletController::class, 'checkout']);
         Route::get('/conversations', [AppChatController::class, 'index']);
         Route::get('/conversations/{conversation}', [AppChatController::class, 'show']);
         Route::post('/conversations/{conversation}', [AppChatController::class, 'reply']);

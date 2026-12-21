@@ -4,45 +4,44 @@ namespace App\Services\Ads;
 
 use App\Models\AdCampaign;
 use App\Models\User;
+use App\Models\WalletTransaction;
+use App\Services\Wallet\WalletLedger;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class AdCampaignCheckout
 {
     public function __construct(
-        private AdCampaignCheckoutGateway $gateway,
         private AdPricing $pricing,
         private AdCampaignInvoice $invoices,
+        private WalletLedger $ledger,
     ) {}
 
-    public function start(User $user, AdCampaign $campaign): string
+    public function start(User $user, AdCampaign $campaign): void
     {
         if ($campaign->user_id !== $user->id || $campaign->status !== AdCampaign::PENDING) {
             throw new AdCampaignCheckoutException('campaign_forbidden');
-        }
-
-        if (! config('services.stripe.secret')) {
-            throw new AdCampaignCheckoutException('boost_not_configured');
         }
 
         if ($campaign->price_cents < 50) {
             throw new AdCampaignCheckoutException('campaign_price_too_low');
         }
 
-        try {
-            $session = $this->gateway->createSession(
-                $campaign,
-                route('campaigns.checkout.success').'?session_id={CHECKOUT_SESSION_ID}',
-                route('campaigns.checkout.cancel').'?session_id={CHECKOUT_SESSION_ID}',
-            );
-        } catch (\Throwable $exception) {
-            $this->deleteCampaign($campaign);
+        DB::transaction(function () use ($user, $campaign) {
+            $lockedCampaign = AdCampaign::query()->whereKey($campaign->id)->lockForUpdate()->first();
 
-            throw $exception;
-        }
+            if (! $lockedCampaign || $lockedCampaign->status !== AdCampaign::PENDING || $lockedCampaign->user_id !== $user->id) {
+                throw new AdCampaignCheckoutException('campaign_forbidden');
+            }
 
-        $campaign->update(['stripe_checkout_session_id' => $session['id']]);
-
-        return $session['url'];
+            $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->first();
+            $lockedCampaign->forceFill(['status' => AdCampaign::ACTIVE])->save();
+            $this->ledger->debit($lockedUser, (int) $lockedCampaign->price_cents, WalletTransaction::BANNER, $lockedCampaign->name, [
+                'ad_campaign_id' => $lockedCampaign->id,
+            ]);
+            $campaign->status = AdCampaign::ACTIVE;
+            $user->wallet_balance_cents = $lockedUser->wallet_balance_cents;
+        });
     }
 
     public function priceFor(int $impressions): int

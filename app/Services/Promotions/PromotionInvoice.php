@@ -15,6 +15,11 @@ class PromotionInvoice
         $payments = ListingPromotion::query()
             ->where('user_id', $user->id)
             ->where('status', ListingPromotion::ACTIVE)
+            ->where(function ($query) {
+                $query->whereNotNull('invoice_number')
+                    ->orWhereNotNull('stripe_payment_intent_id')
+                    ->orWhereNotNull('stripe_checkout_session_id');
+            })
             ->with('listing')
             ->orderByDesc('starts_at')
             ->orderByDesc('id')
@@ -33,10 +38,18 @@ class PromotionInvoice
             return;
         }
 
+        if (! $promotion->stripe_payment_intent_id && ! $promotion->stripe_checkout_session_id) {
+            return;
+        }
+
         DB::transaction(function () use ($promotion) {
             $locked = ListingPromotion::query()->whereKey($promotion->id)->lockForUpdate()->first();
 
             if (! $locked || $locked->invoice_number || $locked->status !== ListingPromotion::ACTIVE) {
+                return;
+            }
+
+            if (! $locked->stripe_payment_intent_id && ! $locked->stripe_checkout_session_id) {
                 return;
             }
 

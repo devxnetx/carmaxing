@@ -6,12 +6,15 @@ use App\Models\Listing;
 use App\Models\ListingPromotion;
 use App\Models\PromotionPlan;
 use App\Models\User;
+use App\Models\WalletTransaction;
+use App\Services\Wallet\WalletLedger;
+use Illuminate\Support\Facades\DB;
 
 class PromotionCheckout
 {
-    public function __construct(private PromotionCheckoutGateway $gateway) {}
+    public function __construct(private WalletLedger $ledger) {}
 
-    public function start(User $user, Listing $listing, PromotionPlan $plan, ?string $returnUrl = null): string
+    public function start(User $user, Listing $listing, PromotionPlan $plan): ListingPromotion
     {
         if ($listing->user_id !== $user->id) {
             throw new PromotionCheckoutException('boost_forbidden');
@@ -29,41 +32,45 @@ class PromotionCheckout
             throw new PromotionCheckoutException('boost_already_active');
         }
 
-        if (! config('services.stripe.secret')) {
-            throw new PromotionCheckoutException('boost_not_configured');
-        }
+        return DB::transaction(function () use ($user, $listing, $plan) {
+            $locked = User::query()->whereKey($user->id)->lockForUpdate()->first();
+            $listing->refresh();
 
-        $promotion = ListingPromotion::query()->create([
-            'listing_id' => $listing->id,
-            'promotion_plan_id' => $plan->id,
-            'user_id' => $user->id,
-            'plan_name' => $plan->name,
-            'plan_description' => $plan->description,
-            'price_cents' => $plan->price_cents,
-            'currency' => $plan->currency ?: 'EUR',
-            'duration_days' => $plan->duration_days,
-            'border_color' => $plan->border_color,
-            'priority' => $plan->priority,
-            'status' => ListingPromotion::PENDING,
-        ]);
+            if ($listing->user_id !== $locked->id) {
+                throw new PromotionCheckoutException('boost_forbidden');
+            }
 
-        $returnUrl = $this->appReturnUrl($returnUrl);
+            if ($listing->activePromotion()->exists()) {
+                throw new PromotionCheckoutException('boost_already_active');
+            }
 
-        try {
-            $session = $this->gateway->createSession(
-                $promotion,
-                $this->callbackUrl('listings.promote.success', $returnUrl),
-                $this->callbackUrl('listings.promote.cancel', $returnUrl),
-            );
-        } catch (\Throwable $exception) {
-            $promotion->delete();
+            $promotion = ListingPromotion::query()->create([
+                'listing_id' => $listing->id,
+                'promotion_plan_id' => $plan->id,
+                'user_id' => $user->id,
+                'plan_name' => $plan->name,
+                'plan_description' => $plan->description,
+                'price_cents' => $plan->price_cents,
+                'currency' => $plan->currency ?: 'EUR',
+                'duration_days' => $plan->duration_days,
+                'border_color' => $plan->border_color,
+                'priority' => $plan->priority,
+                'status' => ListingPromotion::ACTIVE,
+                'starts_at' => now(),
+                'ends_at' => now()->addDays((int) $plan->duration_days),
+            ]);
 
-            throw $exception;
-        }
+            if ((int) $plan->price_cents > 0) {
+                $this->ledger->debit($locked, (int) $plan->price_cents, WalletTransaction::BOOST, $plan->name.' — '.$listing->title, [
+                    'listing_id' => $listing->id,
+                    'listing_promotion_id' => $promotion->id,
+                ]);
+            }
 
-        $promotion->update(['stripe_checkout_session_id' => $session['id']]);
+            $user->wallet_balance_cents = $locked->wallet_balance_cents;
 
-        return $session['url'];
+            return $promotion;
+        });
     }
 
     public function appReturnUrl(mixed $url): ?string
@@ -114,16 +121,5 @@ class PromotionCheckout
             ->where('stripe_checkout_session_id', $sessionId)
             ->where('status', ListingPromotion::PENDING)
             ->update(['status' => ListingPromotion::CANCELED]);
-    }
-
-    private function callbackUrl(string $routeName, ?string $returnUrl): string
-    {
-        $url = route($routeName).'?session_id={CHECKOUT_SESSION_ID}';
-
-        if ($returnUrl !== null) {
-            $url .= '&app_return='.rawurlencode($returnUrl);
-        }
-
-        return $url;
     }
 }

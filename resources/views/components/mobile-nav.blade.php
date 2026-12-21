@@ -41,6 +41,7 @@
                         <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{{ __('messages.my_account') }}</p>
                         <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.my_listings') }}</a>
                         <a href="{{ route('payments.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.payment_history') }}</a>
+                        <a href="{{ route('spending.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.spending_history') }}</a>
                         @if(auth()->user()->isCompany())
                             <a href="{{ route('campaigns.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('ads.nav') }}</a>
                         @endif

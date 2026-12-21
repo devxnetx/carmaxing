@@ -75,27 +75,15 @@ class AdCampaignTest extends TestCase
             ->assertDontSee('text-3xl font-bold tracking-tight', false);
     }
 
-    public function test_company_buys_an_impression_campaign_and_downloads_the_invoice(): void
+    public function test_company_buys_an_impression_campaign_from_the_wallet(): void
     {
         Storage::fake('public');
-        config(['services.stripe.secret' => 'sk_test']);
         app(AdPricing::class)->set(1000, 5);
-        $this->app->instance(AdCampaignCheckoutGateway::class, new class implements AdCampaignCheckoutGateway
-        {
-            public function createSession(AdCampaign $campaign, string $successUrl, string $cancelUrl): array
-            {
-                return ['id' => 'cs_test_ad', 'url' => 'https://checkout.test/ad'];
-            }
-
-            public function retrieve(string $sessionId): array
-            {
-                return ['id' => $sessionId, 'payment_status' => 'paid', 'payment_intent' => 'pi_ad'];
-            }
-        });
 
         $company = User::factory()->create([
             'account_type' => AccountType::Company,
             'onboarding_completed_at' => now(),
+            'wallet_balance_cents' => 100000,
         ]);
         Company::query()->create([
             'user_id' => $company->id,
@@ -112,20 +100,16 @@ class AdCampaignTest extends TestCase
                 'desktop_image' => UploadedFile::fake()->image('desk.jpg', 728, 90),
                 'mobile_image' => UploadedFile::fake()->image('phone.jpg', 300, 250),
             ])
-            ->assertRedirect('https://checkout.test/ad');
+            ->assertRedirect(route('campaigns.index'))
+            ->assertSessionHas('toast', __('ads.campaign_started'));
 
         $campaign = AdCampaign::query()->first();
         $this->assertSame(19000, $campaign->price_cents);
-        $this->assertSame(AdCampaign::PENDING, $campaign->status);
-        $this->assertSame('Няква Фирма', $campaign->provider);
-
-        $this->actingAs($company)
-            ->get(route('campaigns.checkout.success', ['session_id' => 'cs_test_ad']))
-            ->assertRedirect(route('campaigns.index'));
-
-        $campaign->refresh();
         $this->assertSame(AdCampaign::ACTIVE, $campaign->status);
-        $this->assertSame(now()->year, (int) substr($campaign->invoice_number, 1, 4));
+        $this->assertNull($campaign->invoice_number);
+        $this->assertNull($campaign->stripe_payment_intent_id);
+        $this->assertSame('Няква Фирма', $campaign->provider);
+        $this->assertSame(81000, $company->fresh()->wallet_balance_cents);
 
         $this->actingAs($company)
             ->get(route('home'), ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'])
@@ -134,8 +118,12 @@ class AdCampaignTest extends TestCase
 
         $this->actingAs($company)
             ->get(route('campaigns.invoice', $campaign))
+            ->assertNotFound();
+
+        $this->actingAs($company)
+            ->get(route('spending.index'))
             ->assertOk()
-            ->assertHeader('content-type', 'application/pdf');
+            ->assertSee('Фирмен банер');
 
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin)
@@ -211,24 +199,12 @@ class AdCampaignTest extends TestCase
     {
         Storage::fake('public');
         $this->seed(CatalogSeeder::class);
-        config(['services.stripe.secret' => 'sk_test']);
         app(AdPricing::class)->set(1000, 5);
-        $this->app->instance(AdCampaignCheckoutGateway::class, new class implements AdCampaignCheckoutGateway
-        {
-            public function createSession(AdCampaign $campaign, string $successUrl, string $cancelUrl): array
-            {
-                return ['id' => 'cs_test_side', 'url' => 'https://checkout.test/side'];
-            }
-
-            public function retrieve(string $sessionId): array
-            {
-                return ['id' => $sessionId, 'payment_status' => 'paid', 'payment_intent' => 'pi_side'];
-            }
-        });
 
         $company = User::factory()->create([
             'account_type' => AccountType::Company,
             'onboarding_completed_at' => now(),
+            'wallet_balance_cents' => 100000,
         ]);
         Company::query()->create([
             'user_id' => $company->id,
@@ -269,16 +245,13 @@ class AdCampaignTest extends TestCase
                 'impressions' => 10000,
                 'desktop_image' => UploadedFile::fake()->image('side.jpg', 300, 250),
             ])
-            ->assertRedirect('https://checkout.test/side');
+            ->assertRedirect(route('campaigns.index'));
 
         $campaign = AdCampaign::query()->where('spot', AdSpot::ListingSidebar->value)->first();
         $this->assertNotNull($campaign);
         $this->assertNull($campaign->mobile_image_path);
         $this->assertSame(10000, $campaign->price_cents);
-
-        $this->actingAs($company)
-            ->get(route('campaigns.checkout.success', ['session_id' => 'cs_test_side']))
-            ->assertRedirect(route('campaigns.index'));
+        $this->assertSame(AdCampaign::ACTIVE, $campaign->status);
 
         $listing = Listing::query()->create([
             'user_id' => User::factory()->create()->id,
@@ -424,6 +397,51 @@ class AdCampaignTest extends TestCase
             ])
             ->assertRedirect(route('campaigns.create'))
             ->assertSessionHasErrors('desktop_image');
+    }
+
+    public function test_an_in_flight_stripe_campaign_still_activates(): void
+    {
+        Storage::fake('public');
+        $this->app->instance(AdCampaignCheckoutGateway::class, new class implements AdCampaignCheckoutGateway
+        {
+            public function createSession(AdCampaign $campaign, string $successUrl, string $cancelUrl): array
+            {
+                return ['id' => 'cs_legacy_ad', 'url' => 'https://checkout.test/legacy'];
+            }
+
+            public function retrieve(string $sessionId): array
+            {
+                return ['id' => $sessionId, 'payment_status' => 'paid', 'payment_intent' => 'pi_legacy_ad'];
+            }
+        });
+
+        $company = User::factory()->create([
+            'account_type' => AccountType::Company,
+            'onboarding_completed_at' => now(),
+        ]);
+        AdCampaign::query()->create([
+            'user_id' => $company->id,
+            'name' => 'Стар банер',
+            'provider' => 'Няква Фирма',
+            'spot' => AdSpot::HomeBelowSearch->value,
+            'tracking_type' => AdCampaign::IMPRESSIONS,
+            'link' => 'https://example.com/legacy',
+            'desktop_image_path' => 'campaigns/legacy.jpg',
+            'impression_limit' => 1000,
+            'price_cents' => 1000,
+            'currency' => 'EUR',
+            'status' => AdCampaign::PENDING,
+            'stripe_checkout_session_id' => 'cs_legacy_ad',
+        ]);
+
+        $this->actingAs($company)
+            ->get(route('campaigns.checkout.success', ['session_id' => 'cs_legacy_ad']))
+            ->assertRedirect(route('campaigns.index'));
+
+        $campaign = AdCampaign::query()->first();
+        $this->assertSame(AdCampaign::ACTIVE, $campaign->status);
+        $this->assertSame('pi_legacy_ad', $campaign->stripe_payment_intent_id);
+        $this->assertNotNull($campaign->invoice_number);
     }
 
     /** @param array<string, mixed> $overrides */

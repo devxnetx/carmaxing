@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ListingStatus;
 use App\Models\Company;
+use App\Models\Invoice;
 use App\Models\Listing;
 use App\Models\ListingPromotion;
 use App\Models\PromotionPlan;
@@ -64,21 +65,8 @@ class ListingPromotionTest extends TestCase
 
     public function test_owner_opens_checkout_for_the_plan_they_pick(): void
     {
-        config(['services.stripe.secret' => 'sk_test_fake']);
-        $this->app->instance(PromotionCheckoutGateway::class, new class implements PromotionCheckoutGateway
-        {
-            public function createSession(ListingPromotion $promotion, string $successUrl, string $cancelUrl): array
-            {
-                return ['id' => 'cs_test_boost', 'url' => 'https://checkout.stripe.test/session'];
-            }
-
-            public function retrieve(string $sessionId): array
-            {
-                return ['id' => $sessionId, 'payment_status' => 'paid', 'payment_intent' => 'pi_test'];
-            }
-        });
-
         [$owner, $listing] = $this->ownerListing();
+        $owner->forceFill(['wallet_balance_cents' => 5000])->save();
         $plan = PromotionPlan::query()->create([
             'name' => 'Platinum',
             'description' => 'Highest place on this model.',
@@ -98,19 +86,15 @@ class ListingPromotionTest extends TestCase
 
         $this->actingAs($owner)
             ->post(route('listings.promote', $listing), ['plan_id' => $plan->id])
-            ->assertRedirect('https://checkout.stripe.test/session');
-
-        $promotion = ListingPromotion::query()->first();
-        $this->assertSame(ListingPromotion::PENDING, $promotion->status);
-        $this->assertSame('cs_test_boost', $promotion->stripe_checkout_session_id);
-
-        $this->get(route('listings.promote.success', ['session_id' => 'cs_test_boost']))
             ->assertRedirect(route('dashboard'))
             ->assertSessionHas('toast', __('messages.boost_started'));
 
-        $promotion->refresh();
+        $promotion = ListingPromotion::query()->first();
         $this->assertSame(ListingPromotion::ACTIVE, $promotion->status);
+        $this->assertNull($promotion->stripe_checkout_session_id);
         $this->assertTrue($promotion->ends_at->greaterThan(now()->addDays(13)));
+        $this->assertSame(3100, $owner->fresh()->wallet_balance_cents);
+        $this->assertSame(0, Invoice::query()->count());
     }
 
     public function test_someone_else_cannot_boost_the_ad(): void
@@ -140,21 +124,8 @@ class ListingPromotionTest extends TestCase
 
     public function test_app_lists_plan_descriptions_and_opens_checkout(): void
     {
-        config(['services.stripe.secret' => 'sk_test_fake']);
-        $this->app->instance(PromotionCheckoutGateway::class, new class implements PromotionCheckoutGateway
-        {
-            public function createSession(ListingPromotion $promotion, string $successUrl, string $cancelUrl): array
-            {
-                return ['id' => 'cs_test_app', 'url' => 'https://checkout.stripe.test/app'];
-            }
-
-            public function retrieve(string $sessionId): array
-            {
-                return ['id' => $sessionId, 'payment_status' => 'paid', 'payment_intent' => 'pi_test'];
-            }
-        });
-
         [$owner, $listing] = $this->ownerListing();
+        $owner->forceFill(['wallet_balance_cents' => 5000])->save();
         PromotionPlan::query()->create([
             'name' => 'Gold',
             'description' => 'Gold border on this model.',
@@ -175,59 +146,41 @@ class ListingPromotionTest extends TestCase
         $this->actingAs($owner, 'sanctum')
             ->postJson('/api/app/my/listings/'.$listing->id.'/promote', ['plan_id' => PromotionPlan::query()->value('id')])
             ->assertOk()
-            ->assertJsonPath('url', 'https://checkout.stripe.test/app');
+            ->assertJsonPath('paid', true)
+            ->assertJsonPath('balance_cents', 4050);
     }
 
     public function test_app_checkout_returns_to_the_expo_app(): void
     {
         config(['services.stripe.secret' => 'sk_test_fake']);
-        $gateway = new class implements PromotionCheckoutGateway
+        $this->app->instance(PromotionCheckoutGateway::class, new class implements PromotionCheckoutGateway
         {
-            public int $calls = 0;
-
-            /** @var list<string> */
-            public array $successUrls = [];
-
-            /** @var list<string> */
-            public array $cancelUrls = [];
-
             public function createSession(ListingPromotion $promotion, string $successUrl, string $cancelUrl): array
             {
-                $this->calls++;
-                $this->successUrls[] = $successUrl;
-                $this->cancelUrls[] = $cancelUrl;
-
-                return ['id' => 'cs_return_'.$this->calls, 'url' => 'https://checkout.stripe.test/'.$this->calls];
+                return ['id' => 'unused', 'url' => 'https://checkout.stripe.test/unused'];
             }
 
             public function retrieve(string $sessionId): array
             {
                 return ['id' => $sessionId, 'payment_status' => 'paid', 'payment_intent' => 'pi_return'];
             }
-        };
-        $this->app->instance(PromotionCheckoutGateway::class, $gateway);
+        });
 
         [$owner, $listing] = $this->ownerListing();
-        $plan = PromotionPlan::query()->create([
-            'name' => 'Gold',
-            'description' => 'Gold border on this model.',
+        $return = 'exp://127.0.0.1:8081/--/sponsor-return';
+        $pending = [
+            'listing_id' => $listing->id,
+            'user_id' => $owner->id,
+            'plan_name' => 'Gold',
             'price_cents' => 950,
             'currency' => 'EUR',
             'duration_days' => 7,
             'border_color' => '#D4AF37',
             'priority' => 10,
-            'is_active' => true,
-        ]);
-        $return = 'exp://127.0.0.1:8081/--/sponsor-return';
+            'status' => ListingPromotion::PENDING,
+        ];
 
-        $this->actingAs($owner, 'sanctum')
-            ->postJson('/api/app/my/listings/'.$listing->id.'/promote', [
-                'plan_id' => $plan->id,
-                'return_url' => 'https://evil.example/steal',
-            ])
-            ->assertOk();
-
-        $this->assertStringNotContainsString('app_return', $gateway->successUrls[0]);
+        ListingPromotion::query()->create($pending + ['stripe_checkout_session_id' => 'cs_return_1']);
 
         $this->get(route('listings.promote.cancel', ['session_id' => 'cs_return_1']))
             ->assertOk()
@@ -243,33 +196,14 @@ class ListingPromotionTest extends TestCase
             ->assertOk()
             ->assertSee('boostOpen: true', false);
 
-        $this->actingAs($owner, 'sanctum')
-            ->postJson('/api/app/my/listings/'.$listing->id.'/promote', [
-                'plan_id' => $plan->id,
-                'return_url' => $return,
-            ])
-            ->assertOk()
-            ->assertJsonPath('url', 'https://checkout.stripe.test/2');
-
-        $this->assertStringContainsString('session_id={CHECKOUT_SESSION_ID}', $gateway->successUrls[1]);
-        $this->assertStringNotContainsString('%7BCHECKOUT_SESSION_ID%7D', $gateway->successUrls[1]);
-        $this->assertStringContainsString('app_return='.rawurlencode($return), $gateway->successUrls[1]);
-        $this->assertStringContainsString('app_return='.rawurlencode($return), $gateway->cancelUrls[1]);
-
+        ListingPromotion::query()->create($pending + ['stripe_checkout_session_id' => 'cs_return_2']);
         $canceled = $this->get(route('listings.promote.cancel', [
             'session_id' => 'cs_return_2',
             'app_return' => $return,
         ]));
         $this->assertSame($return.'?result=cancel', $canceled->headers->get('Location'));
-        $this->assertSame(ListingPromotion::CANCELED, ListingPromotion::query()->where('stripe_checkout_session_id', 'cs_return_2')->value('status'));
 
-        $this->actingAs($owner, 'sanctum')
-            ->postJson('/api/app/my/listings/'.$listing->id.'/promote', [
-                'plan_id' => $plan->id,
-                'return_url' => $return,
-            ])
-            ->assertOk();
-
+        ListingPromotion::query()->create($pending + ['stripe_checkout_session_id' => 'cs_return_3']);
         $failed = $this->get(route('listings.promote.success', ['app_return' => $return]));
         $this->assertSame($return.'?result=failed', $failed->headers->get('Location'));
         $this->assertSame(ListingPromotion::PENDING, ListingPromotion::query()->where('stripe_checkout_session_id', 'cs_return_3')->value('status'));
@@ -280,7 +214,6 @@ class ListingPromotionTest extends TestCase
         ]));
         $this->assertSame($return.'?result=paid', $paid->headers->get('Location'));
         $this->assertSame(ListingPromotion::ACTIVE, ListingPromotion::query()->where('stripe_checkout_session_id', 'cs_return_3')->value('status'));
-        $this->assertSame(1, ListingPromotion::query()->where('status', ListingPromotion::ACTIVE)->count());
 
         $this->get(route('listings.promote.success', [
             'session_id' => 'cs_return_3',
@@ -531,6 +464,8 @@ class ListingPromotionTest extends TestCase
             'status' => ListingPromotion::ACTIVE,
             'starts_at' => now()->subHour(),
             'ends_at' => now()->addDays(7),
+            'stripe_checkout_session_id' => 'cs_legacy_'.$listing->id.'_'.$priority,
+            'stripe_payment_intent_id' => 'pi_legacy_'.$listing->id.'_'.$priority,
         ]);
     }
 }

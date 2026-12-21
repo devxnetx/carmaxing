@@ -62,20 +62,22 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('tenders:close-expired')->everyMinute();
 
         $schedule->command('imports:reset-stale')->everyFifteenMinutes();
+
+        $schedule->command('accounting:send-monthly')->monthlyOn(1, '08:00')->timezone('Europe/Sofia');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
 
-        $exceptions->render(function (\Throwable $e, Request $request) {
+        $exceptions->render(function (Throwable $e, Request $request) {
             if ($request->is('api/*') || config('app.debug')) {
                 return null;
             }
 
             try {
                 RequestLocale::apply($request);
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 app()->setLocale(config('app.locale', 'bg'));
             }
 

@@ -9,14 +9,14 @@ class AdCampaignInvoice
 {
     public function issue(AdCampaign $campaign): void
     {
-        if ($campaign->invoice_number || $campaign->status !== AdCampaign::ACTIVE || $campaign->price_cents === null) {
+        if ($campaign->invoice_number || $campaign->status !== AdCampaign::ACTIVE || $campaign->price_cents === null || ! $campaign->stripe_payment_intent_id) {
             return;
         }
 
         DB::transaction(function () use ($campaign) {
             $locked = AdCampaign::query()->whereKey($campaign->id)->lockForUpdate()->first();
 
-            if (! $locked || $locked->invoice_number || $locked->status !== AdCampaign::ACTIVE || $locked->price_cents === null) {
+            if (! $locked || $locked->invoice_number || $locked->status !== AdCampaign::ACTIVE || $locked->price_cents === null || ! $locked->stripe_payment_intent_id) {
                 return;
             }
 
