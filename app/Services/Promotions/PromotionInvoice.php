@@ -3,35 +3,10 @@
 namespace App\Services\Promotions;
 
 use App\Models\ListingPromotion;
-use App\Models\User;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class PromotionInvoice
 {
-    /** @return Collection<int, ListingPromotion> */
-    public function history(User $user): Collection
-    {
-        $payments = ListingPromotion::query()
-            ->where('user_id', $user->id)
-            ->where('status', ListingPromotion::ACTIVE)
-            ->where(function ($query) {
-                $query->whereNotNull('invoice_number')
-                    ->orWhereNotNull('stripe_payment_intent_id')
-                    ->orWhereNotNull('stripe_checkout_session_id');
-            })
-            ->with('listing')
-            ->orderByDesc('starts_at')
-            ->orderByDesc('id')
-            ->get();
-
-        foreach ($payments as $payment) {
-            $this->issue($payment);
-        }
-
-        return $payments;
-    }
-
     public function issue(ListingPromotion $promotion): void
     {
         if ($promotion->invoice_number || $promotion->status !== ListingPromotion::ACTIVE) {

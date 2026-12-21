@@ -442,6 +442,16 @@ class AdCampaignTest extends TestCase
         $this->assertSame(AdCampaign::ACTIVE, $campaign->status);
         $this->assertSame('pi_legacy_ad', $campaign->stripe_payment_intent_id);
         $this->assertNotNull($campaign->invoice_number);
+
+        $this->actingAs($company)
+            ->get(route('payments.index'))
+            ->assertOk()
+            ->assertDontSee('Стар банер');
+
+        $this->actingAs($company)
+            ->get(route('spending.index'))
+            ->assertOk()
+            ->assertSee('Стар банер');
     }
 
     /** @param array<string, mixed> $overrides */

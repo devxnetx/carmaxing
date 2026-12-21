@@ -276,17 +276,24 @@ class ListingPromotionTest extends TestCase
             ->get(route('payments.index'))
             ->assertOk()
             ->assertSee(__('messages.payment_history'))
+            ->assertSee(__('messages.payment_empty'))
+            ->assertDontSee('Gold');
+
+        $this->actingAs($owner)
+            ->get(route('spending.index'))
+            ->assertOk()
             ->assertSee('Gold')
-            ->assertSee(__('messages.payment_invoice'))
-            ->assertSee($listing->title);
+            ->assertSee($listing->fresh()->title);
 
         $promotion = ListingPromotion::query()->first();
-        $this->assertNotNull($promotion->invoice_number);
+        $this->assertNull($promotion->invoice_number);
 
         $this->actingAs($owner)
             ->get(route('payments.invoice', $promotion))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
+
+        $this->assertNotNull($promotion->fresh()->invoice_number);
 
         $this->actingAs($other)
             ->get(route('payments.invoice', $promotion))
@@ -300,9 +307,13 @@ class ListingPromotionTest extends TestCase
         $this->actingAs($owner, 'sanctum')
             ->getJson('/api/app/my/payments')
             ->assertOk()
-            ->assertJsonPath('data.0.plan_name', 'Gold')
-            ->assertJsonPath('data.0.state', 'active')
-            ->assertJsonPath('data.0.invoice_number', $promotion->invoice_number);
+            ->assertJsonCount(0, 'data');
+
+        $this->actingAs($owner, 'sanctum')
+            ->getJson('/api/app/my/spending')
+            ->assertOk()
+            ->assertJsonPath('data.0.reason', 'boost')
+            ->assertJsonPath('data.0.description', 'Gold — '.$listing->fresh()->title);
     }
 
     public function test_admin_sponsorships_and_payments_are_paginated(): void

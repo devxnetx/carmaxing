@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AdCampaign;
 use App\Models\CompanySetting;
 use App\Models\CreditNote;
 use App\Models\Invoice;
@@ -31,17 +30,6 @@ class PaymentHistoryController extends Controller
                 ->where('is_sample', false)
                 ->with('creditNotes')
                 ->orderByDesc('issued_at')
-                ->get(),
-            'payments' => $this->invoices->history($user),
-            'campaigns' => AdCampaign::query()
-                ->where('user_id', $user->id)
-                ->where('status', AdCampaign::ACTIVE)
-                ->whereNotNull('price_cents')
-                ->where(function ($query) {
-                    $query->whereNotNull('invoice_number')
-                        ->orWhereNotNull('stripe_payment_intent_id');
-                })
-                ->orderByDesc('id')
                 ->get(),
         ]);
     }

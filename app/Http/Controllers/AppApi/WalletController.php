@@ -3,17 +3,19 @@
 namespace App\Http\Controllers\AppApi;
 
 use App\Http\Controllers\Controller;
-use App\Models\WalletTransaction;
 use App\Services\Promotions\PromotionCheckoutException;
+use App\Services\Wallet\SpendingHistory;
 use App\Services\Wallet\WalletTopupService;
-use App\Support\Money;
 use App\Support\WalletAmounts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class WalletController extends Controller
 {
-    public function __construct(private WalletTopupService $topups) {}
+    public function __construct(
+        private WalletTopupService $topups,
+        private SpendingHistory $spendingHistory,
+    ) {}
 
     public function quote(Request $request): JsonResponse
     {
@@ -69,27 +71,16 @@ class WalletController extends Controller
 
     public function spending(Request $request): JsonResponse
     {
-        $rows = WalletTransaction::query()
-            ->where('user_id', $request->user()->id)
-            ->where('direction', WalletTransaction::DEBIT)
-            ->whereIn('reason', [
-                WalletTransaction::BOOST,
-                WalletTransaction::BANNER,
-                WalletTransaction::AUCTION_RENEWAL,
-            ])
-            ->with('listing')
-            ->orderByDesc('id')
-            ->get();
-
         return response()->json([
-            'data' => $rows->map(fn (WalletTransaction $row) => [
-                'id' => $row->id,
-                'reason' => $row->reason,
-                'description' => $row->description,
-                'listing_title' => $row->listing?->title,
-                'amount_label' => Money::euros((int) $row->amount_cents),
-                'balance_label' => Money::euros((int) $row->balance_after_cents),
-                'spent_at' => $row->created_at?->toIso8601String(),
+            'data' => $this->spendingHistory->forUser($request->user())->map(fn (array $row) => [
+                'id' => $row['id'],
+                'reason' => $row['reason'],
+                'description' => $row['description'],
+                'listing_title' => $row['listing_title'],
+                'amount_label' => $row['amount_label'],
+                'balance_label' => $row['balance_label'],
+                'spent_at' => $row['spent_at']?->toIso8601String(),
+                'detail' => $row['detail'],
             ])->values()->all(),
         ]);
     }

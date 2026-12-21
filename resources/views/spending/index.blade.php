@@ -14,14 +14,17 @@
                 <article class="card p-4">
                     <div class="flex items-start justify-between gap-3">
                         <div>
-                            <h2 class="font-semibold">{{ $row->description }}</h2>
-                            @if($row->listing?->title)
-                                <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ $row->listing->title }}</p>
+                            <h2 class="font-semibold">{{ $row['description'] }}</h2>
+                            @if($row['listing_title'])
+                                <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ $row['listing_title'] }}</p>
+                            @endif
+                            @if($row['detail'])
+                                <p class="mt-1 text-sm">{{ $row['detail'] }}</p>
                             @endif
                         </div>
-                        <p class="shrink-0 font-semibold text-brand-600">{{ \App\Support\Money::euros((int) $row->amount_cents) }}</p>
+                        <p class="shrink-0 font-semibold text-brand-600">{{ $row['amount_label'] }}</p>
                     </div>
-                    <p class="mt-3 text-sm text-[var(--color-text-muted)]">{{ $row->created_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') }}</p>
+                    <p class="mt-3 text-sm text-[var(--color-text-muted)]">{{ $row['spent_at']?->timezone('Europe/Sofia')->format('d.m.Y H:i') }}</p>
                 </article>
             @endforeach
         </div>
