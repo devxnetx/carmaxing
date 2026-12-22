@@ -46,6 +46,10 @@
 <nav class="phone-nav no-print" aria-label="{{ __('messages.mobile_nav') }}">
     <style>
         .phone-nav { display: none; }
+        :root {
+            /* 6 + 4 + 22 + 2 + 16 + 4 + 12, kept in step with the padding and label below */
+            --phone-nav-space: calc(66px + env(safe-area-inset-bottom, 0px));
+        }
         @media (max-width: 1023px) {
             .phone-nav {
                 display: flex;
@@ -56,7 +60,11 @@
                 z-index: 40;
                 background: var(--color-surface);
                 padding-top: 6px;
-                padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
+                padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+            }
+            body.pb-16 {
+                padding-top: env(safe-area-inset-top, 0px);
+                padding-bottom: var(--phone-nav-space);
             }
         }
         .phone-nav-item {
@@ -68,9 +76,9 @@
             gap: 2px;
             padding: 4px 0;
             color: var(--color-text-muted);
-            font-size: 10px;
-            font-weight: 500;
-            line-height: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 16px;
             text-decoration: none;
         }
         .phone-nav-item.is-on,

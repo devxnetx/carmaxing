@@ -75,7 +75,7 @@
 
 <div class="profile-phone lg:hidden">
     <style>
-        .profile-phone { background: var(--color-surface); min-height: calc(100dvh - 4.5rem); }
+        .profile-phone { background: var(--color-surface); min-height: calc(100dvh - var(--phone-nav-space, 4.5rem) - env(safe-area-inset-top, 0px)); }
         .profile-logout-row { display: flex; justify-content: flex-end; padding: 12px 16px 4px; }
         .profile-logout {
             display: inline-flex;
@@ -128,12 +128,11 @@
         .profile-row .profile-row-chevron { width: 18px; height: 18px; }
         .profile-row-label { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; }
         .profile-row-badge { color: var(--color-brand-600); font-size: 14px; font-weight: 700; }
-        .profile-switch { display: block; width: calc(100% - 32px); margin: 12px 16px 0; height: 48px; border: 0; border-radius: 12px; background: #facc15; color: #422006; font-size: 16px; font-weight: 800; cursor: pointer; }
+        button.profile-switch { width: 100%; border: 0; background: #facc15; color: #422006; font: inherit; text-align: left; cursor: pointer; }
+        button.profile-switch svg,
+        button.profile-switch .profile-row-label { color: #422006; }
+        button.profile-switch .profile-row-label { font-weight: 800; }
     </style>
-
-    @if($canSwitch)
-        <button type="button" class="profile-switch" @click="$dispatch('open-profile-switch')">{{ __('messages.switch_profile') }}</button>
-    @endif
 
     <div class="profile-logout-row">
         <form method="POST" action="{{ route('logout') }}">
@@ -169,6 +168,13 @@
     </div>
 
     <div class="profile-group">
+        @if($canSwitch)
+            <button type="button" class="profile-row profile-switch" @click="$dispatch('open-profile-switch')">
+                <x-icon name="user" />
+                <span class="profile-row-label">{{ __('messages.switch_profile') }}</span>
+                <x-icon name="chevron-right" class="profile-row-chevron" />
+            </button>
+        @endif
         @foreach($rows as $row)
             <a href="{{ $row['href'] }}" class="profile-row">
                 <x-icon :name="$row['icon']" />

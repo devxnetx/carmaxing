@@ -50,7 +50,8 @@
 
         <div class="py-1">
             @if($canSwitch)
-                <button type="button" @click="open = false; $dispatch('open-profile-switch')" class="mx-2 mb-1 flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-bold" style="width:calc(100% - 1rem);background:#facc15;color:#422006" role="menuitem">
+                <button type="button" @click="open = false; $dispatch('open-profile-switch')" class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-bold" style="background:#facc15;color:#422006" role="menuitem">
+                    <x-icon name="user" class="h-4 w-4" />
                     {{ __('messages.switch_profile') }}
                 </button>
             @endif

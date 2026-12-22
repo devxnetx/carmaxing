@@ -128,7 +128,7 @@
     action="{{ $formAction }}"
     enctype="multipart/form-data"
     novalidate
-    class="space-y-4"
+    class="listing-form space-y-4"
     x-data="listingFormWizard(@js($wizard))"
     @submit="submitForm($event)"
 >
@@ -136,7 +136,7 @@
     @if($listing->exists) @method('PUT') @endif
     <input type="hidden" name="currency" value="EUR">
 
-    <div class="sticky top-16 z-30 -mx-4 border-b border-[var(--color-border)] bg-[var(--color-surface)] lg:mx-0 lg:border lg:border-b-0" role="tablist" aria-label="{{ __('messages.new_listing') }}">
+    <div class="listing-wizard sticky top-16 z-30 -mx-4 border-b border-[var(--color-border)] bg-[var(--color-surface)] lg:mx-0 lg:border lg:border-b-0" role="tablist" aria-label="{{ __('messages.new_listing') }}">
         <div class="grid grid-cols-4">
             @foreach($wizard['labels'] as $index => $label)
                 <button
@@ -535,7 +535,7 @@
     </section>
     </div>
 
-    <div class="sticky bottom-16 z-30 -mx-4 flex items-center justify-between gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 lg:static lg:mx-0 lg:rounded-xl lg:border lg:px-4">
+    <div class="listing-dock sticky bottom-16 z-30 -mx-4 flex items-center justify-between gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 lg:static lg:mx-0 lg:rounded-xl lg:border lg:px-4">
         <a href="{{ $cancelUrl }}" class="btn-secondary" x-show="step === 0">{{ __('messages.cancel') }}</a>
         <button type="button" class="btn-secondary" x-show="step > 0" x-cloak @click="back()">{{ __('messages.form_previous') }}</button>
         <button type="button" class="btn-primary ml-auto" x-show="step < labels.length - 1" @click="next()">{{ __('messages.form_next') }}</button>
