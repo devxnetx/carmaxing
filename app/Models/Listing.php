@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ListingStatus;
+use App\Services\ListingChat;
 use App\Support\LocationCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -17,7 +18,8 @@ class Listing extends Model
     protected $fillable = [
         'user_id', 'company_id', 'brand_id', 'model_id', 'car_variant', 'ad_name', 'title', 'slug', 'description',
         'status', 'price', 'currency', 'price_negotiable', 'price_on_request', 'pricing_type',
-        'auction_start_price', 'auction_ends_at', 'accepted_bid_id', 'year', 'month', 'mileage',
+        'auction_start_price', 'auction_ends_at', 'accepted_bid_id',
+        'auction_ending_notified_at', 'auction_closed_notified_at', 'year', 'month', 'mileage',
         'mileage_unit', 'fuel_type', 'engine_power_hp', 'engine_displacement_cc',
         'transmission', 'drivetrain', 'body_type', 'color_exterior', 'color_interior',
         'doors', 'seats', 'euro_standard', 'registration_type', 'vin', 'region_id',
@@ -40,6 +42,8 @@ class Listing extends Model
             'published_at' => 'datetime',
             'archived_at' => 'datetime',
             'auction_ends_at' => 'datetime',
+            'auction_ending_notified_at' => 'datetime',
+            'auction_closed_notified_at' => 'datetime',
             'wltp_consumption' => 'decimal:1',
             'battery_capacity_kwh' => 'decimal:1',
         ];
@@ -249,6 +253,12 @@ class Listing extends Model
             return (int) $this->price;
         }
 
+        if ($this->accepted_bid_id) {
+            $accepted = $this->acceptedBid;
+
+            return (int) ($accepted->amount ?? $this->price);
+        }
+
         return max((int) ($this->auction_start_price ?? 0), $this->highestBidAmount(), (int) $this->price);
     }
 
@@ -365,6 +375,16 @@ class Listing extends Model
             'published_at' => $this->published_at ?? now(),
             'archived_at' => null,
         ]);
+    }
+
+    public function markSold(): void
+    {
+        $this->update([
+            'status' => ListingStatus::Sold,
+            'archived_at' => now(),
+        ]);
+
+        app(ListingChat::class)->closeForListing($this);
     }
 
     public function contactPhone(): ?string

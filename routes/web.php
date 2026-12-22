@@ -147,6 +147,7 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::put('/listings/{listing:slug}', [ListingController::class, 'update'])->name('listings.update');
     Route::post('/listings/{listing:slug}/archive', [ListingController::class, 'archive'])->name('listings.archive');
     Route::post('/listings/{listing:slug}/unarchive', [ListingController::class, 'unarchive'])->name('listings.unarchive');
+    Route::post('/listings/{listing:slug}/sold', [ListingController::class, 'sold'])->name('listings.sold');
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');

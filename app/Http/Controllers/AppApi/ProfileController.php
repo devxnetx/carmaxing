@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers\AppApi;
 
-use App\Enums\ListingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\FavoriteListing;
 use App\Models\Listing;
 use App\Models\Tender;
 use App\Rules\BulgarianPhoneLocal;
-use App\Services\ListingChat;
 use App\Services\ListingPersistenceService;
 use App\Support\AppApi\ListingPayload;
 use App\Support\PhoneNumber;
@@ -179,14 +177,10 @@ class ProfileController extends Controller
         return response()->json(['data' => ['id' => $listing->id, 'status' => $listing->status->value]]);
     }
 
-    public function sellListing(Request $request, string $id, ListingChat $chat): JsonResponse
+    public function sellListing(Request $request, string $id): JsonResponse
     {
         $listing = $this->ownedListing($request, $id);
-        $listing->update([
-            'status' => ListingStatus::Sold,
-            'archived_at' => now(),
-        ]);
-        $chat->closeForListing($listing);
+        $listing->markSold();
 
         return response()->json(['data' => ['id' => $listing->id, 'status' => $listing->status->value]]);
     }

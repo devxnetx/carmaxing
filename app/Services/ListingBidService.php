@@ -10,7 +10,10 @@ use Illuminate\Validation\ValidationException;
 
 class ListingBidService
 {
-    public function __construct(private ListingShowService $listingShow) {}
+    public function __construct(
+        private ListingShowService $listingShow,
+        private AuctionNotifier $notifier,
+    ) {}
 
     public function place(Listing $listing, User $bidder, int $amount): ListingBid
     {
@@ -24,16 +27,36 @@ class ListingBidService
             ]);
         }
 
+        $previousLeaderId = $listing->bids()
+            ->orderByDesc('amount')
+            ->orderByDesc('id')
+            ->value('user_id');
+
         $bid = $listing->bids()->create([
             'user_id' => $bidder->id,
             'amount' => $amount,
         ]);
 
+        $updates = [];
+
         if ($amount > (int) $listing->price) {
-            $listing->update(['price' => $amount]);
+            $updates['price'] = $amount;
+        }
+
+        $secondsLeft = $listing->auction_ends_at
+            ? now()->diffInSeconds($listing->auction_ends_at, false)
+            : 0;
+
+        if ($secondsLeft > 0 && $secondsLeft <= 120) {
+            $updates['auction_ends_at'] = $listing->auction_ends_at->copy()->addMinutes(2);
+        }
+
+        if ($updates !== []) {
+            $listing->update($updates);
         }
 
         $this->listingShow->forget($listing);
+        $this->notifier->bidPlaced($listing, $bidder, $amount, $previousLeaderId ? (int) $previousLeaderId : null);
 
         return $bid;
     }
@@ -44,18 +67,22 @@ class ListingBidService
             abort(403);
         }
 
-        if (! $listing->isAuction()) {
+        if (! $listing->isAuction() || $listing->status !== ListingStatus::Published || $listing->accepted_bid_id) {
             abort(404);
         }
 
-        ListingBid::query()
-            ->where('listing_id', $listing->id)
-            ->whereNotNull('accepted_at')
-            ->update(['accepted_at' => null]);
-
         $bid->update(['accepted_at' => now()]);
-        $listing->update(['accepted_bid_id' => $bid->id]);
+        $listing->update([
+            'accepted_bid_id' => $bid->id,
+            'price' => (int) $bid->amount,
+        ]);
+        $listing->markSold();
         $this->listingShow->forget($listing);
+        $bid->loadMissing('user');
+
+        if ($bid->user) {
+            $this->notifier->offerAccepted($listing, $bid->user, (int) $bid->amount);
+        }
     }
 
     private function assertOpen(Listing $listing, User $bidder): void

@@ -398,6 +398,10 @@ class ListingPayload
             return ['tone' => 'ended', 'text' => __('messages.auction_seller_accepted')];
         }
 
+        if ($viewer && (int) $viewer->id === (int) $listing->user_id) {
+            return ['tone' => 'ended', 'text' => __('messages.auction_closed_seller')];
+        }
+
         return ['tone' => 'ended', 'text' => __('messages.auction_over_pending')];
     }
 

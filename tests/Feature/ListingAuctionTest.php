@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ListingStatus;
+use App\Mail\AuctionNoticeMail;
 use App\Models\Listing;
 use App\Models\ListingBid;
 use App\Models\Region;
@@ -10,6 +12,7 @@ use App\Models\VehicleModel;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -110,7 +113,9 @@ class ListingAuctionTest extends TestCase
 
         $listing->refresh();
         $this->assertSame($lowBid->id, (int) $listing->accepted_bid_id);
-        $this->assertSame(6000, (int) $listing->price);
+        $this->assertSame(5000, (int) $listing->price);
+        $this->assertSame(ListingStatus::Sold, $listing->status);
+        $this->assertNotNull($listing->archived_at);
         $this->assertNotNull($lowBid->fresh()->accepted_at);
 
         $this->actingAs($highBidder)
@@ -123,7 +128,10 @@ class ListingAuctionTest extends TestCase
             'pricing_type' => 'auction',
             'price' => 5000,
         ]))->assertRedirect();
-        $this->assertSame($endsAt, $listing->fresh()->auction_ends_at->getTimestamp());
+        $fresh = $listing->fresh();
+        $this->assertSame($endsAt, $fresh->auction_ends_at->getTimestamp());
+        $this->assertSame(5000, (int) $fresh->price);
+        $this->assertSame(ListingStatus::Sold, $fresh->status);
     }
 
     public function test_guest_cannot_post_a_bid_and_search_filters_pricing_type(): void
@@ -151,6 +159,13 @@ class ListingAuctionTest extends TestCase
             ->json('data');
         $this->assertNotEmpty($cards[0]['auction_ends_at'] ?? null);
         $this->assertSame('auction', $cards[0]['pricing_type'] ?? null);
+
+        $listing->update(['auction_ends_at' => now()->subMinute()]);
+        $this->get(route('search', ['pricing_type' => 'auction']))
+            ->assertOk()
+            ->assertDontSee($listing->composeDisplayTitle(), false);
+        $closedCards = $this->getJson('/api/app/listings?pricing_type=auction')->json('data');
+        $this->assertFalse(collect($closedCards)->contains(fn ($row) => ($row['id'] ?? null) === $listing->id));
 
         $negotiable = Listing::query()->where('pricing_type', 'negotiable')->firstOrFail();
         $this->get(route('search', ['pricing_type' => 'negotiable']))
@@ -279,11 +294,18 @@ class ListingAuctionTest extends TestCase
             ->assertJsonPath('poll_interval_ms', 2000);
 
         Carbon::setTestNow($listing->fresh()->auction_ends_at->copy()->addMinute());
+        $this->app['auth']->forgetGuards();
         $this->getJson($state)
             ->assertOk()
             ->assertJsonPath('auction.open', false)
             ->assertJsonPath('notice.tone', 'ended')
             ->assertJsonPath('notice.text', __('messages.auction_over_pending'));
+
+        $this->actingAs($seller)->getJson($state)
+            ->assertOk()
+            ->assertJsonPath('auction.open', false)
+            ->assertJsonPath('notice.tone', 'ended')
+            ->assertJsonPath('notice.text', __('messages.auction_closed_seller'));
 
         $bidId = ListingBid::query()->where('user_id', $bidder->id)->value('id');
         $this->actingAs($seller)
@@ -314,6 +336,143 @@ class ListingAuctionTest extends TestCase
 
         $listing->update(['pricing_type' => 'fixed', 'accepted_bid_id' => null]);
         $this->getJson(route('listings.auction-state', $listing))->assertNotFound();
+    }
+
+    public function test_a_late_bid_adds_two_minutes_and_an_early_bid_does_not(): void
+    {
+        [, $listing] = $this->auctionListing();
+        $bidder = User::factory()->create();
+        Carbon::setTestNow(now());
+
+        $listing->update(['auction_ends_at' => now()->addMinutes(10)]);
+        $this->actingAs($bidder)->post(route('listings.bids.store', $listing), ['amount' => 5100])->assertRedirect();
+        $this->assertSame(now()->addMinutes(10)->getTimestamp(), $listing->fresh()->auction_ends_at->getTimestamp());
+
+        $endsAt = now()->addSeconds(90);
+        $listing->update(['auction_ends_at' => $endsAt]);
+        $this->actingAs($bidder)->post(route('listings.bids.store', $listing), ['amount' => 5200])->assertRedirect();
+        $this->assertSame($endsAt->copy()->addMinutes(2)->getTimestamp(), $listing->fresh()->auction_ends_at->getTimestamp());
+
+        Carbon::setTestNow();
+    }
+
+    public function test_auction_mail_goes_to_the_seller_the_outbid_bidder_and_the_winner(): void
+    {
+        [$seller, $listing] = $this->auctionListing();
+        $lowBidder = User::factory()->create(['locale' => 'en']);
+        $highBidder = User::factory()->create(['locale' => 'bg']);
+        Mail::fake();
+
+        $this->actingAs($lowBidder)->post(route('listings.bids.store', $listing), ['amount' => 5100])->assertRedirect();
+        $this->actingAs($highBidder)->post(route('listings.bids.store', $listing), ['amount' => 6200])->assertRedirect();
+
+        Mail::assertSent(AuctionNoticeMail::class, function (AuctionNoticeMail $mail) use ($seller) {
+            return $mail->kind === 'new_bid' && $mail->hasTo($seller->email);
+        });
+        Mail::assertSent(AuctionNoticeMail::class, function (AuctionNoticeMail $mail) use ($lowBidder) {
+            return $mail->kind === 'outbid' && $mail->hasTo($lowBidder->email) && $mail->amount === 6200;
+        });
+        Mail::assertNotSent(AuctionNoticeMail::class, function (AuctionNoticeMail $mail) use ($highBidder) {
+            return $mail->kind === 'outbid' && $mail->hasTo($highBidder->email);
+        });
+
+        $lowBid = ListingBid::query()->where('user_id', $lowBidder->id)->firstOrFail();
+        $this->actingAs($seller)->post(route('listings.bids.accept', [$listing, $lowBid]))->assertRedirect();
+
+        Mail::assertSent(AuctionNoticeMail::class, function (AuctionNoticeMail $mail) use ($lowBidder) {
+            return $mail->kind === 'you_won' && $mail->hasTo($lowBidder->email) && $mail->amount === 5100;
+        });
+        Mail::assertSent(AuctionNoticeMail::class, function (AuctionNoticeMail $mail) use ($highBidder) {
+            return $mail->kind === 'accepted_other' && $mail->hasTo($highBidder->email);
+        });
+
+        $this->assertSame(
+            'The auction for :vehicle has ended. You can still accept an offer. Continuing the auction later is a paid service from your balance.',
+            trans('messages.auction_mail_closed_seller', [], 'en'),
+        );
+        $this->assertSame(
+            'Търгът за :vehicle приключи. Все още можете да приемете оферта. Продължаването на търга по-късно е платена услуга от баланса.',
+            trans('messages.auction_mail_closed_seller', [], 'bg'),
+        );
+        $this->assertSame(
+            'The auction has ended. You can still accept an offer. Continuing it later is a paid service from your balance.',
+            trans('messages.auction_closed_seller', [], 'en'),
+        );
+        $this->assertSame(
+            'Търгът приключи. Все още можете да приемете оферта. Продължаването му по-късно е платена услуга от баланса.',
+            trans('messages.auction_closed_seller', [], 'bg'),
+        );
+    }
+
+    public function test_ending_and_closed_auction_emails_are_sent_once_and_the_car_stays_published(): void
+    {
+        [$seller, $listing] = $this->auctionListing();
+        $bidder = User::factory()->create();
+        $this->actingAs($bidder)->post(route('listings.bids.store', $listing), ['amount' => 5300])->assertRedirect();
+
+        Mail::fake();
+        Carbon::setTestNow(now());
+        $listing->update(['auction_ends_at' => now()->addMinutes(30)]);
+
+        $this->artisan('auctions:notify')->assertSuccessful();
+        $this->artisan('auctions:notify')->assertSuccessful();
+
+        Mail::assertSent(AuctionNoticeMail::class, function (AuctionNoticeMail $mail) use ($seller) {
+            return $mail->kind === 'ending_soon' && $mail->hasTo($seller->email);
+        });
+        Mail::assertSent(AuctionNoticeMail::class, function (AuctionNoticeMail $mail) use ($bidder) {
+            return $mail->kind === 'ending_soon' && $mail->hasTo($bidder->email);
+        });
+        Mail::assertSent(AuctionNoticeMail::class, 2);
+        $this->assertNotNull($listing->fresh()->auction_ending_notified_at);
+
+        $listing->update(['auction_ends_at' => now()->subMinute()]);
+        $this->artisan('auctions:notify')->assertSuccessful();
+        $this->artisan('auctions:notify')->assertSuccessful();
+
+        Mail::assertSent(AuctionNoticeMail::class, function (AuctionNoticeMail $mail) use ($seller) {
+            return $mail->kind === 'closed_seller' && $mail->hasTo($seller->email);
+        });
+        Mail::assertSent(AuctionNoticeMail::class, function (AuctionNoticeMail $mail) use ($bidder) {
+            return $mail->kind === 'closed_bidder' && $mail->hasTo($bidder->email);
+        });
+        Mail::assertSent(AuctionNoticeMail::class, 4);
+
+        $listing->refresh();
+        $this->assertSame(ListingStatus::Published, $listing->status);
+        $this->assertNull($listing->accepted_bid_id);
+        $this->assertNotNull($listing->auction_closed_notified_at);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_the_owner_can_mark_a_listing_sold_from_the_website(): void
+    {
+        [$seller, $listing] = $this->auctionListing();
+
+        $this->actingAs($seller)->get(route('listings.show', $listing))
+            ->assertOk()
+            ->assertSee(__('messages.mark_sold'), false);
+        $this->actingAs($seller)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(__('messages.mark_sold'), false);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('listings.sold', $listing))
+            ->assertForbidden();
+
+        $this->actingAs($seller)
+            ->post(route('listings.sold', $listing))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('success', __('messages.listing_sold'));
+
+        $listing->refresh();
+        $this->assertSame(ListingStatus::Sold, $listing->status);
+        $this->assertNotNull($listing->archived_at);
+
+        $this->actingAs($seller)
+            ->post(route('listings.sold', $listing))
+            ->assertForbidden();
     }
 
     /** @return array{0: User, 1: Listing} */

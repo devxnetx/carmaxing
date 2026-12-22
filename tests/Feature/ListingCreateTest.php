@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AccountType;
+use App\Models\Company;
+use App\Models\CompanyApiKey;
 use App\Models\Listing;
 use App\Models\ListingImage;
 use App\Models\Region;
@@ -135,6 +138,81 @@ class ListingCreateTest extends TestCase
             ->assertSessionHasErrors('mileage');
 
         $this->assertSame(1, Listing::query()->count());
+    }
+
+    public function test_price_power_engine_doors_and_seats_reject_values_past_the_column(): void
+    {
+        $this->seed(CatalogSeeder::class);
+
+        $user = User::factory()->create();
+        $model = VehicleModel::query()->firstOrFail();
+        $region = Region::query()->where('slug', 'sofia-grad')->firstOrFail();
+        $payload = [
+            'brand_id' => $model->brand_id,
+            'model_id' => $model->id,
+            'price' => 15000,
+            'currency' => 'EUR',
+            'year' => 2018,
+            'location_type' => 'bg',
+            'city' => $region->id.'::София',
+            'photo_order_submitted' => '1',
+            'engine_power_hp' => 65535,
+            'engine_displacement_cc' => 65535,
+            'doors' => 255,
+            'seats' => 255,
+        ];
+
+        $this->actingAs($user)->post('/listings', $payload)->assertRedirect();
+        $listing = Listing::query()->firstOrFail();
+        $this->assertSame(65535, (int) $listing->engine_power_hp);
+        $this->assertSame(65535, (int) $listing->engine_displacement_cc);
+        $this->assertSame(255, (int) $listing->doors);
+        $this->assertSame(255, (int) $listing->seats);
+
+        $this->actingAs($user)->from('/listings/create')->post('/listings', [
+            ...$payload,
+            'price' => 4294967296,
+            'engine_power_hp' => 65536,
+            'engine_displacement_cc' => 65536,
+            'doors' => 256,
+            'seats' => 256,
+        ])->assertRedirect('/listings/create')
+            ->assertSessionHasErrors(['price', 'engine_power_hp', 'engine_displacement_cc', 'doors', 'seats']);
+
+        $this->assertSame(1, Listing::query()->count());
+
+        $this->assertSame('Price cannot be higher than 4,294,967,295.', trans('messages.price_max', [], 'en'));
+        $this->assertSame('Цената не може да е над 4 294 967 295.', trans('messages.price_max', [], 'bg'));
+        $this->assertSame('Power cannot be higher than 65,535 hp.', trans('messages.engine_power_max', [], 'en'));
+        $this->assertSame('Мощността не може да е над 65 535 к.с.', trans('messages.engine_power_max', [], 'bg'));
+        $this->assertSame('Engine size cannot be higher than 65,535 cc.', trans('messages.engine_displacement_max', [], 'en'));
+        $this->assertSame('Обемът на двигателя не може да е над 65 535 см³.', trans('messages.engine_displacement_max', [], 'bg'));
+        $this->assertSame('Doors cannot be higher than 255.', trans('messages.doors_max', [], 'en'));
+        $this->assertSame('Вратите не могат да са повече от 255.', trans('messages.doors_max', [], 'bg'));
+        $this->assertSame('Seats cannot be higher than 255.', trans('messages.seats_max', [], 'en'));
+        $this->assertSame('Местата не могат да са повече от 255.', trans('messages.seats_max', [], 'bg'));
+
+        $owner = User::factory()->create([
+            'account_type' => AccountType::Company,
+            'onboarding_completed_at' => now(),
+        ]);
+        $company = Company::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'Cap Dealer',
+            'slug' => 'cap-dealer',
+        ]);
+        $generated = CompanyApiKey::generate('caps', $company);
+
+        $this->postJson('/api/v1/listings', [
+            'brand_id' => $model->brand_id,
+            'model_id' => $model->id,
+            'price' => 4294967296,
+            'currency' => 'EUR',
+            'year' => 2018,
+            'engine_power_hp' => 65536,
+        ], [
+            'Authorization' => 'Bearer '.$generated['plain_key'],
+        ])->assertStatus(422)->assertJsonValidationErrors(['price', 'engine_power_hp']);
     }
 
     public function test_price_on_request_stores_zero_price(): void

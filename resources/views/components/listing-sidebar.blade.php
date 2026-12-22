@@ -367,6 +367,12 @@
                         </form>
                     @endif
                 </div>
+                @unless($listing->status->isInactive())
+                    <form method="POST" action="{{ route('listings.sold', $listing) }}" class="mt-2">
+                        @csrf
+                        <button type="submit" class="btn-secondary w-full">{{ __('messages.mark_sold') }}</button>
+                    </form>
+                @endunless
             @endif
         @endauth
     </div>
@@ -537,6 +543,11 @@
                         }
                     }
                     applyOffers(data.bids);
+                    if (data.auction && data.auction.ends_at) {
+                        document.querySelectorAll('[data-auction-clock]').forEach(function (clock) {
+                            clock.dispatchEvent(new CustomEvent('auction-ends', { detail: data.auction.ends_at }));
+                        });
+                    }
                     announce(data);
                 }
 

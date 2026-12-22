@@ -60,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('digests:new-listings')->dailyAt('08:05');
 
         $schedule->command('tenders:close-expired')->everyMinute();
+        $schedule->command('auctions:notify')->everyMinute();
 
         $schedule->command('imports:reset-stale')->everyFifteenMinutes();
 

@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\LeadContactedStatus;
+use App\Jobs\SyncLeadListingCounts;
 use App\Mail\LeadInviteMail;
 use App\Models\Company;
 use App\Models\Lead;
+use App\Models\LeadExtractionRun;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Leads\LeadExtractionService;
@@ -65,6 +67,10 @@ class AdminLeadsTest extends TestCase
             ->get(route('admin.leads.index'))
             ->assertOk()
             ->assertSee(__('admin.nav_leads'))
+            ->assertSee(__('admin.nav_contact_messages'))
+            ->assertSee(__('admin.nav_site_news'))
+            ->assertSee(route('admin.contact-messages.index'), false)
+            ->assertSee(route('admin.site-news.index'), false)
             ->assertSee(route('admin.leads.create'), false)
             ->assertDontSee('id="lead_name"', false)
             ->assertDontSee(__('admin.nav_email_campaigns'))
@@ -162,7 +168,7 @@ class AdminLeadsTest extends TestCase
             ->post(route('admin.leads.refresh-counts'))
             ->assertRedirect();
 
-        Queue::assertPushed(\App\Jobs\SyncLeadListingCounts::class);
+        Queue::assertPushed(SyncLeadListingCounts::class);
     }
 
     public function test_send_invite_requires_email(): void
@@ -234,7 +240,7 @@ class AdminLeadsTest extends TestCase
             'mobile_bg_url' => 'https://existing-dealer.mobile.bg',
         ]);
 
-        $run = \App\Models\LeadExtractionRun::query()->create([
+        $run = LeadExtractionRun::query()->create([
             'source_url' => 'https://www.mobile.bg/dealers/location-grad-sofiya',
             'city_slug' => 'grad-sofiya',
             'city_label' => 'Sofiya',

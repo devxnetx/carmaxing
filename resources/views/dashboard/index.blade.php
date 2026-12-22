@@ -157,6 +157,12 @@
                             <x-icon name="pencil" class="h-4 w-4" />
                             {{ __('messages.edit') }}
                         </a>
+                        <form method="POST" action="{{ route('listings.sold', $listing) }}">
+                            @csrf
+                            <button type="submit" class="btn-secondary w-full justify-start">
+                                {{ __('messages.mark_sold') }}
+                            </button>
+                        </form>
                     @endif
                     <a href="{{ route('listings.show', $listing) }}" class="btn-secondary w-full justify-start">
                         <x-icon name="eye" class="h-4 w-4" />
@@ -229,6 +235,12 @@
                                         <x-icon name="pencil" class="h-4 w-4" />
                                         {{ __('messages.edit') }}
                                     </a>
+                                    <form method="POST" action="{{ route('listings.sold', $listing) }}">
+                                        @csrf
+                                        <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-surface-3)]">
+                                            {{ __('messages.mark_sold') }}
+                                        </button>
+                                    </form>
                                 @endif
                             </div>
                         </td>

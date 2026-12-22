@@ -90,11 +90,20 @@ class ListingController extends Controller
 
     public function auction(string $id): JsonResponse
     {
-        $listing = $this->publishedListing($id, []);
+        abort_unless(ctype_digit($id), 404);
+
+        $listing = Listing::query()->findOrFail((int) $id);
         abort_unless($listing->isAuction(), 404);
 
+        $viewer = auth('sanctum')->user();
+        $isOwner = $viewer && $viewer->id === $listing->user_id;
+        abort_unless(
+            $listing->status === ListingStatus::Published || $listing->status->isInactive() || $isOwner,
+            404,
+        );
+
         return response()->json([
-            'data' => ListingPayload::auctionPoll($listing, auth('sanctum')->user()),
+            'data' => ListingPayload::auctionPoll($listing, $viewer),
         ]);
     }
 
@@ -112,6 +121,7 @@ class ListingController extends Controller
             'bid_id' => $bid->id,
             'current_price' => $listing->currentPriceAmount(),
             'minimum_bid' => $listing->nextBidMinimum(),
+            'ends_at' => $listing->auction_ends_at?->toIso8601String(),
         ]);
     }
 

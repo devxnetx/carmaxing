@@ -25,6 +25,11 @@ class ListingPersistenceService
         $this->prepareMileage($request);
         $data = $request->validate($this->rules($request), [
             'mileage.max' => __('messages.mileage_max'),
+            'price.max' => __('messages.price_max'),
+            'engine_power_hp.max' => __('messages.engine_power_max'),
+            'engine_displacement_cc.max' => __('messages.engine_displacement_max'),
+            'doors.max' => __('messages.doors_max'),
+            'seats.max' => __('messages.seats_max'),
         ]);
 
         $data = $this->applyPricingType($listing, $request, $data);
@@ -91,21 +96,21 @@ class ListingPersistenceService
             'description' => ['nullable', 'string'],
             'pricing_type' => ['nullable', 'in:fixed,negotiable,auction'],
             'price_on_request' => ['boolean'],
-            'price' => [Rule::requiredIf($this->priceIsRequired($request)), 'nullable', 'integer', 'min:0'],
+            'price' => [Rule::requiredIf($this->priceIsRequired($request)), 'nullable', 'integer', 'min:0', 'max:4294967295'],
             'currency' => ['required', 'in:EUR,BGN,USD'],
             'price_negotiable' => ['boolean'],
             'year' => ['required', 'integer', 'min:1950', 'max:'.(date('Y') + 1)],
             'mileage' => ['nullable', 'integer', 'min:0', 'max:9999999'],
             'fuel_type' => ['nullable', 'string'],
-            'engine_power_hp' => ['nullable', 'integer'],
-            'engine_displacement_cc' => ['nullable', 'integer'],
+            'engine_power_hp' => ['nullable', 'integer', 'min:0', 'max:65535'],
+            'engine_displacement_cc' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'transmission' => ['nullable', 'string'],
             'drivetrain' => ['nullable', 'string'],
             'body_type' => ['nullable', 'string'],
             'color_exterior' => ['nullable', 'string'],
             'color_interior' => ['nullable', 'string'],
-            'doors' => ['nullable', 'integer'],
-            'seats' => ['nullable', 'integer'],
+            'doors' => ['nullable', 'integer', 'min:0', 'max:255'],
+            'seats' => ['nullable', 'integer', 'min:0', 'max:255'],
             'euro_standard' => ['nullable', 'string'],
             'registration_type' => ['nullable', 'string'],
             'vin' => ['nullable', 'string', 'max:17'],
@@ -225,8 +230,14 @@ class ListingPersistenceService
             $data['auction_start_price'] = $hasBids
                 ? (int) ($listing->auction_start_price ?: $start)
                 : $start;
-            $highest = $hasBids ? (int) $listing->bids()->max('amount') : 0;
-            $data['price'] = max($data['auction_start_price'], $highest);
+
+            if ($listing->accepted_bid_id) {
+                $listing->loadMissing('acceptedBid');
+                $data['price'] = (int) ($listing->acceptedBid->amount ?? $listing->price);
+            } else {
+                $highest = $hasBids ? (int) $listing->bids()->max('amount') : 0;
+                $data['price'] = max($data['auction_start_price'], $highest);
+            }
 
             if ($listing->pricing_type !== 'auction' || $listing->auction_ends_at === null) {
                 $data['auction_ends_at'] = now()->addDays(14);

@@ -132,13 +132,13 @@ class ListingApiController extends Controller
             'ad_name' => ['nullable', 'string', 'max:160'],
             'title' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'price' => ['integer', 'min:0'],
+            'price' => ['integer', 'min:0', 'max:4294967295'],
             'price_on_request' => ['boolean'],
             'currency' => ['in:EUR,BGN,USD'],
             'year' => ['integer', 'min:1950'],
             'mileage' => ['nullable', 'integer', 'min:0', 'max:9999999'],
             'fuel_type' => ['nullable', 'string'],
-            'engine_power_hp' => ['nullable', 'integer'],
+            'engine_power_hp' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'transmission' => ['nullable', 'string'],
             'drivetrain' => ['nullable', 'string'],
             'body_type' => ['nullable', 'string'],
@@ -159,6 +159,8 @@ class ListingApiController extends Controller
 
         $data = $request->validate($rules, [
             'mileage.max' => __('messages.mileage_max'),
+            'price.max' => __('messages.price_max'),
+            'engine_power_hp.max' => __('messages.engine_power_max'),
         ]);
 
         if ($request->boolean('price_on_request')) {

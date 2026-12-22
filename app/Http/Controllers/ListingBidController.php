@@ -22,10 +22,13 @@ class ListingBidController extends Controller
         $bid = $this->bids->place($listing, $request->user(), (int) $data['amount']);
 
         if ($request->expectsJson()) {
+            $fresh = $listing->fresh();
+
             return response()->json([
                 'bid_id' => $bid->id,
                 'amount' => $bid->amount,
-                'current_price' => $listing->fresh()->currentPriceAmount(),
+                'current_price' => $fresh->currentPriceAmount(),
+                'ends_at' => $fresh->auction_ends_at?->toIso8601String(),
             ]);
         }
 

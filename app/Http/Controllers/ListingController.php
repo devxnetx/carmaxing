@@ -73,7 +73,10 @@ class ListingController extends Controller
         $isOwner = $viewer && $viewer->id === $listing->user_id;
 
         abort_unless($listing->isAuction(), 404);
-        abort_unless($listing->status === ListingStatus::Published || $isOwner, 404);
+        abort_unless(
+            $listing->status === ListingStatus::Published || $listing->status->isInactive() || $isOwner,
+            404,
+        );
 
         return response()->json(ListingPayload::auctionPoll($listing, $viewer));
     }
@@ -143,6 +146,16 @@ class ListingController extends Controller
         return redirect()
             ->route('dashboard', ['tab' => 'archived'])
             ->with('success', __('messages.listing_unarchived'));
+    }
+
+    public function sold(Listing $listing)
+    {
+        abort_unless(auth()->id() === $listing->user_id, 403);
+        abort_unless(! $listing->status->isInactive(), 403);
+
+        $listing->markSold();
+
+        return redirect()->route('dashboard')->with('success', __('messages.listing_sold'));
     }
 
     private function authorizeListing(): void

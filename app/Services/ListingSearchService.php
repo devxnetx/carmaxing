@@ -202,7 +202,9 @@ class ListingSearchService
         }
 
         if ($type === 'auction') {
-            $query->where('pricing_type', 'auction');
+            $query->where('pricing_type', 'auction')
+                ->whereNull('accepted_bid_id')
+                ->where('auction_ends_at', '>', now());
         }
     }
 
