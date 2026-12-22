@@ -81,7 +81,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             try {
-                RequestLocale::apply($request);
+                RequestLocale::apply($request, ensureSession: true);
             } catch (Throwable) {
                 app()->setLocale(config('app.locale', 'bg'));
             }
