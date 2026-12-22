@@ -3,13 +3,14 @@
 namespace App\Services\MobileBg;
 
 use App\Enums\ListingStatus;
-use App\Support\HtmlToPlainText;
 use App\Models\Company;
 use App\Models\Listing;
 use App\Models\ListingImage;
 use App\Models\MobileBgImportRun;
 use App\Services\ImageProcessor;
+use App\Services\ListingLifecycle;
 use App\Services\ListingShowService;
+use App\Support\HtmlToPlainText;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -143,6 +144,10 @@ class MobileBgImporter
             }
 
             $listing->save();
+
+            if ($listing->status === ListingStatus::Published) {
+                app(ListingLifecycle::class)->ensureClock($listing);
+            }
 
             if ($syncImages && $ad->imageUrls !== []) {
                 $this->syncImages($listing, $ad->imageUrls);

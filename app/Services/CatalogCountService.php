@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\ListingStatus;
 use App\Enums\SearchScope;
 use App\Enums\TenderStatus;
 use App\Models\AuctionLot;
@@ -14,6 +13,8 @@ use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
 use App\Support\CatalogCache;
 use App\Support\LocationCatalog;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 class CatalogCountService
@@ -244,7 +245,7 @@ class CatalogCountService
     private function loadBrandCounts(SearchScope $scope): array
     {
         $query = match ($scope) {
-            SearchScope::Listings => Listing::query()->where('status', ListingStatus::Published),
+            SearchScope::Listings => Listing::query()->inMarket(),
             SearchScope::Imports => AuctionLot::query(),
             SearchScope::Auctions => Tender::query()
                 ->where('status', TenderStatus::Active)
@@ -264,7 +265,7 @@ class CatalogCountService
     private function loadModelCounts(SearchScope $scope): array
     {
         $query = match ($scope) {
-            SearchScope::Listings => Listing::query()->where('status', ListingStatus::Published),
+            SearchScope::Listings => Listing::query()->inMarket(),
             SearchScope::Imports => AuctionLot::query(),
             SearchScope::Auctions => Tender::query()
                 ->where('status', TenderStatus::Active)
@@ -285,7 +286,7 @@ class CatalogCountService
     {
         return $this->intMap(
             Listing::query()
-                ->where('status', ListingStatus::Published)
+                ->inMarket()
                 ->where(function ($query) {
                     $query->whereNull('country_code')
                         ->orWhere('country_code', LocationCatalog::BULGARIA_CODE);
@@ -297,7 +298,7 @@ class CatalogCountService
         );
     }
 
-    /** @param  \Illuminate\Support\Collection<int|string, mixed>  $counts
+    /** @param  Collection<int|string, mixed>  $counts
      * @return array<int, int>
      */
     private function intMap($counts): array
@@ -311,9 +312,9 @@ class CatalogCountService
         return $mapped;
     }
 
-    private function listingsForPlace(string $place, ?int $regionId): \Illuminate\Database\Eloquent\Builder
+    private function listingsForPlace(string $place, ?int $regionId): Builder
     {
-        $query = Listing::query()->where('status', ListingStatus::Published);
+        $query = Listing::query()->inMarket();
 
         if ($regionId) {
             return $query->where('region_id', $regionId);
@@ -347,7 +348,7 @@ class CatalogCountService
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, VehicleModel>  $models
+     * @param  Collection<int, VehicleModel>  $models
      * @param  array<int, int>  $modelCounts
      * @return list<array<string, mixed>>
      */
@@ -378,7 +379,7 @@ class CatalogCountService
     private function loadCityCountsForRegion(int $regionId): array
     {
         return Listing::query()
-            ->where('status', ListingStatus::Published)
+            ->inMarket()
             ->where('region_id', $regionId)
             ->whereNotNull('city')
             ->where('city', '!=', '')

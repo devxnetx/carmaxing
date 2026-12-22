@@ -57,6 +57,7 @@ class ListingBidService
 
         $this->listingShow->forget($listing);
         $this->notifier->bidPlaced($listing, $bidder, $amount, $previousLeaderId ? (int) $previousLeaderId : null);
+        app(ProductEvents::class)->record(ProductEvents::BID, $listing->id, $bidder->id, app(ProductEvents::class)->source());
 
         return $bid;
     }

@@ -8,6 +8,7 @@ use App\Models\VehicleBrand;
 use App\Services\AuctionLotSearchService;
 use App\Services\CatalogCountService;
 use App\Services\ListingSearchService;
+use App\Services\ProductEvents;
 use App\Services\SearchFilterHelper;
 use App\Services\SearchHistoryService;
 use App\Services\TenderSearchService;
@@ -71,6 +72,15 @@ class SearchController extends Controller
     {
         $listings = $this->listingSearch->search($request);
         $promoted = $this->listingSearch->pinnedPromotions($request);
+
+        if ($request->integer('page', 1) <= 1) {
+            app(ProductEvents::class)->record(
+                ProductEvents::SEARCH,
+                null,
+                $request->user()?->id,
+                app(ProductEvents::class)->source($request),
+            );
+        }
 
         $favoritedIds = auth()->check()
             ? auth()->user()->favorites()->pluck('listing_id')->all()

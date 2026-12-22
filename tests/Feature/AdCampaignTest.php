@@ -41,7 +41,7 @@ class AdCampaignTest extends TestCase
     public function test_paid_impressions_beat_affiliate_and_mobile_skips_a_desktop_only_banner(): void
     {
         Storage::fake('public');
-        $this->campaign([
+        $affiliate = $this->campaign([
             'name' => 'Affiliate',
             'tracking_type' => AdCampaign::AFFILIATE,
             'link' => 'https://profitshare.bg/l/affiliate',
@@ -59,19 +59,19 @@ class AdCampaignTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('https://profitshare.bg/l/paid', false)
-            ->assertDontSee('https://profitshare.bg/l/affiliate', false);
+            ->assertSee(route('ads.click', $paid), false)
+            ->assertDontSee(route('ads.click', $affiliate), false);
 
         $this->assertSame(1, $paid->refresh()->impressions_served);
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('https://profitshare.bg/l/affiliate', false)
-            ->assertDontSee('https://profitshare.bg/l/paid', false);
+            ->assertSee(route('ads.click', $affiliate), false)
+            ->assertDontSee(route('ads.click', $paid), false);
 
         $this->get(route('home'), ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'])
             ->assertOk()
-            ->assertDontSee('https://profitshare.bg/l/affiliate', false)
+            ->assertDontSee(route('ads.click', $affiliate), false)
             ->assertDontSee('text-3xl font-bold tracking-tight', false);
     }
 
@@ -114,7 +114,7 @@ class AdCampaignTest extends TestCase
         $this->actingAs($company)
             ->get(route('home'), ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'])
             ->assertOk()
-            ->assertSee('https://profitshare.bg/l/4042825', false);
+            ->assertSee(route('ads.click', $campaign), false);
 
         $this->actingAs($company)
             ->get(route('campaigns.invoice', $campaign))
@@ -184,7 +184,7 @@ class AdCampaignTest extends TestCase
             ]);
         }
 
-        $this->campaign([
+        $between = $this->campaign([
             'spot' => AdSpot::BetweenListingCards->value,
             'link' => 'https://profitshare.bg/l/between',
             'desktop_image_path' => 'campaigns/between.jpg',
@@ -192,7 +192,7 @@ class AdCampaignTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('https://profitshare.bg/l/between', false);
+            ->assertSee(route('ads.click', $between), false);
     }
 
     public function test_the_listing_sidebar_spot_is_buyable_and_desktop_only(): void
@@ -272,13 +272,13 @@ class AdCampaignTest extends TestCase
 
         $this->get(route('listings.show', $listing), $phone)
             ->assertOk()
-            ->assertDontSee('https://profitshare.bg/l/sidebar', false);
+            ->assertDontSee(route('ads.click', $campaign), false);
 
         $this->assertSame(0, $campaign->refresh()->impressions_served);
 
         $this->get(route('listings.show', $listing))
             ->assertOk()
-            ->assertSee('https://profitshare.bg/l/sidebar', false)
+            ->assertSee(route('ads.click', $campaign), false)
             ->assertSee('ad-desktop-only', false)
             ->assertSee(__('ads.sponsored'));
 
@@ -307,7 +307,7 @@ class AdCampaignTest extends TestCase
 
         $this->get(route('ads.rail'))
             ->assertOk()
-            ->assertSee('https://profitshare.bg/l/rails', false)
+            ->assertSee(route('ads.click', $campaign), false)
             ->assertDontSee('data-adsense-slot', false);
 
         $this->assertSame(1, $campaign->refresh()->impressions_served);
@@ -353,7 +353,7 @@ class AdCampaignTest extends TestCase
             ->assertSee('data-adsense-slot="160600"', false)
             ->assertDontSee('src="https://pagead2.googlesyndication.com', false);
 
-        $this->campaign([
+        $below = $this->campaign([
             'spot' => AdSpot::HomeBelowSearch->value,
             'link' => 'https://profitshare.bg/l/below',
             'desktop_image_path' => 'campaigns/below.jpg',
@@ -362,7 +362,7 @@ class AdCampaignTest extends TestCase
         $this->withCookie((string) config('cookies.consent_cookie'), $consent)
             ->get(route('home'))
             ->assertOk()
-            ->assertSee('https://profitshare.bg/l/below', false)
+            ->assertSee(route('ads.click', $below), false)
             ->assertDontSee('data-adsense-slot="72890"', false);
     }
 

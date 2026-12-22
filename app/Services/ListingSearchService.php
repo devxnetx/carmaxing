@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\ListingStatus;
 use App\Models\Listing;
 use App\Support\GeoCatalog;
 use App\Support\LocationCatalog;
@@ -19,7 +18,7 @@ class ListingSearchService
     {
         $query = Listing::query()
             ->with($this->gridRelations())
-            ->where('status', ListingStatus::Published);
+            ->inMarket();
 
         $this->applyFilters($query, $request);
 
@@ -52,7 +51,7 @@ class ListingSearchService
 
         $query = Listing::query()
             ->with($this->gridRelations())
-            ->where('status', ListingStatus::Published)
+            ->inMarket()
             ->whereHas('promotions', fn ($query) => $query->active());
 
         $this->applyFilters($query, $request);
@@ -68,7 +67,7 @@ class ListingSearchService
 
     public function count(Request $request): int
     {
-        $query = Listing::query()->where('status', ListingStatus::Published);
+        $query = Listing::query()->inMarket();
         $this->applyFilters($query, $request);
 
         return $query->count();
@@ -265,7 +264,7 @@ class ListingSearchService
         $query = Listing::query()
             ->select(['id', 'slug', 'title', 'price', 'price_on_request', 'latitude', 'longitude', 'brand_id', 'model_id', 'car_variant', 'ad_name'])
             ->with(['brand', 'model.parent'])
-            ->where('status', ListingStatus::Published)
+            ->inMarket()
             ->whereNotNull('latitude')
             ->whereNotNull('longitude');
 

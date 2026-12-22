@@ -32,6 +32,7 @@ class AdCampaign extends Model
         'ends_at',
         'impression_limit',
         'impressions_served',
+        'clicks',
         'priority',
         'price_cents',
         'currency',
@@ -52,6 +53,7 @@ class AdCampaign extends Model
             'issued_at' => 'datetime',
             'impression_limit' => 'integer',
             'impressions_served' => 'integer',
+            'clicks' => 'integer',
             'priority' => 'integer',
             'price_cents' => 'integer',
             'is_paused' => 'boolean',
@@ -66,6 +68,17 @@ class AdCampaign extends Model
     public function isImpression(): bool
     {
         return $this->tracking_type === self::IMPRESSIONS;
+    }
+
+    public function clickRate(): ?float
+    {
+        $impressions = (int) $this->impressions_served;
+
+        if ($impressions < 1) {
+            return null;
+        }
+
+        return round(((int) $this->clicks) / $impressions * 100, 1);
     }
 
     public function isPaid(): bool

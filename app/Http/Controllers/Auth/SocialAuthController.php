@@ -7,6 +7,8 @@ use App\Mail\WelcomeMail;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\AppLoginCode;
+use App\Services\Attribution;
+use App\Services\ProductEvents;
 use App\Services\SocialAvatarService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -134,7 +136,9 @@ class SocialAuthController extends Controller
                 'name' => $socialUser->getName() ?? $socialUser->getNickname() ?? 'User',
                 'email' => $socialUser->getEmail(),
                 'email_verified_at' => now(),
+                ...app(Attribution::class)->columns(),
             ]);
+            app(ProductEvents::class)->record(ProductEvents::ACCOUNT, null, $user->id, 'web');
             $isNewUser = true;
         }
 

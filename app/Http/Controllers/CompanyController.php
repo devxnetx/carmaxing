@@ -23,7 +23,7 @@ class CompanyController extends Controller
     public function show(Company $company): View
     {
         $brandIds = Listing::query()
-            ->published()
+            ->inMarket()
             ->where('company_id', $company->id)
             ->distinct()
             ->pluck('brand_id');
@@ -34,7 +34,7 @@ class CompanyController extends Controller
             ->get();
 
         $listingsQuery = Listing::query()
-            ->published()
+            ->inMarket()
             ->where('company_id', $company->id)
             ->with(['brand', 'model.parent', 'images', 'region', 'features', 'company'])
             ->when(request()->filled('ad_number'), fn ($q) => $q->where('ad_number', request()->integer('ad_number')))

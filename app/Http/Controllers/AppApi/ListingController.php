@@ -11,6 +11,7 @@ use App\Models\ListingInquiry;
 use App\Models\ListingReport;
 use App\Services\ListingBidService;
 use App\Services\ListingSearchService;
+use App\Services\ProductEvents;
 use App\Support\AppApi\ListingPayload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,10 @@ class ListingController extends Controller
         $perPage = min(max($request->integer('per_page', 20), 1), 50);
         $page = $this->search->search($request, $perPage);
         $pinned = $this->search->pinnedPromotions($request);
+
+        if ($request->integer('page', 1) <= 1) {
+            app(ProductEvents::class)->record(ProductEvents::SEARCH, null, $request->user()?->id, 'app');
+        }
         $pinned->each(fn (Listing $listing) => $listing->setAttribute('promotion_list_key', 'pin-'.$listing->id));
         $ids = $page->getCollection()->pluck('id')
             ->merge($pinned->pluck('id'))
@@ -55,18 +60,19 @@ class ListingController extends Controller
             'region',
             'images',
             'user' => fn ($query) => $query->withCount([
-                'listings as listings_count' => fn ($listings) => $listings->where('status', ListingStatus::Published),
+                'listings as listings_count' => fn ($listings) => $listings->inMarket(),
             ]),
             'features.category',
             'priceChanges',
             'company' => fn ($query) => $query->withCount([
-                'listings as listings_count' => fn ($listings) => $listings->where('status', ListingStatus::Published),
+                'listings as listings_count' => fn ($listings) => $listings->inMarket(),
             ]),
         ]);
 
         $viewer = auth('sanctum')->user();
         if (! $viewer || $viewer->id !== $listing->user_id) {
             $listing->increment('views_count');
+            app(ProductEvents::class)->record(ProductEvents::LISTING_VIEW, $listing->id, $viewer?->id, 'app');
         }
 
         $favorited = $this->favoritedIds([$listing->id]) !== [];
@@ -140,7 +146,9 @@ class ListingController extends Controller
 
     public function phoneClick(string $id): Response
     {
-        $this->publishedListing($id, [])->increment('phone_clicks_count');
+        $listing = $this->publishedListing($id, []);
+        $listing->increment('phone_clicks_count');
+        app(ProductEvents::class)->record(ProductEvents::PHONE, $listing->id, auth('sanctum')->id(), 'app');
 
         return response()->noContent();
     }
@@ -192,6 +200,7 @@ class ListingController extends Controller
             'created_at' => now(),
         ]);
         $listing->increment('inquiries_count');
+        app(ProductEvents::class)->record(ProductEvents::MESSAGE, $listing->id, $request->user()->id, 'app');
 
         return response()->json(['message' => __('messages.inquiry_sent')]);
     }
@@ -216,7 +225,7 @@ class ListingController extends Controller
     private function relatedCards(Listing $listing, string $kind): array
     {
         $query = Listing::query()
-            ->published()
+            ->inMarket()
             ->where('id', '!=', $listing->id)
             ->with(['brand', 'model', 'images', 'region'])
             ->latest('published_at')

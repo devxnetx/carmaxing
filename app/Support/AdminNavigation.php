@@ -46,6 +46,7 @@ class AdminNavigation
                     ['route' => 'admin.leads.index', 'label' => __('admin.nav_leads'), 'icon' => 'user'],
                     ['route' => 'admin.contact-messages.index', 'label' => __('admin.nav_contact_messages'), 'icon' => 'send'],
                     ['route' => 'admin.site-news.index', 'label' => __('admin.nav_site_news'), 'icon' => 'bell'],
+                    ['route' => 'admin.funnel', 'label' => __('admin.nav_funnel'), 'icon' => 'activity'],
                 ],
             ],
             [
@@ -75,6 +76,7 @@ class AdminNavigation
                     ['route' => 'admin.payments.index', 'label' => __('admin.sales_payments_heading'), 'icon' => 'receipt'],
                     ['route' => 'admin.campaigns.index', 'label' => __('admin.nav_campaigns'), 'icon' => 'image'],
                     ['route' => 'admin.campaign-prices.edit', 'label' => __('admin.nav_campaign_prices'), 'icon' => 'cog'],
+                    ['route' => 'admin.listing-prices.edit', 'label' => __('admin.nav_listing_prices'), 'icon' => 'receipt'],
                     ['route' => 'admin.accounting.edit', 'label' => __('admin.nav_accounting'), 'icon' => 'building'],
                     ['route' => 'admin.accounting.exports', 'label' => __('admin.nav_accounting_exports'), 'icon' => 'receipt'],
                 ],
@@ -239,6 +241,7 @@ class AdminNavigation
             'admin.leads' => self::MARKETING,
             'admin.contact-messages' => self::MARKETING,
             'admin.site-news' => self::MARKETING,
+            'admin.funnel' => self::MARKETING,
             'admin.imports' => self::DEVELOPER,
             'admin.settings' => self::DEVELOPER,
             'admin.api-keys' => self::DEVELOPER,
@@ -248,6 +251,7 @@ class AdminNavigation
             'admin.payments' => self::SALES,
             'admin.campaigns' => self::SALES,
             'admin.campaign-prices' => self::SALES,
+            'admin.listing-prices' => self::SALES,
             'admin.accounting' => self::SALES,
         ];
     }

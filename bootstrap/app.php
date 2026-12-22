@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AuthenticateBidCarsImportApiKey;
 use App\Http\Middleware\AuthenticateCompanyApiKey;
+use App\Http\Middleware\CaptureAttribution;
 use App\Http\Middleware\EnsureOnboardingComplete;
 use App\Http\Middleware\EnsureTendersEnabled;
 use App\Http\Middleware\EnsureUserIsAdmin;
@@ -43,6 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             SetLocale::class,
+            CaptureAttribution::class,
         ]);
 
         $middleware->alias([
@@ -65,6 +67,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('imports:reset-stale')->everyFifteenMinutes();
 
         $schedule->command('accounting:send-monthly')->monthlyOn(1, '08:00')->timezone('Europe/Sofia');
+        $schedule->command('listings:warn-expiry')->dailyAt('08:10');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

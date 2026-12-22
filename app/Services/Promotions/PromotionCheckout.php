@@ -7,6 +7,7 @@ use App\Models\ListingPromotion;
 use App\Models\PromotionPlan;
 use App\Models\User;
 use App\Models\WalletTransaction;
+use App\Services\ProductEvents;
 use App\Services\Wallet\WalletLedger;
 use Illuminate\Support\Facades\DB;
 
@@ -73,6 +74,11 @@ class PromotionCheckout
 
             $user->wallet_balance_cents = $locked->wallet_balance_cents;
 
+            $events = app(ProductEvents::class);
+            $source = $events->source();
+            $events->record(ProductEvents::BOOST_STARTED, $listing->id, $user->id, $source);
+            $events->record(ProductEvents::BOOST_PAID, $listing->id, $user->id, $source);
+
             return $promotion;
         });
     }
@@ -117,6 +123,7 @@ class PromotionCheckout
         ])->save();
 
         app(PromotionInvoice::class)->issue($promotion);
+        app(ProductEvents::class)->record(ProductEvents::BOOST_PAID, $promotion->listing_id, $promotion->user_id, 'web');
     }
 
     public function cancelSession(string $sessionId): void

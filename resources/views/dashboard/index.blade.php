@@ -141,8 +141,12 @@
                     <span>{{ __('messages.stats_favorites') }}: <strong class="text-[var(--color-text)]">{{ number_format($stats['favorites']) }}</strong></span>
                     <span>{{ __('messages.stats_inquiries') }}: <strong class="text-[var(--color-text)]">{{ number_format($stats['inquiries']) }}</strong></span>
                     <span>{{ __('messages.stats_phone_clicks') }}: <strong class="text-[var(--color-text)]">{{ number_format($stats['phone_clicks']) }}</strong></span>
+                    <span class="col-span-2">{{ __('messages.stats_views') }} {{ __('messages.stats_last_days', ['seven' => $stats['views_7'], 'thirty' => $stats['views_30']]) }}</span>
+                    <span class="col-span-2">{{ __('messages.stats_phone_clicks') }} {{ __('messages.stats_last_days', ['seven' => $stats['phone_7'], 'thirty' => $stats['phone_30']]) }}</span>
+                    <span class="col-span-2">{{ __('messages.stats_inquiries') }} {{ __('messages.stats_last_days', ['seven' => $stats['messages_7'], 'thirty' => $stats['messages_30']]) }}</span>
                 </div>
                 <div class="mt-4 flex flex-col gap-2 border-t border-[var(--color-border)] pt-3">
+                    @include('dashboard.listing-life', ['listing' => $listing, 'stack' => true, 'bumpPrice' => $bumpPrice, 'renewalPrice' => $renewalPrice])
                     @include('dashboard.boost-button', ['listing' => $listing, 'stack' => true])
                     @if($listing->status->isInactive())
                         <form method="POST" action="{{ route('listings.unarchive', $listing) }}">
@@ -212,15 +216,16 @@
                                 <span class="ml-1 text-xs text-amber-700">{{ __('messages.auction_badge') }}</span>
                             @endif
                         </td>
-                        <td class="px-4 py-3">{{ number_format($stats['views']) }}</td>
+                        <td class="px-4 py-3">{{ number_format($stats['views']) }}<div class="text-xs text-[var(--color-text-muted)]">{{ __('messages.stats_last_days', ['seven' => $stats['views_7'], 'thirty' => $stats['views_30']]) }}</div></td>
                         <td class="px-4 py-3">{{ number_format($stats['favorites']) }}</td>
-                        <td class="px-4 py-3">{{ number_format($stats['inquiries']) }}</td>
-                        <td class="px-4 py-3">{{ number_format($stats['phone_clicks']) }}</td>
+                        <td class="px-4 py-3">{{ number_format($stats['inquiries']) }}<div class="text-xs text-[var(--color-text-muted)]">{{ __('messages.stats_last_days', ['seven' => $stats['messages_7'], 'thirty' => $stats['messages_30']]) }}</div></td>
+                        <td class="px-4 py-3">{{ number_format($stats['phone_clicks']) }}<div class="text-xs text-[var(--color-text-muted)]">{{ __('messages.stats_last_days', ['seven' => $stats['phone_7'], 'thirty' => $stats['phone_30']]) }}</div></td>
                         <td class="px-4 py-3">
                             <span class="badge bg-[var(--color-surface-3)]">{{ $listing->status->value }}</span>
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex flex-wrap items-center justify-end gap-2">
+                                @include('dashboard.listing-life', ['listing' => $listing, 'bumpPrice' => $bumpPrice, 'renewalPrice' => $renewalPrice])
                                 @include('dashboard.boost-button', ['listing' => $listing])
                                 @if($listing->status->isInactive())
                                     <form method="POST" action="{{ route('listings.unarchive', $listing) }}">

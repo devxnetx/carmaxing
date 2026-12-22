@@ -95,8 +95,9 @@ class ListingController extends Controller
         $updates = ['status' => $status];
 
         if ($status === ListingStatus::Published) {
-            $updates['published_at'] = $listing->published_at ?? now();
-            $updates['archived_at'] = null;
+            $listing->publish();
+
+            return back()->with('success', __('admin.listing_status_updated'));
         }
 
         if ($status === ListingStatus::Archived) {

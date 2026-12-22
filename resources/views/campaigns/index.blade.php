@@ -37,6 +37,8 @@
                     </div>
                     @if($campaign->status === \App\Models\AdCampaign::ACTIVE)
                         <p class="mt-3 text-sm">{{ __('ads.impressions_progress', ['served' => number_format($campaign->impressions_served), 'limit' => number_format($campaign->impression_limit)]) }}</p>
+                        <p class="mt-1 text-sm">{{ __('ads.clicks_progress', ['clicks' => number_format((int) $campaign->clicks), 'rate' => $campaign->clickRate() === null ? '—' : $campaign->clickRate().'%']) }}</p>
+                        <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('ads.clicks_exclude_owner') }}</p>
                         <div class="mt-4 flex flex-wrap gap-2">
                             <form method="POST" action="{{ route('campaigns.pause', $campaign) }}">
                                 @csrf

@@ -24,6 +24,8 @@ class SpendingHistory
                 WalletTransaction::BOOST,
                 WalletTransaction::BANNER,
                 WalletTransaction::AUCTION_RENEWAL,
+                WalletTransaction::BUMP,
+                WalletTransaction::LISTING_RENEWAL,
             ])
             ->with('listing')
             ->get()

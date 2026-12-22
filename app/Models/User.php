@@ -39,6 +39,9 @@ class User extends Authenticatable
         'tender_rules_accepted_at',
         'tender_rules_version',
         'email_verified_at',
+        'utm_source',
+        'utm_medium',
+        'utm_campaign',
     ];
 
     protected function casts(): array

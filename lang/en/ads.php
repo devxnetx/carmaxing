@@ -70,4 +70,6 @@ return [
     'invoice_item' => 'Banner campaign, :count impressions',
     'back' => 'Back to campaigns',
     'retry' => 'Try again',
+    'clicks_progress' => ':clicks clicks · :rate',
+    'clicks_exclude_owner' => 'Clicks from the account that bought the campaign are not counted.',
 ];

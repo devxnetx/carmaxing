@@ -8,6 +8,7 @@ use App\Http\Controllers\AppApi\ChatController as AppChatController;
 use App\Http\Controllers\AppApi\CompanyController as AppCompanyController;
 use App\Http\Controllers\AppApi\DealerController as AppDealerController;
 use App\Http\Controllers\AppApi\FavoriteController as AppFavoriteController;
+use App\Http\Controllers\AppApi\ListingCommercialController as AppListingCommercialController;
 use App\Http\Controllers\AppApi\ListingController as AppListingController;
 use App\Http\Controllers\AppApi\ProfileController as AppProfileController;
 use App\Http\Controllers\AppApi\PromotionController as AppPromotionController;
@@ -65,6 +66,8 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
         Route::post('/my/listings/{id}/sold', [AppProfileController::class, 'sellListing']);
         Route::post('/my/listings/{id}/publish', [AppProfileController::class, 'publishListing']);
         Route::post('/my/listings/{id}/promote', [AppPromotionController::class, 'store']);
+        Route::post('/my/listings/{id}/bump', [AppListingCommercialController::class, 'bump']);
+        Route::post('/my/listings/{id}/renew', [AppListingCommercialController::class, 'renew']);
         Route::get('/my/payments', [AppPromotionController::class, 'history']);
         Route::get('/my/spending', [AppWalletController::class, 'spending']);
         Route::get('/wallet/quote', [AppWalletController::class, 'quote']);

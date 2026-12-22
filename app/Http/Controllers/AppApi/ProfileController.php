@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\AppApi;
 
+use App\Enums\ListingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\FavoriteListing;
 use App\Models\Listing;
 use App\Models\Tender;
 use App\Rules\BulgarianPhoneLocal;
+use App\Services\ListingAnalyticsService;
+use App\Services\ListingLifecycle;
 use App\Services\ListingPersistenceService;
 use App\Support\AppApi\ListingPayload;
+use App\Support\Money;
 use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,11 +36,32 @@ class ProfileController extends Controller
             ->map(fn ($id) => (int) $id)
             ->all();
 
+        $windows = app(ListingAnalyticsService::class)->windows($ids);
+        $life = app(ListingLifecycle::class);
+        $company = $request->user()->isCompany();
+        $bumpPrice = Money::euros($life->bumpPriceCents());
+        $renewalPrice = Money::euros($life->renewalPriceCents());
         $payload = ListingPayload::page($page, $favorited);
-        $payload['data'] = $page->getCollection()->values()->map(function (Listing $listing, int $index) use ($payload) {
+        $payload['data'] = $page->getCollection()->values()->map(function (Listing $listing, int $index) use ($payload, $windows, $company, $bumpPrice, $renewalPrice) {
+            $recent = $windows[(int) $listing->id];
+
             return [
                 ...$payload['data'][$index],
                 'status' => $listing->status?->value,
+                'views_7' => $recent['views_7'],
+                'views_30' => $recent['views_30'],
+                'phone_7' => $recent['phone_7'],
+                'phone_30' => $recent['phone_30'],
+                'messages_7' => $recent['messages_7'],
+                'messages_30' => $recent['messages_30'],
+                'expires_at' => $listing->expires_at?->toIso8601String(),
+                'free_renewal_used' => (bool) $listing->free_renewal_used,
+                'ad_expired' => $listing->adExpired(),
+                'can_bump' => $company && $listing->status?->isPublic() && ! $listing->adExpired(),
+                'can_renew_free' => ! $listing->free_renewal_used && $listing->expires_at !== null && $listing->status !== ListingStatus::Sold,
+                'can_renew_paid' => $company && $listing->free_renewal_used && $listing->status !== ListingStatus::Sold,
+                'bump_price_label' => $bumpPrice,
+                'renewal_price_label' => $renewalPrice,
             ];
         })->all();
 
@@ -189,6 +214,14 @@ class ProfileController extends Controller
     {
         $listing = $this->ownedListing($request, $id);
         abort_unless($listing->status->isInactive(), 422);
+
+        if ($listing->adExpired()) {
+            return response()->json([
+                'message' => __('messages.listing_expired'),
+                'code' => 'listing_expired',
+            ], 422);
+        }
+
         $listing->publish();
 
         return response()->json(['data' => ['id' => $listing->id, 'status' => $listing->status->value]]);

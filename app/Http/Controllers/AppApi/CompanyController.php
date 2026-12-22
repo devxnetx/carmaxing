@@ -48,7 +48,7 @@ class CompanyController extends Controller
         $company = Company::query()->with('region')->findOrFail($id);
 
         $brandIds = Listing::query()
-            ->published()
+            ->inMarket()
             ->where('company_id', $company->id)
             ->whereNotNull('brand_id')
             ->distinct()
@@ -60,7 +60,7 @@ class CompanyController extends Controller
             ->get(['id', 'name']);
 
         $listingsQuery = Listing::query()
-            ->published()
+            ->inMarket()
             ->where('company_id', $company->id)
             ->with(['brand', 'model', 'images', 'region'])
             ->when($request->filled('ad_number'), fn ($query) => $query->where('ad_number', $request->integer('ad_number')))

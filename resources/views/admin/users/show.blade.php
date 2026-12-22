@@ -21,6 +21,16 @@
                     <div><dt class="text-[var(--color-text-muted)]">{{ __('admin.listings') }}</dt><dd class="font-medium">{{ $user->listings_count }}</dd></div>
                     <div><dt class="text-[var(--color-text-muted)]">{{ __('messages.my_favorites') }}</dt><dd class="font-medium">{{ $user->favorites_count }}</dd></div>
                     <div><dt class="text-[var(--color-text-muted)]">{{ __('messages.saved_searches') }}</dt><dd class="font-medium">{{ $user->saved_searches_count }}</dd></div>
+                    <div class="sm:col-span-2">
+                        <dt class="text-[var(--color-text-muted)]">{{ __('admin.acquisition') }}</dt>
+                        <dd class="font-medium">
+                            @if($user->utm_source || $user->utm_medium || $user->utm_campaign)
+                                {{ collect([$user->utm_source, $user->utm_medium, $user->utm_campaign])->filter()->implode(' / ') }}
+                            @else
+                                {{ __('admin.acquisition_empty') }}
+                            @endif
+                        </dd>
+                    </div>
                 </dl>
             </div>
 

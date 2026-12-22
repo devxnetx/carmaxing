@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Listing;
 use App\Models\VehicleBrand;
+use App\Services\ListingLifecycle;
 use App\Support\HtmlToPlainText;
 use App\Support\LocationCatalog;
 use Illuminate\Http\JsonResponse;
@@ -80,6 +81,7 @@ class ListingApiController extends Controller
         $listing->status = ListingStatus::Published;
         $listing->published_at = now();
         $listing->save();
+        app(ListingLifecycle::class)->ensureClock($listing);
 
         $this->syncRelations($listing, $data);
 

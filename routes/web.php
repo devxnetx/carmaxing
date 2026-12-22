@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdCampaignController;
+use App\Http\Controllers\AdClickController;
 use App\Http\Controllers\Admin\AccountingExportController;
 use App\Http\Controllers\AdRailController;
 use App\Http\Controllers\Auth\LoginController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ListingBidController;
 use App\Http\Controllers\ListingContactController;
 use App\Http\Controllers\ListingController;
+use App\Http\Controllers\ListingLifecycleController;
 use App\Http\Controllers\ListingPhoneClickController;
 use App\Http\Controllers\ListingPromotionController;
 use App\Http\Controllers\ListingReportController;
@@ -48,6 +50,9 @@ Route::get('/sitemap.xml', [SitemapController::class, 'xml'])->name('sitemap');
 Route::get('/sitemap', [SitemapController::class, 'html'])->name('sitemap.page');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/ads/{campaign}/click', AdClickController::class)
+    ->middleware('throttle:60,1')
+    ->name('ads.click');
 Route::get('/ads/rail', [AdRailController::class, 'show'])
     ->middleware('throttle:120,1')
     ->name('ads.rail');
@@ -148,6 +153,11 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::post('/listings/{listing:slug}/archive', [ListingController::class, 'archive'])->name('listings.archive');
     Route::post('/listings/{listing:slug}/unarchive', [ListingController::class, 'unarchive'])->name('listings.unarchive');
     Route::post('/listings/{listing:slug}/sold', [ListingController::class, 'sold'])->name('listings.sold');
+    Route::get('/listings/{listing:slug}/sold', [ListingLifecycleController::class, 'showSold'])->name('listings.sold.show');
+    Route::get('/listings/{listing:slug}/bump', [ListingLifecycleController::class, 'showBump'])->name('listings.bump.show');
+    Route::post('/listings/{listing:slug}/bump', [ListingLifecycleController::class, 'bump'])->name('listings.bump');
+    Route::get('/listings/{listing:slug}/renew', [ListingLifecycleController::class, 'showRenew'])->name('listings.renew.show');
+    Route::post('/listings/{listing:slug}/renew', [ListingLifecycleController::class, 'renew'])->name('listings.renew');
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');

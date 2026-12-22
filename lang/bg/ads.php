@@ -70,4 +70,6 @@ return [
     'invoice_item' => 'Банер кампания, :count импресии',
     'back' => 'Към кампаниите',
     'retry' => 'Опитай пак',
+    'clicks_progress' => ':clicks клика · :rate',
+    'clicks_exclude_owner' => 'Кликовете от профила, който е купил кампанията, не се броят.',
 ];

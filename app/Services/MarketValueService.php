@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\ListingStatus;
 use App\Models\Listing;
 
 class MarketValueService
@@ -15,7 +14,7 @@ class MarketValueService
         }
 
         $query = Listing::query()
-            ->where('status', ListingStatus::Published)
+            ->inMarket()
             ->where('id', '!=', $listing->id)
             ->where('brand_id', $listing->brand_id)
             ->where('price_on_request', false)

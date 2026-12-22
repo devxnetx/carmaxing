@@ -6,6 +6,7 @@ use App\Enums\ListingStatus;
 use App\Mail\ListingInquiryMail;
 use App\Models\Listing;
 use App\Models\ListingInquiry;
+use App\Services\ProductEvents;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -41,6 +42,7 @@ class ListingContactController extends Controller
         ]);
 
         $listing->increment('inquiries_count');
+        app(ProductEvents::class)->record(ProductEvents::MESSAGE, $listing->id, $request->user()->id, app(ProductEvents::class)->source($request));
 
         return back()->with('inquiry_sent', true);
     }

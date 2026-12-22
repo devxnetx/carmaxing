@@ -6,6 +6,7 @@ use App\Enums\ListingStatus;
 use App\Models\Listing;
 use App\Services\ListingPersistenceService;
 use App\Services\ListingShowService;
+use App\Services\ProductEvents;
 use App\Services\RecentlyViewedService;
 use App\Support\AppApi\ListingPayload;
 use App\Support\CatalogCache;
@@ -46,6 +47,7 @@ class ListingController extends Controller
         if ($listing->status === ListingStatus::Published && ! $isOwner) {
             $listing->increment('views_count');
             $this->recentlyViewed->record($listing, $request);
+            app(ProductEvents::class)->record(ProductEvents::LISTING_VIEW, $listing->id, $request->user()?->id, app(ProductEvents::class)->source($request));
         }
 
         $showData = $this->listingShow->cachedShowData($listing);
@@ -140,6 +142,12 @@ class ListingController extends Controller
     {
         abort_unless(auth()->id() === $listing->user_id, 403);
         abort_unless($listing->status->isInactive(), 403);
+
+        if ($listing->adExpired()) {
+            return redirect()
+                ->route('dashboard', ['tab' => 'archived'])
+                ->with('error', __('messages.listing_expired'));
+        }
 
         $listing->publish();
 

@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\ListingStatus;
 use App\Models\Company;
 use App\Models\Region;
 use App\Support\GeoCatalog;
@@ -18,7 +17,7 @@ class DealerDirectoryService
     {
         return $this->baseQuery($request)
             ->with(['region'])
-            ->withCount(['listings as published_listings_count' => fn ($query) => $query->where('status', ListingStatus::Published)])
+            ->withCount(['listings as published_listings_count' => fn ($query) => $query->inMarket()])
             ->orderBy('name')
             ->paginate($perPage)
             ->withQueryString();
@@ -29,7 +28,7 @@ class DealerDirectoryService
     {
         return $this->baseQuery($request)
             ->with(['region'])
-            ->withCount(['listings as published_listings_count' => fn ($query) => $query->where('status', ListingStatus::Published)])
+            ->withCount(['listings as published_listings_count' => fn ($query) => $query->inMarket()])
             ->orderBy('name')
             ->limit($limit)
             ->get()

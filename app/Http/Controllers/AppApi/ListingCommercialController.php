@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Controllers\AppApi;
+
+use App\Http\Controllers\Controller;
+use App\Models\Listing;
+use App\Services\ListingLifecycle;
+use App\Services\Promotions\PromotionCheckoutException;
+use App\Support\Money;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class ListingCommercialController extends Controller
+{
+    public function __construct(private ListingLifecycle $lifecycle) {}
+
+    public function bump(Request $request, string $id): JsonResponse
+    {
+        return $this->run($request, $id, fn (Listing $listing) => $this->lifecycle->bump($request->user(), $listing));
+    }
+
+    public function renew(Request $request, string $id): JsonResponse
+    {
+        return $this->run($request, $id, fn (Listing $listing) => $this->lifecycle->renew($request->user(), $listing));
+    }
+
+    private function run(Request $request, string $id, \Closure $action): JsonResponse
+    {
+        $listing = Listing::query()
+            ->where('user_id', $request->user()->id)
+            ->findOrFail($id);
+
+        try {
+            $action($listing);
+        } catch (PromotionCheckoutException $exception) {
+            $status = match ($exception->translationKey) {
+                'boost_forbidden', 'bump_company_only', 'listing_renewal_company_only' => 403,
+                default => 422,
+            };
+
+            return response()->json([
+                'message' => __('messages.'.$exception->translationKey),
+                'code' => $exception->translationKey,
+            ], $status);
+        }
+
+        $listing->refresh();
+        $user = $request->user()->fresh();
+
+        return response()->json([
+            'data' => [
+                'id' => $listing->id,
+                'status' => $listing->status->value,
+                'published_at' => $listing->published_at?->toIso8601String(),
+                'expires_at' => $listing->expires_at?->toIso8601String(),
+                'free_renewal_used' => (bool) $listing->free_renewal_used,
+            ],
+            'balance_cents' => (int) $user->wallet_balance_cents,
+            'balance_label' => Money::euros((int) $user->wallet_balance_cents),
+        ]);
+    }
+}

@@ -27,7 +27,7 @@
     @endif
     <div @if($span) style="grid-column: 1 / -1" @endif {{ $attributes->class([$desktopOnly ? 'ad-desktop-only mb-4' : 'mb-4']) }}>
         @if($campaign && $image)
-            <a href="{{ $campaign->link }}" target="_blank" rel="sponsored noopener noreferrer" class="block">
+            <a href="{{ route('ads.click', $campaign) }}" target="_blank" rel="sponsored noopener noreferrer" class="block">
                 <img
                     src="{{ $image }}"
                     alt="{{ $campaign->name }}"

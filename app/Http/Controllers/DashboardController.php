@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\PromotionPlan;
 use App\Services\ListingAnalyticsService;
+use App\Services\ListingLifecycle;
+use App\Support\Money;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -46,6 +48,10 @@ class DashboardController extends Controller
             }
         }
 
-        return view('dashboard.index', compact('listingStats', 'totals', 'user', 'tab', 'promotionPlans', 'openBoost'));
+        $lifecycle = app(ListingLifecycle::class);
+        $bumpPrice = Money::euros($lifecycle->bumpPriceCents());
+        $renewalPrice = Money::euros($lifecycle->renewalPriceCents());
+
+        return view('dashboard.index', compact('listingStats', 'totals', 'user', 'tab', 'promotionPlans', 'openBoost', 'bumpPrice', 'renewalPrice'));
     }
 }

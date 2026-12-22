@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ListingStatus;
 use App\Services\ListingChat;
+use App\Services\ListingLifecycle;
 use App\Support\LocationCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -25,7 +26,8 @@ class Listing extends Model
         'doors', 'seats', 'euro_standard', 'registration_type', 'vin', 'region_id',
         'city', 'latitude', 'longitude', 'country_code', 'condition', 'warranty_until', 'wltp_consumption', 'battery_capacity_kwh',
         'first_registration_date', 'has_vin', 'has_video', 'has_vr360', 'external_id', 'ad_number',
-        'published_at', 'archived_at',
+        'published_at', 'archived_at', 'expires_at', 'free_renewal_used', 'expiry_warning_sent_at',
+        'acquisition_source', 'acquisition_medium', 'acquisition_campaign',
     ];
 
     protected function casts(): array
@@ -41,6 +43,9 @@ class Listing extends Model
             'first_registration_date' => 'date',
             'published_at' => 'datetime',
             'archived_at' => 'datetime',
+            'expires_at' => 'datetime',
+            'free_renewal_used' => 'boolean',
+            'expiry_warning_sent_at' => 'datetime',
             'auction_ends_at' => 'datetime',
             'auction_ending_notified_at' => 'datetime',
             'auction_closed_notified_at' => 'datetime',
@@ -355,6 +360,41 @@ class Listing extends Model
         return $query->where('status', ListingStatus::Published);
     }
 
+    /**
+     * Published ads still inside their sale period. An open listing auction
+     * stays visible until its own clock ends, even if the ad period has passed.
+     */
+    public function scopeInMarket(Builder $query): Builder
+    {
+        return $query->where('status', ListingStatus::Published)
+            ->where(function (Builder $visible) {
+                $visible->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now())
+                    ->orWhere(function (Builder $auction) {
+                        $auction->where('pricing_type', 'auction')
+                            ->whereNull('accepted_bid_id')
+                            ->where('auction_ends_at', '>', now());
+                    });
+            });
+    }
+
+    public function openAuction(): bool
+    {
+        return $this->pricing_type === 'auction'
+            && $this->accepted_bid_id === null
+            && $this->auction_ends_at !== null
+            && $this->auction_ends_at->isFuture();
+    }
+
+    public function adExpired(): bool
+    {
+        if ($this->openAuction()) {
+            return false;
+        }
+
+        return $this->expires_at !== null && $this->expires_at->lte(now());
+    }
+
     public function scopeNotArchived(Builder $query): Builder
     {
         return $query->whereNotIn('status', [ListingStatus::Archived]);
@@ -370,11 +410,7 @@ class Listing extends Model
 
     public function publish(): void
     {
-        $this->update([
-            'status' => ListingStatus::Published,
-            'published_at' => $this->published_at ?? now(),
-            'archived_at' => null,
-        ]);
+        app(ListingLifecycle::class)->publish($this);
     }
 
     public function markSold(): void

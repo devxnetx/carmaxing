@@ -21,6 +21,10 @@ class WalletTransaction extends Model
 
     public const AUCTION_RENEWAL = 'auction_renewal';
 
+    public const BUMP = 'bump';
+
+    public const LISTING_RENEWAL = 'listing_renewal';
+
     public $timestamps = false;
 
     protected $fillable = [

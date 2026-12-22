@@ -35,6 +35,7 @@
                         @else
                             {{ $campaign->starts_at?->format('d.m.Y H:i') }} – {{ $campaign->ends_at?->format('d.m.Y H:i') }}
                         @endif
+                        <div class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('ads.clicks_progress', ['clicks' => number_format((int) $campaign->clicks), 'rate' => $campaign->clickRate() === null ? '—' : $campaign->clickRate().'%']) }}</div>
                         @if($campaign->is_paused)
                             <div class="mt-1 text-xs text-red-600">{{ __('ads.paused') }}</div>
                         @endif
@@ -45,6 +46,7 @@
                 </tr>
             @endforeach
         </x-admin-table>
+        <p class="mt-4 text-xs text-[var(--color-text-muted)]">{{ __('ads.clicks_exclude_owner') }}</p>
         <div class="mt-4">{{ $campaigns->links() }}</div>
     @endif
 </div>

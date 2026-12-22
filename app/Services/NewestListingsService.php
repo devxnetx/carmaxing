@@ -45,13 +45,13 @@ class NewestListingsService
     {
         return $this->usesRecentWindow()
             ? $this->recentQuery()->orderByDesc('published_at')
-            : Listing::query()->published()->orderByDesc('published_at');
+            : Listing::query()->inMarket()->orderByDesc('published_at');
     }
 
     private function recentQuery(): Builder
     {
         return Listing::query()
-            ->published()
+            ->inMarket()
             ->where('published_at', '>=', now()->subDays($this->recentWindowDays()));
     }
 }

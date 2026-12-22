@@ -21,7 +21,7 @@ class SitemapBuilder
         }
 
         Listing::query()
-            ->published()
+            ->inMarket()
             ->select(['slug', 'updated_at'])
             ->orderByDesc('updated_at')
             ->limit(5000)
@@ -85,7 +85,7 @@ class SitemapBuilder
             [
                 'title' => __('messages.sitemap_section_listings'),
                 'links' => Listing::query()
-                    ->published()
+                    ->inMarket()
                     ->with(['brand', 'model'])
                     ->orderByDesc('published_at')
                     ->limit(100)

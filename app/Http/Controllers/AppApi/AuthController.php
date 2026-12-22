@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Mail\WelcomeMail;
 use App\Models\User;
 use App\Services\AppLoginCode;
+use App\Services\Attribution;
 use App\Services\EmailLoginCode;
 use App\Services\OnboardingService;
+use App\Services\ProductEvents;
 use App\Support\AppApi\ListingPayload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -84,7 +86,9 @@ class AuthController extends Controller
                 'name' => Str::headline(str_replace(['.', '_', '-'], ' ', $local)),
                 'email' => $email,
                 'email_verified_at' => now(),
+                ...app(Attribution::class)->columns($request),
             ]);
+            app(ProductEvents::class)->record(ProductEvents::ACCOUNT, null, $user->id, 'app');
 
             try {
                 Mail::to($user->email)->send(new WelcomeMail($user));

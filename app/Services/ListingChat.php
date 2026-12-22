@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\AppApi\PublicUrl;
 use Closure;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -271,6 +272,11 @@ class ListingChat
         $conversation->update(['last_message_at' => $message->created_at]);
         $this->markRead($user, $conversation, $message->id);
 
+        $listing = $conversation->listing;
+        if ($listing && $user->id !== $listing->user_id) {
+            app(ProductEvents::class)->record(ProductEvents::MESSAGE, $listing->id, $user->id, app(ProductEvents::class)->source());
+        }
+
         return $message->load('attachments');
     }
 
@@ -328,6 +334,6 @@ class ListingChat
             return 'преди '.$minutes.' мин';
         }
 
-        return \Illuminate\Support\Carbon::parse($time)->timezone('Europe/Sofia')->format('d.m H:i');
+        return Carbon::parse($time)->timezone('Europe/Sofia')->format('d.m H:i');
     }
 }
