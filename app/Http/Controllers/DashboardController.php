@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Listing;
 use App\Models\PromotionPlan;
 use App\Services\ListingAnalyticsService;
 use App\Services\ListingLifecycle;
+use App\Support\ActingProfile;
 use App\Support\Money;
 use Illuminate\View\View;
 
@@ -22,7 +24,11 @@ class DashboardController extends Controller
             $tab = 'active';
         }
 
-        $listingStats = $this->analytics->statsForUser($user, $tab);
+        $acting = ActingProfile::company($user);
+        $principal = ActingProfile::principal($user) ?? $user;
+        $listingStats = $acting
+            ? $this->analytics->statsForUser($principal, $tab, $acting->id)
+            : $this->analytics->statsForUser($user, $tab, personalOnly: $user->isCompany());
         $totals = [
             'views' => $listingStats->sum(fn ($row) => $row['stats']['views']),
             'favorites' => $listingStats->sum(fn ($row) => $row['stats']['favorites']),
@@ -32,7 +38,7 @@ class DashboardController extends Controller
 
         $promotionPlans = collect();
         $openBoost = null;
-        if ($user->isCompany()) {
+        if (ActingProfile::companyMenu($user)) {
             $promotionPlans = PromotionPlan::query()
                 ->where('is_active', true)
                 ->orderByDesc('priority')
@@ -41,7 +47,9 @@ class DashboardController extends Controller
 
             $boostId = (int) request()->query('boost', 0);
             if ($boostId > 0) {
-                $candidate = $user->listings()->whereKey($boostId)->first();
+                $candidate = $acting
+                    ? Listing::query()->where('user_id', $acting->user_id)->where('company_id', $acting->id)->whereKey($boostId)->first()
+                    : $user->listings()->whereKey($boostId)->first();
                 if ($candidate && $candidate->status->isPublic() && ! $candidate->activePromotion()->exists()) {
                     $openBoost = $candidate;
                 }

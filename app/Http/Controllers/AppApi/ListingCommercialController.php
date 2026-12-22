@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Listing;
 use App\Services\ListingLifecycle;
 use App\Services\Promotions\PromotionCheckoutException;
+use App\Support\ActingProfile;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,19 +17,18 @@ class ListingCommercialController extends Controller
 
     public function bump(Request $request, string $id): JsonResponse
     {
-        return $this->run($request, $id, fn (Listing $listing) => $this->lifecycle->bump($request->user(), $listing));
+        return $this->run($request, $id, fn (Listing $listing) => $this->lifecycle->bump(ActingProfile::principal($request->user()), $listing));
     }
 
     public function renew(Request $request, string $id): JsonResponse
     {
-        return $this->run($request, $id, fn (Listing $listing) => $this->lifecycle->renew($request->user(), $listing));
+        return $this->run($request, $id, fn (Listing $listing) => $this->lifecycle->renew(ActingProfile::principal($request->user()), $listing));
     }
 
     private function run(Request $request, string $id, \Closure $action): JsonResponse
     {
-        $listing = Listing::query()
-            ->where('user_id', $request->user()->id)
-            ->findOrFail($id);
+        $listing = Listing::query()->findOrFail($id);
+        abort_unless(ActingProfile::managesListing($request->user(), $listing), 404);
 
         try {
             $action($listing);
@@ -45,7 +45,7 @@ class ListingCommercialController extends Controller
         }
 
         $listing->refresh();
-        $user = $request->user()->fresh();
+        $user = ActingProfile::principal($request->user())?->fresh() ?? $request->user()->fresh();
 
         return response()->json([
             'data' => [

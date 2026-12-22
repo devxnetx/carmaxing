@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\MarketValueService;
 use App\Services\PlatformSettings;
 use App\Services\VideoLink;
+use App\Support\ActingProfile;
 use App\Support\HtmlToPlainText;
 use App\Support\ListingPresenter;
 use App\Support\LocationCatalog;
@@ -293,7 +294,7 @@ class ListingPayload
         }
 
         $bids = [];
-        if ($viewer && $viewer->id === $listing->user_id) {
+        if (self::owns($viewer, $listing)) {
             $listing->loadMissing(['bids.user']);
             $bids = $listing->bids
                 ->sortByDesc(fn ($bid) => sprintf('%012d-%012d', (int) $bid->amount, (int) $bid->id))
@@ -370,7 +371,7 @@ class ListingPayload
         $state = self::auctionState($listing, $viewer);
         $price = (int) ($state['auction']['current_price'] ?? 0);
         $bgn = self::amountInBgn($listing, $price);
-        $isOwner = $viewer && $viewer->id === $listing->user_id;
+        $isOwner = self::owns($viewer, $listing);
 
         return [
             'price' => $price,
@@ -397,18 +398,23 @@ class ListingPayload
                 return ['tone' => 'win', 'text' => __('messages.auction_you_won')];
             }
 
-            if ($viewer && (int) $viewer->id === (int) $listing->user_id) {
+            if (self::owns($viewer, $listing)) {
                 return null;
             }
 
             return ['tone' => 'ended', 'text' => __('messages.auction_seller_accepted')];
         }
 
-        if ($viewer && (int) $viewer->id === (int) $listing->user_id) {
+        if (self::owns($viewer, $listing)) {
             return ['tone' => 'ended', 'text' => __('messages.auction_closed_seller')];
         }
 
         return ['tone' => 'ended', 'text' => __('messages.auction_over_pending')];
+    }
+
+    private static function owns(?User $viewer, Listing $listing): bool
+    {
+        return ActingProfile::managesListing($viewer, $listing);
     }
 
     private static function amountInBgn(Listing $listing, int $amount): float
@@ -427,14 +433,41 @@ class ListingPayload
     {
         $user->loadMissing('company');
         $company = $user->company;
+        $choice = ActingProfile::rawChoice();
+        $acting = ActingProfile::company($user);
+        $principal = $acting ? (ActingProfile::principal($user) ?? $user) : $user;
+        $cents = (int) ($acting ? $principal->wallet_balance_cents : $user->wallet_balance_cents);
+        $pending = ActingProfile::pendingInvite($user);
+        $companyAccount = $user->isCompany() && $choice !== 'personal';
 
         return [
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
             'phone' => $user->phone,
-            'wallet_balance_cents' => (int) $user->wallet_balance_cents,
-            'wallet_balance_label' => Money::euros((int) $user->wallet_balance_cents),
+            'wallet_balance_cents' => $cents,
+            'wallet_balance_label' => Money::euros($cents),
+            'acting' => $acting ? [
+                'type' => 'company',
+                'id' => $acting->id,
+                'name' => $acting->name,
+                'logo_url' => PublicUrl::storage($acting->logoUrl()),
+                'owner' => (int) $acting->user_id === (int) $user->id,
+            ] : [
+                'type' => $companyAccount ? 'company' : 'personal',
+                'id' => null,
+                'name' => $user->name,
+                'logo_url' => PublicUrl::storage($user->avatarUrl()),
+                'owner' => $companyAccount,
+            ],
+            'profiles' => ActingProfile::profiles($user),
+            'pending_invite' => $pending && $pending->company ? [
+                'id' => $pending->id,
+                'company_name' => $pending->company->name,
+                'logo_url' => PublicUrl::storage($pending->company->logoUrl()),
+                'message' => __('messages.staff_invite_screen', ['company' => $pending->company->name]),
+            ] : null,
+            'can_switch' => ActingProfile::canSwitch($user),
             'avatar_url' => PublicUrl::storage($user->avatarUrl()),
             'account_type' => $user->account_type?->value,
             'locale' => $user->locale,

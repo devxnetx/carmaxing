@@ -59,7 +59,7 @@
             <x-icon name="heart" class="h-5 w-5 text-brand-600" />
             <span class="text-sm font-medium">{{ __('messages.my_favorites') }}</span>
         </a>
-        @unless($user->isCompany())
+        @unless(\App\Support\ActingProfile::companyMenu($user))
             <a href="{{ route('saved-searches.index') }}" class="card flex items-center gap-3 p-4 transition hover:shadow-md">
                 <x-icon name="bell" class="h-5 w-5 text-brand-600" />
                 <span class="text-sm font-medium">{{ __('messages.saved_searches') }}</span>
@@ -79,22 +79,27 @@
         </a>
     </div>
 
-    @if($user->isCompany() && $user->company)
+    @if($deskCompany = \App\Support\ActingProfile::company($user))
         <div class="card mt-6 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-3">
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-600 text-sm font-bold text-white">
-                    @if($user->company->logoUrl())
-                        <img src="{{ $user->company->logoUrl() }}" alt="" class="h-full w-full object-cover">
+                    @if($deskCompany->logoUrl())
+                        <img src="{{ $deskCompany->logoUrl() }}" alt="" class="h-full w-full object-cover">
                     @else
-                        {{ strtoupper(substr($user->company->name, 0, 2)) }}
+                        {{ strtoupper(substr($deskCompany->name, 0, 2)) }}
                     @endif
                 </div>
                 <div>
-                    <span class="font-medium">{{ $user->company->name }}</span>
-                    <a href="{{ route('company.show', $user->company) }}" class="ml-2 text-sm text-brand-600 hover:underline">{{ __('messages.public_dealer_page') }} →</a>
+                    <span class="font-medium">{{ $deskCompany->name }}</span>
+                    <a href="{{ route('company.show', $deskCompany) }}" class="ml-2 text-sm text-brand-600 hover:underline">{{ __('messages.public_dealer_page') }} →</a>
                 </div>
             </div>
-            <a href="{{ route('company.edit') }}" class="btn-secondary text-sm">{{ __('messages.company_profile') }}</a>
+            @if(\App\Support\ActingProfile::owns($user))
+                <div class="flex flex-wrap gap-2">
+                    <a href="{{ route('company.staff') }}" class="btn-secondary text-sm">{{ __('messages.staff') }}</a>
+                    <a href="{{ route('company.edit') }}" class="btn-secondary text-sm">{{ __('messages.company_profile') }}</a>
+                </div>
+            @endif
         </div>
     @endif
     </div>
@@ -260,7 +265,7 @@
     </div>
     </div>
 
-    @if($user->isCompany())
+    @if(\App\Support\ActingProfile::companyMenu($user))
     <div
         x-show="boostOpen"
         x-cloak

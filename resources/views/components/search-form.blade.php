@@ -330,7 +330,7 @@
                 <span x-text="extended ? '−' : '+'"></span> {{ __('messages.search_extended') }}
             </button>
         @endif
-        @unless(auth()->check() && auth()->user()->isCompany())
+        @unless(auth()->check() && \App\Support\ActingProfile::companyMenu())
             <a
                 href="{{ auth()->check() ? route('saved-searches.index') : route('login', ['redirect' => route('saved-searches.index')]) }}"
                 class="btn-secondary"

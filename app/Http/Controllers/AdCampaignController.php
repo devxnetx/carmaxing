@@ -11,6 +11,7 @@ use App\Services\Ads\AdCampaignCheckoutGateway;
 use App\Services\Ads\AdCampaignInvoice;
 use App\Services\Ads\AdPricing;
 use App\Services\Promotions\PromotionCheckoutException;
+use App\Support\ActingProfile;
 use App\Support\AdSpot;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
@@ -209,7 +210,7 @@ class AdCampaignController extends Controller
     private function company(): User
     {
         $user = auth()->user();
-        abort_unless($user && $user->isCompany(), 403);
+        abort_unless($user && ActingProfile::canTopUp($user), 403);
 
         return $user;
     }

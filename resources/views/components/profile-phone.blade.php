@@ -11,30 +11,59 @@
     }
     $initials = $initials !== '' ? $initials : 'U';
     $avatar = $user->avatarUrl();
-    $kind = $user->isCompany() ? __('messages.account_company') : __('messages.private_seller');
+    $acting = \App\Support\ActingProfile::company($user);
+    $companyMenu = \App\Support\ActingProfile::companyMenu($user);
+    $owns = \App\Support\ActingProfile::owns($user);
+    $canSwitch = \App\Support\ActingProfile::canSwitch($user);
+    $canTopUp = \App\Support\ActingProfile::canTopUp($user);
+    $staff = $companyMenu && $acting && ! $owns;
+    $walletUser = $acting ? (\App\Support\ActingProfile::principal($user) ?? $user) : $user;
+    $dealer = $acting ?: ($owns ? $user->company : null);
+    if ($acting) {
+        $title = (string) $acting->name;
+        $avatar = $acting->logoUrl() ?: $user->avatarUrl();
+        $parts = preg_split('/\s+/u', $title) ?: [];
+        $initials = '';
+        foreach (array_slice(array_values(array_filter($parts)), 0, 2) as $part) {
+            $initials .= mb_strtoupper(mb_substr($part, 0, 1));
+        }
+        $initials = $initials !== '' ? $initials : 'U';
+    }
+    $kind = $companyMenu
+        ? ($staff ? __('messages.staff_role_staff') : __('messages.account_company'))
+        : __('messages.private_seller');
     $rows = [
         ['href' => route('messages.index'), 'icon' => 'send', 'label' => __('messages.messages_nav'), 'badge' => (int) $unread],
         ['href' => route('dashboard', ['section' => 'listings']), 'icon' => 'list', 'label' => __('messages.my_listings'), 'badge' => 0],
-        ['href' => route('payments.index'), 'icon' => 'receipt', 'label' => __('messages.payment_history'), 'badge' => 0],
-        ['href' => route('spending.index'), 'icon' => 'list', 'label' => __('messages.spending_history'), 'badge' => 0],
-        ['href' => route('listings.create'), 'icon' => 'plus', 'label' => __('messages.new_listing'), 'badge' => 0],
     ];
-    if ($tenders) {
+    if (! $staff) {
+        $rows[] = ['href' => route('payments.index'), 'icon' => 'receipt', 'label' => __('messages.payment_history'), 'badge' => 0];
+        $rows[] = ['href' => route('spending.index'), 'icon' => 'list', 'label' => __('messages.spending_history'), 'badge' => 0];
+    }
+    $rows[] = ['href' => route('listings.create'), 'icon' => 'plus', 'label' => __('messages.new_listing'), 'badge' => 0];
+    if ($tenders && ! $staff) {
         $rows[] = ['href' => route('my.tenders.index'), 'icon' => 'clock', 'label' => __('messages.my_tenders'), 'badge' => 0];
     }
-    $rows[] = ['href' => route('favorites.index'), 'icon' => 'heart', 'label' => __('messages.my_favorites'), 'badge' => 0];
-    if (! $user->isCompany()) {
+    if (! $staff) {
+        $rows[] = ['href' => route('favorites.index'), 'icon' => 'heart', 'label' => __('messages.my_favorites'), 'badge' => 0];
+    }
+    if (! $companyMenu) {
         $rows[] = ['href' => route('saved-searches.index'), 'icon' => 'save', 'label' => __('messages.saved_searches'), 'badge' => 0];
         $rows[] = ['href' => route('subscriptions.index'), 'icon' => 'bell', 'label' => __('messages.subscriptions'), 'badge' => 0];
         $rows[] = ['href' => route('search-history.index'), 'icon' => 'clock', 'label' => __('messages.search_history'), 'badge' => 0];
     }
-    $rows[] = ['href' => route('compare.index'), 'icon' => 'compare', 'label' => __('messages.compare'), 'badge' => 0];
+    if (! $staff) {
+        $rows[] = ['href' => route('compare.index'), 'icon' => 'compare', 'label' => __('messages.compare'), 'badge' => 0];
+    }
     $rows[] = ['href' => route('settings'), 'icon' => 'cog', 'label' => __('messages.settings'), 'badge' => 0];
-    if ($user->isCompany()) {
+    if ($owns) {
         $rows[] = ['href' => route('company.edit'), 'icon' => 'building', 'label' => __('messages.company_profile'), 'badge' => 0];
-        if ($user->company) {
-            $rows[] = ['href' => route('company.show', $user->company), 'icon' => 'store', 'label' => __('messages.public_dealer_page'), 'badge' => 0];
-        }
+        $rows[] = ['href' => route('company.staff'), 'icon' => 'user', 'label' => __('messages.staff'), 'badge' => 0];
+    }
+    if ($dealer) {
+        $rows[] = ['href' => route('company.show', $dealer), 'icon' => 'store', 'label' => __('messages.public_dealer_page'), 'badge' => 0];
+    }
+    if ($canTopUp) {
         $rows[] = ['href' => route('campaigns.index'), 'icon' => 'image', 'label' => __('ads.nav'), 'badge' => 0];
     }
     if ($user->isAdmin()) {
@@ -99,7 +128,12 @@
         .profile-row .profile-row-chevron { width: 18px; height: 18px; }
         .profile-row-label { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; }
         .profile-row-badge { color: var(--color-brand-600); font-size: 14px; font-weight: 700; }
+        .profile-switch { display: block; width: calc(100% - 32px); margin: 12px 16px 0; height: 48px; border: 0; border-radius: 12px; background: #facc15; color: #422006; font-size: 16px; font-weight: 800; cursor: pointer; }
     </style>
+
+    @if($canSwitch)
+        <button type="button" class="profile-switch" @click="$dispatch('open-profile-switch')">{{ __('messages.switch_profile') }}</button>
+    @endif
 
     <div class="profile-logout-row">
         <form method="POST" action="{{ route('logout') }}">
@@ -120,10 +154,12 @@
             @endif
         </div>
         <div class="profile-name">{{ $title }}</div>
-        @if($user->isCompany())
+        @if($companyMenu)
             <div class="profile-balance">
-                <span class="profile-balance-amount">{{ \App\Support\Money::euros((int) $user->wallet_balance_cents) }}</span>
-                <a href="{{ route('wallet.show') }}" class="profile-topup">{{ __('messages.top_up') }}</a>
+                <span class="profile-balance-amount">{{ \App\Support\Money::euros((int) $walletUser->wallet_balance_cents) }}</span>
+                @if($canTopUp)
+                    <a href="{{ route('wallet.show') }}" class="profile-topup">{{ __('messages.top_up') }}</a>
+                @endif
             </div>
         @endif
         @if($name !== '')

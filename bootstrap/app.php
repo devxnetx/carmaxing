@@ -6,6 +6,7 @@ use App\Http\Middleware\CaptureAttribution;
 use App\Http\Middleware\EnsureOnboardingComplete;
 use App\Http\Middleware\EnsureTendersEnabled;
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\RedirectPendingStaffInvite;
 use App\Http\Middleware\SetLocale;
 use App\Support\RequestLocale;
 use Illuminate\Console\Scheduling\Schedule;
@@ -45,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SetLocale::class,
             CaptureAttribution::class,
+            RedirectPendingStaffInvite::class,
         ]);
 
         $middleware->alias([

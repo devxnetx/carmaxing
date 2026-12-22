@@ -8,6 +8,7 @@ use App\Models\PromotionPlan;
 use App\Services\Promotions\PromotionCheckout;
 use App\Services\Promotions\PromotionCheckoutException;
 use App\Services\Promotions\PromotionCheckoutGateway;
+use App\Support\ActingProfile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,8 +30,12 @@ class ListingPromotionController extends Controller
             return back()->with('error', __('messages.boost_plan_unavailable'));
         }
 
+        if (! ActingProfile::managesListing($request->user(), $listing)) {
+            return back()->with('error', __('messages.boost_forbidden'));
+        }
+
         try {
-            $this->checkout->start($request->user(), $listing, $plan);
+            $this->checkout->start(ActingProfile::principal($request->user()), $listing, $plan);
         } catch (PromotionCheckoutException $exception) {
             $redirect = $exception->translationKey === 'wallet_insufficient'
                 ? redirect()->route('wallet.show')

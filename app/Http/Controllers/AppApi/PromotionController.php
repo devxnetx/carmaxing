@@ -8,6 +8,7 @@ use App\Models\Listing;
 use App\Models\PromotionPlan;
 use App\Services\Promotions\PromotionCheckout;
 use App\Services\Promotions\PromotionCheckoutException;
+use App\Support\ActingProfile;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -78,8 +79,15 @@ class PromotionController extends Controller
             return response()->json(['message' => __('messages.boost_plan_unavailable'), 'code' => 'boost_plan_unavailable'], 422);
         }
 
+        if (! ActingProfile::managesListing($request->user(), $listing)) {
+            return response()->json([
+                'message' => __('messages.boost_forbidden'),
+                'code' => 'boost_forbidden',
+            ], 403);
+        }
+
         try {
-            $this->checkout->start($request->user(), $listing, $plan);
+            $this->checkout->start(ActingProfile::principal($request->user()), $listing, $plan);
         } catch (PromotionCheckoutException $exception) {
             $status = match ($exception->translationKey) {
                 'boost_forbidden', 'boost_company_only' => 403,
@@ -95,7 +103,7 @@ class PromotionController extends Controller
             return response()->json(['message' => __('messages.boost_failed'), 'code' => 'boost_failed'], 502);
         }
 
-        $user = $request->user()->fresh();
+        $user = ActingProfile::principal($request->user())?->fresh() ?? $request->user()->fresh();
 
         return response()->json([
             'paid' => true,

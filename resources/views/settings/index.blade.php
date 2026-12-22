@@ -51,7 +51,7 @@
         <button type="submit" class="btn-primary">{{ __('messages.save') }}</button>
     </form>
 
-    @if($user->isCompany())
+    @if(\App\Support\ActingProfile::canTopUp($user))
         <section class="card space-y-4 p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>

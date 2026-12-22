@@ -1,5 +1,16 @@
 @props(['user'])
 
+@php
+    $acting = \App\Support\ActingProfile::company($user);
+    $companyMenu = \App\Support\ActingProfile::companyMenu($user);
+    $owns = \App\Support\ActingProfile::owns($user);
+    $canSwitch = \App\Support\ActingProfile::canSwitch($user);
+    $canTopUp = \App\Support\ActingProfile::canTopUp($user);
+    $staff = $companyMenu && $acting && ! $owns;
+    $walletUser = $acting ? (\App\Support\ActingProfile::principal($user) ?? $user) : $user;
+    $dealer = $acting ?: ($owns ? $user->company : null);
+@endphp
+
 <div x-data="{ open: false }" class="header-account relative shrink-0">
     <button
         type="button"
@@ -26,26 +37,35 @@
     >
         <div class="border-b border-[var(--color-border)] px-4 py-3">
             <div class="truncate font-medium">{{ $user->name }}</div>
-            @if($user->isCompany())
+            @if($companyMenu)
                 <div class="mt-1 flex items-center justify-between gap-2">
-                    <span class="text-sm font-semibold">{{ \App\Support\Money::euros((int) $user->wallet_balance_cents) }}</span>
-                    <a href="{{ route('wallet.show') }}" class="text-sm font-semibold text-brand-600">{{ __('messages.top_up') }}</a>
+                    <span class="text-sm font-semibold">{{ \App\Support\Money::euros((int) $walletUser->wallet_balance_cents) }}</span>
+                    @if($canTopUp)
+                        <a href="{{ route('wallet.show') }}" class="text-sm font-semibold text-brand-600">{{ __('messages.top_up') }}</a>
+                    @endif
                 </div>
             @endif
             <div class="truncate text-xs text-[var(--color-text-muted)]">{{ $user->email }}</div>
         </div>
 
         <div class="py-1">
+            @if($canSwitch)
+                <button type="button" @click="open = false; $dispatch('open-profile-switch')" class="mx-2 mb-1 flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-bold" style="width:calc(100% - 1rem);background:#facc15;color:#422006" role="menuitem">
+                    {{ __('messages.switch_profile') }}
+                </button>
+            @endif
             <a href="{{ route('dashboard') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                 <x-icon name="dashboard" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.my_listings') }}
             </a>
-            <a href="{{ route('payments.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
-                <x-icon name="receipt" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.payment_history') }}
-            </a>
-            <a href="{{ route('spending.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
-                <x-icon name="list" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.spending_history') }}
-            </a>
-            @if($user->isCompany())
+            @unless($staff)
+                <a href="{{ route('payments.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
+                    <x-icon name="receipt" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.payment_history') }}
+                </a>
+                <a href="{{ route('spending.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
+                    <x-icon name="list" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.spending_history') }}
+                </a>
+            @endunless
+            @if($canTopUp)
                 <a href="{{ route('campaigns.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                     <x-icon name="image" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('ads.nav') }}
                 </a>
@@ -53,12 +73,12 @@
             <a href="{{ route('listings.create') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                 <x-icon name="plus" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.new_listing') }}
             </a>
-            @if(\App\Support\TendersNavigation::isVisible())
+            @if(! $staff && \App\Support\TendersNavigation::isVisible())
                 <a href="{{ route('my.tenders.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                     <x-icon name="clock" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('tenders.my_tenders') }}
                 </a>
             @endif
-            @unless($user->isCompany())
+            @unless($companyMenu)
                 <a href="{{ route('saved-searches.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                     <x-icon name="bell" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.saved_searches') }}
                 </a>
@@ -72,11 +92,16 @@
             <a href="{{ route('settings') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                 <x-icon name="cog" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.settings') }}
             </a>
-            @if($user->isCompany() && $user->company)
+            @if($owns)
                 <a href="{{ route('company.edit') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                     <x-icon name="building" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.company_profile') }}
                 </a>
-                <a href="{{ route('company.show', $user->company) }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
+                <a href="{{ route('company.staff') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
+                    <x-icon name="user" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.staff') }}
+                </a>
+            @endif
+            @if($dealer)
+                <a href="{{ route('company.show', $dealer) }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                     <x-icon name="store" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.public_dealer_page') }}
                 </a>
             @endif

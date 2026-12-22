@@ -159,6 +159,9 @@
         <x-footer />
     @endunless
     <x-bottom-nav :favorites="$favoriteCount" :messages="$messageCount" />
+    @auth
+        <x-profile-switch :user="auth()->user()" />
+    @endauth
     <x-compare-tray />
     <x-cookie-consent />
     <x-subscription-prompt-modal />

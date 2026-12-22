@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Listing;
 use App\Models\VehicleBrand;
 use App\Services\DealerTrust;
+use App\Support\ActingProfile;
 use App\Support\AppApi\ListingPayload;
 use App\Support\AppApi\PublicUrl;
 use App\Support\HtmlToPlainText;
@@ -17,8 +18,8 @@ class CompanyController extends Controller
 {
     public function update(Request $request): JsonResponse
     {
-        $company = $request->user()->company;
-        abort_unless($company, 403);
+        $company = ActingProfile::company($request->user());
+        abort_unless($company && (int) $company->user_id === (int) $request->user()->id, 403);
 
         $request->merge([
             'eik' => preg_replace('/\D/', '', (string) $request->input('eik')),

@@ -6,9 +6,12 @@
 <div class="mx-auto max-w-3xl px-4 py-6 sm:py-8">
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-bold">{{ __('messages.company_profile') }}</h1>
-        @if($company)
-            <a href="{{ route('company.show', $company) }}" class="btn-secondary text-sm">{{ __('messages.public_dealer_page') }}</a>
-        @endif
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('company.staff') }}" class="btn-secondary text-sm">{{ __('messages.staff') }}</a>
+            @if($company)
+                <a href="{{ route('company.show', $company) }}" class="btn-secondary text-sm">{{ __('messages.public_dealer_page') }}</a>
+            @endif
+        </div>
     </div>
 
     <form method="POST" action="{{ route('company.update') }}" enctype="multipart/form-data" class="card space-y-6 p-5 sm:p-6">

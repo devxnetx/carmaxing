@@ -37,25 +37,38 @@
                 </div>
 
                 @auth
+                    @php
+                        $navStaff = \App\Support\ActingProfile::companyMenu() && \App\Support\ActingProfile::company() && ! \App\Support\ActingProfile::owns();
+                    @endphp
                     <div class="mt-6 border-t border-[var(--color-border)] pt-4">
                         <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{{ __('messages.my_account') }}</p>
                         <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.my_listings') }}</a>
-                        <a href="{{ route('payments.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.payment_history') }}</a>
-                        <a href="{{ route('spending.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.spending_history') }}</a>
-                        @if(auth()->user()->isCompany())
+                        @unless($navStaff)
+                            <a href="{{ route('payments.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.payment_history') }}</a>
+                            <a href="{{ route('spending.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.spending_history') }}</a>
+                        @endunless
+                        @if(\App\Support\ActingProfile::canTopUp())
                             <a href="{{ route('campaigns.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('ads.nav') }}</a>
                         @endif
                         <a href="{{ route('listings.create') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.publish_listing') }}</a>
-                        <a href="{{ route('favorites.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.my_favorites') }}</a>
-                        @unless(auth()->user()->isCompany())
+                        @unless($navStaff)
+                            <a href="{{ route('favorites.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.my_favorites') }}</a>
+                        @endunless
+                        @unless(\App\Support\ActingProfile::companyMenu())
                             <a href="{{ route('saved-searches.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.saved_searches') }}</a>
                             <a href="{{ route('subscriptions.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.subscriptions') }}</a>
                             <a href="{{ route('search-history.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.search_history') }}</a>
                         @endunless
-                        <a href="{{ route('compare.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.compare') }}</a>
+                        @unless($navStaff)
+                            <a href="{{ route('compare.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.compare') }}</a>
+                        @endunless
                         <a href="{{ route('settings') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.settings') }}</a>
-                        @if(auth()->user()->isCompany() && auth()->user()->company)
+                        @if(\App\Support\ActingProfile::owns())
                             <a href="{{ route('company.edit') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.company_profile') }}</a>
+                            <a href="{{ route('company.staff') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.staff') }}</a>
+                        @endif
+                        @if($dealer = \App\Support\ActingProfile::company())
+                            <a href="{{ route('company.show', $dealer) }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-[var(--color-surface-3)]">{{ __('messages.public_dealer_page') }}</a>
                         @endif
                     </div>
 

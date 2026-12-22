@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CompanyApiKey;
 use App\Rules\BulgarianPhoneLocal;
+use App\Support\ActingProfile;
 use App\Support\PhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -13,7 +14,7 @@ class SettingsController extends Controller
     public function index(): View
     {
         $user = auth()->user();
-        $apiKeys = $user->isCompany()
+        $apiKeys = ActingProfile::canTopUp($user)
             ? $user->company?->apiKeys()->latest()->get() ?? collect()
             : collect();
 
@@ -55,7 +56,7 @@ class SettingsController extends Controller
     public function generateApiKey(Request $request)
     {
         $company = $request->user()->company;
-        abort_unless($company, 403);
+        abort_unless(ActingProfile::canTopUp($request->user()) && $company && (int) $company->user_id === (int) $request->user()->id, 403);
 
         if ($company->apiKeys()->where('is_active', true)->exists()) {
             return back()->with('error', __('messages.api_key_already_exists'));

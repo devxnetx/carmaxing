@@ -6,6 +6,7 @@ use App\Models\WalletTopup;
 use App\Services\Promotions\PromotionCheckout;
 use App\Services\Promotions\PromotionCheckoutException;
 use App\Services\Wallet\WalletTopupService;
+use App\Support\ActingProfile;
 use App\Support\Money;
 use App\Support\WalletAmounts;
 use Illuminate\Contracts\View\View;
@@ -21,7 +22,7 @@ class WalletController extends Controller
 
     public function show(Request $request): View|RedirectResponse
     {
-        if (! $request->user()->isCompany()) {
+        if (! ActingProfile::canTopUp($request->user())) {
             return redirect()->route('dashboard')->with('error', __('messages.wallet_company_only'));
         }
 

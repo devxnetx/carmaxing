@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Promotions\PromotionCheckoutException;
 use App\Services\Wallet\SpendingHistory;
 use App\Services\Wallet\WalletTopupService;
+use App\Support\ActingProfile;
 use App\Support\WalletAmounts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,6 +42,13 @@ class WalletController extends Controller
 
     public function checkout(Request $request): JsonResponse
     {
+        if (! ActingProfile::canTopUp($request->user())) {
+            return response()->json([
+                'message' => __('messages.wallet_company_only'),
+                'code' => 'wallet_company_only',
+            ], 403);
+        }
+
         $cents = $this->cents($request);
 
         if ($cents === null) {

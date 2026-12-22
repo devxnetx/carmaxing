@@ -13,6 +13,7 @@ use App\Services\ListingBidService;
 use App\Services\ListingSearchService;
 use App\Services\NewestListingsService;
 use App\Services\ProductEvents;
+use App\Support\ActingProfile;
 use App\Support\AppApi\ListingPayload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -96,7 +97,7 @@ class ListingController extends Controller
             $this->relatedCards($listing, 'similar'),
             $listing->company_id ? $this->relatedCards($listing, 'dealer') : [],
         );
-        $data['owned'] = (bool) ($viewer && $viewer->id === $listing->user_id);
+        $data['owned'] = ActingProfile::managesListing($viewer, $listing);
         $data = array_merge($data, ListingPayload::auctionState($listing, $viewer));
         if ($listing->isAuction()) {
             $data['price'] = $listing->currentPriceAmount();
@@ -116,7 +117,7 @@ class ListingController extends Controller
         abort_unless($listing->isAuction(), 404);
 
         $viewer = auth('sanctum')->user();
-        $isOwner = $viewer && $viewer->id === $listing->user_id;
+        $isOwner = ActingProfile::managesListing($viewer, $listing);
         abort_unless(
             $listing->status === ListingStatus::Published || $listing->status->isInactive() || $isOwner,
             404,
@@ -150,7 +151,8 @@ class ListingController extends Controller
         abort_unless(ctype_digit($id) && ctype_digit($bid), 404);
         $listing = Listing::query()->findOrFail((int) $id);
         $model = ListingBid::query()->where('listing_id', $listing->id)->findOrFail((int) $bid);
-        $this->bids->accept($listing, $model, $request->user());
+        abort_unless(ActingProfile::managesListing($request->user(), $listing), 403);
+        $this->bids->accept($listing, $model, ActingProfile::principal($request->user()));
 
         return response()->json([
             'message' => __('messages.bid_accepted'),

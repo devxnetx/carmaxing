@@ -1,5 +1,5 @@
 @auth
-    @if(! auth()->user()->isCompany() && auth()->user()->shouldShowSubscriptionPrompt())
+    @if(! \App\Support\ActingProfile::companyMenu() && auth()->user()->shouldShowSubscriptionPrompt())
         <div
             x-data="subscriptionPrompt(@js([
                 'subscribe_price_digest' => (bool) auth()->user()->subscribe_price_digest,

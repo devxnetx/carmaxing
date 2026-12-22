@@ -1,7 +1,7 @@
 @props(['listing'])
 
 @php
-    $isOwner = auth()->id() === $listing->user_id;
+    $isOwner = \App\Support\ActingProfile::managesListing(auth()->user(), $listing);
     $loginReturn = url()->current();
 @endphp
 

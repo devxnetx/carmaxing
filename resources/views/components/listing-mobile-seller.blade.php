@@ -6,7 +6,7 @@
     $sellerCount = $rawCount === null ? null : (int) $rawCount;
     $sellerName = $company?->name ?: __('messages.private_seller');
     $phone = $listing->contactPhone();
-    $owns = auth()->id() === $listing->user_id;
+    $owns = \App\Support\ActingProfile::managesListing(auth()->user(), $listing);
     $loggedIn = auth()->check();
     $profileUrl = $company ? route('company.show', $company) : null;
     $loginUrl = route('login', ['redirect' => url()->current()]);

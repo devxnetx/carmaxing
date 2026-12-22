@@ -23,7 +23,7 @@ class MessageController extends Controller
 
     public function show(Request $request, Conversation $conversation): View
     {
-        abort_unless($conversation->includes($request->user()), 403);
+        abort_unless($this->chat->canRead($request->user(), $conversation), 403);
 
         return view('messages.index', [
             'rows' => $this->chat->inbox($request->user()),

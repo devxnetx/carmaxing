@@ -6,6 +6,7 @@ use App\Models\Listing;
 use App\Models\ListingImage;
 use App\Models\ListingPriceChange;
 use App\Models\User;
+use App\Support\ActingProfile;
 use App\Support\LocationCatalog;
 use App\Support\RichText;
 use Illuminate\Http\Request;
@@ -61,8 +62,9 @@ class ListingPersistenceService
         $listing->longitude = null;
 
         if ($actingUser) {
-            $listing->user_id = $actingUser->id;
-            $listing->company_id = $actingUser->isCompany() ? $actingUser->company?->id : null;
+            $company = ActingProfile::company($actingUser);
+            $listing->user_id = $company ? $company->user_id : $actingUser->id;
+            $listing->company_id = $company?->id;
         }
 
         $listing->save();

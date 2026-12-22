@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Listing;
 use App\Services\ListingLifecycle;
 use App\Services\Promotions\PromotionCheckoutException;
+use App\Support\ActingProfile;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class ListingLifecycleController extends Controller
     public function bump(Request $request, Listing $listing): RedirectResponse
     {
         return $this->run($request, $listing, function () use ($request, $listing) {
-            $this->lifecycle->bump($request->user(), $listing);
+            $this->lifecycle->bump(ActingProfile::principal($request->user()), $listing);
         }, 'bump_done');
     }
 
@@ -60,7 +61,7 @@ class ListingLifecycleController extends Controller
     public function renew(Request $request, Listing $listing): RedirectResponse
     {
         return $this->run($request, $listing, function () use ($request, $listing) {
-            $this->lifecycle->renew($request->user(), $listing);
+            $this->lifecycle->renew(ActingProfile::principal($request->user()), $listing);
         }, 'renew_done');
     }
 
@@ -78,7 +79,7 @@ class ListingLifecycleController extends Controller
 
     private function owned(Listing $listing): void
     {
-        abort_unless(auth()->id() === $listing->user_id, 403);
+        abort_unless(ActingProfile::managesListing(auth()->user(), $listing), 403);
     }
 
     private function run(Request $request, Listing $listing, \Closure $action, string $success): RedirectResponse

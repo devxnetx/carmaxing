@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Listing;
+use App\Support\ActingProfile;
 use App\Support\ApiDocsCatalog;
 use Illuminate\View\View;
 
@@ -11,7 +12,7 @@ class DocsController extends Controller
     public function api(): View
     {
         $user = auth()->user();
-        $isCompanyUser = $user?->isCompany() ?? false;
+        $isCompanyUser = $user ? ActingProfile::canTopUp($user) : false;
         $hasActiveApiKey = $isCompanyUser && ($user->company?->apiKeys()->where('is_active', true)->exists() ?? false);
         $sampleListingId = null;
 

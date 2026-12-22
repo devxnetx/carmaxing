@@ -8,6 +8,7 @@ use App\Models\ConversationParticipant;
 use App\Models\Listing;
 use App\Models\Message;
 use App\Models\User;
+use App\Support\ActingProfile;
 use App\Support\AppApi\PublicUrl;
 use Closure;
 use Illuminate\Http\UploadedFile;
@@ -29,16 +30,22 @@ class ListingChat
 
     public function unreadCount(User $user): int
     {
-        return Message::query()
-            ->where('user_id', '!=', $user->id)
-            ->whereHas('conversation', function ($query) use ($user) {
-                $query->where('buyer_id', $user->id)->orWhere('seller_id', $user->id);
-            })
-            ->whereRaw(
-                'messages.id > coalesce((select last_read_message_id from conversation_participants where conversation_id = messages.conversation_id and user_id = ?), 0)',
-                [$user->id],
-            )
-            ->count();
+        $company = ActingProfile::company($user);
+
+        if ($company) {
+            return $this->unreadFor((int) $company->user_id, function ($query) use ($company) {
+                $query->where('seller_id', $company->user_id)
+                    ->whereHas('listing', fn ($listing) => $listing->where('company_id', $company->id));
+            });
+        }
+
+        return $this->unreadFor((int) $user->id, function ($query) use ($user) {
+            $query->where('buyer_id', $user->id)
+                ->orWhere(function ($seller) use ($user) {
+                    $seller->where('seller_id', $user->id)
+                        ->whereHas('listing', fn ($listing) => $listing->whereNull('company_id'));
+                });
+        });
     }
 
     /**
@@ -47,6 +54,8 @@ class ListingChat
     public function start(User $buyer, Listing $listing, string $body, array $files = []): Conversation
     {
         abort_unless($listing->status === ListingStatus::Published, 404);
+        $company = ActingProfile::company($buyer);
+        abort_if($company && (int) $listing->company_id === (int) $company->id, 403);
         abort_if((int) $listing->user_id === (int) $buyer->id, 403);
 
         if ($listing->status === ListingStatus::Sold) {
@@ -77,10 +86,11 @@ class ListingChat
      */
     public function reply(User $user, Conversation $conversation, string $body, array $files = []): Message
     {
-        abort_unless($conversation->includes($user), 403);
+        $speaker = $this->side($user, $conversation);
+        abort_unless($speaker, 403);
 
-        return DB::transaction(function () use ($user, $conversation, $body, $files) {
-            return $this->write($user, $conversation, $body, $files);
+        return DB::transaction(function () use ($speaker, $conversation, $body, $files) {
+            return $this->write($speaker, $conversation, $body, $files);
         });
     }
 
@@ -112,6 +122,7 @@ class ListingChat
 
     public function seenLabel(User $viewer, Conversation $conversation): ?string
     {
+        $viewer = $this->side($viewer, $conversation) ?? $viewer;
         $otherId = (int) $conversation->buyer_id === (int) $viewer->id
             ? (int) $conversation->seller_id
             : (int) $conversation->buyer_id;
@@ -145,9 +156,28 @@ class ListingChat
      */
     public function inbox(User $user, ?int $listingId = null): array
     {
+        $company = ActingProfile::company($user);
+        $viewer = $user;
+
+        if ($company) {
+            $company->loadMissing('user');
+            $viewer = $company->user ?? $user;
+        }
+
         $conversations = Conversation::query()
-            ->where(function ($query) use ($user) {
-                $query->where('buyer_id', $user->id)->orWhere('seller_id', $user->id);
+            ->where(function ($query) use ($user, $company) {
+                if ($company) {
+                    $query->where('seller_id', $company->user_id)
+                        ->whereHas('listing', fn ($listing) => $listing->where('company_id', $company->id));
+
+                    return;
+                }
+
+                $query->where('buyer_id', $user->id)
+                    ->orWhere(function ($seller) use ($user) {
+                        $seller->where('seller_id', $user->id)
+                            ->whereHas('listing', fn ($listing) => $listing->whereNull('company_id'));
+                    });
             })
             ->when($listingId, fn ($query) => $query->where('listing_id', $listingId))
             ->with(['buyer', 'seller', 'listing.images', 'latestMessage.attachments'])
@@ -155,8 +185,8 @@ class ListingChat
             ->orderByDesc('id')
             ->get();
 
-        return $conversations->map(function (Conversation $conversation) use ($user) {
-            $other = $conversation->otherUser($user);
+        return $conversations->map(function (Conversation $conversation) use ($viewer) {
+            $other = $conversation->otherUser($viewer);
             $latest = $conversation->latestMessage;
 
             return [
@@ -166,7 +196,7 @@ class ListingChat
                 'name' => $other->name,
                 'preview' => $latest?->preview() ?? '',
                 'ago' => $latest?->created_at ? $this->ago($latest->created_at) : '',
-                'unread' => $this->isUnread($user, $conversation, $latest),
+                'unread' => $this->isUnread($viewer, $conversation, $latest),
                 'closed' => $conversation->isClosed(),
                 'photo_url' => $this->coverUrl($conversation),
             ];
@@ -178,10 +208,11 @@ class ListingChat
      */
     public function thread(User $user, Conversation $conversation): array
     {
-        abort_unless($conversation->includes($user), 403);
+        $speaker = $this->side($user, $conversation);
+        abort_unless($speaker, 403);
         $conversation->load(['buyer', 'seller', 'listing.images', 'messages.attachments', 'messages.user']);
         $latestId = $conversation->messages->last()?->id;
-        $this->markRead($user, $conversation, $latestId ? (int) $latestId : null);
+        $this->markRead($speaker, $conversation, $latestId ? (int) $latestId : null);
 
         return [
             'id' => $conversation->id,
@@ -189,10 +220,10 @@ class ListingChat
             'listing_slug' => $conversation->listing?->slug,
             'listing_title' => $conversation->listing?->title,
             'photo_url' => $this->coverUrl($conversation),
-            'name' => $conversation->otherUser($user)->name,
+            'name' => $conversation->otherUser($speaker)->name,
             'closed' => $conversation->isClosed(),
             'closed_label' => $conversation->isClosed() ? self::SOLD_PLACEHOLDER : null,
-            'seen' => $this->seenLabel($user, $conversation),
+            'seen' => $this->seenLabel($speaker, $conversation),
             'messages' => $conversation->messages->map(fn (Message $message) => $this->messagePayload($user, $message))->values()->all(),
         ];
     }
@@ -206,7 +237,7 @@ class ListingChat
 
         return [
             'id' => $message->id,
-            'mine' => (int) $message->user_id === (int) $viewer->id,
+            'mine' => $this->isMine($viewer, $message),
             'body' => $message->body,
             'ago' => $message->created_at ? $this->ago($message->created_at) : '',
             'attachments' => $message->attachments->map(fn ($file) => [
@@ -242,6 +273,67 @@ class ListingChat
                 $fail('Всяка снимка трябва да е до 5 MB.');
             }
         };
+    }
+
+    public function canRead(User $user, Conversation $conversation): bool
+    {
+        return $this->side($user, $conversation) !== null;
+    }
+
+    private function unreadFor(int $readerId, Closure $scope): int
+    {
+        return Message::query()
+            ->where('user_id', '!=', $readerId)
+            ->whereHas('conversation', $scope)
+            ->whereRaw(
+                'messages.id > coalesce((select last_read_message_id from conversation_participants where conversation_id = messages.conversation_id and user_id = ?), 0)',
+                [$readerId],
+            )
+            ->count();
+    }
+
+    private function side(User $user, Conversation $conversation): ?User
+    {
+        $company = ActingProfile::company($user);
+
+        if ($company && (int) $conversation->seller_id === (int) $company->user_id) {
+            $conversation->loadMissing('listing');
+
+            if ((int) $conversation->listing?->company_id === (int) $company->id) {
+                $company->loadMissing('user');
+
+                return $company->user;
+            }
+        }
+
+        if ($company) {
+            return null;
+        }
+
+        if (! $conversation->includes($user)) {
+            return null;
+        }
+
+        if ((int) $conversation->seller_id === (int) $user->id) {
+            $conversation->loadMissing('listing');
+
+            if ($conversation->listing?->company_id) {
+                return null;
+            }
+        }
+
+        return $user;
+    }
+
+    private function isMine(User $viewer, Message $message): bool
+    {
+        if ((int) $message->user_id === (int) $viewer->id) {
+            return true;
+        }
+
+        $company = ActingProfile::company($viewer);
+
+        return $company !== null && (int) $message->user_id === (int) $company->user_id;
     }
 
     /**

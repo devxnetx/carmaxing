@@ -10,7 +10,7 @@
         'min_down_payment' => $b['min_down_payment'],
         'max_months' => $b['max_months'],
     ])->values();
-    $isOwner = auth()->id() === $listing->user_id;
+    $isOwner = \App\Support\ActingProfile::managesListing(auth()->user(), $listing);
     $auctionBids = collect($auctionBids ?? []);
     $shownPrice = $listing->isAuction() ? $listing->currentPriceAmount() : (int) $listing->price;
     $showLeasing = $listing->hasFixedPrice() && ! $listing->isAuction();

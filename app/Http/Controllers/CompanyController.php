@@ -9,6 +9,7 @@ use App\Models\Region;
 use App\Models\VehicleBrand;
 use App\Rules\BulgarianPhoneLocal;
 use App\Services\ImageProcessor;
+use App\Support\ActingProfile;
 use App\Support\PhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -64,7 +65,7 @@ class CompanyController extends Controller
     public function edit(): View
     {
         $company = auth()->user()->company;
-        abort_unless($company, 403);
+        abort_unless(ActingProfile::canTopUp(auth()->user()) && $company && (int) $company->user_id === (int) auth()->id(), 403);
 
         return view('company.edit', [
             'company' => $company,
@@ -76,7 +77,7 @@ class CompanyController extends Controller
     public function update(Request $request)
     {
         $company = auth()->user()->company;
-        abort_unless($company, 403);
+        abort_unless(ActingProfile::canTopUp(auth()->user()) && $company && (int) $company->user_id === (int) auth()->id(), 403);
 
         $request->merge([
             'eik' => preg_replace('/\D/', '', (string) $request->input('eik')),

@@ -25,12 +25,18 @@ class ListingAnalyticsService
     }
 
     /** @return Collection<int, array{listing: Listing, stats: array}> */
-    public function statsForUser(User $user, string $tab = 'active'): Collection
+    public function statsForUser(User $user, string $tab = 'active', ?int $companyId = null, bool $personalOnly = false): Collection
     {
         $query = $user->listings()
             ->with(['brand', 'model.parent', 'images', 'activePromotion'])
             ->withCount('favorites')
             ->latest();
+
+        if ($companyId !== null) {
+            $query->where('company_id', $companyId);
+        } elseif ($personalOnly) {
+            $query->whereNull('company_id');
+        }
 
         if ($tab === 'archived') {
             $query->whereIn('status', [ListingStatus::Archived, ListingStatus::Sold]);

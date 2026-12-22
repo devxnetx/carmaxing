@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CompanyApiKey;
 use App\Models\Listing;
+use App\Support\ActingProfile;
 use App\Support\ApiDocsPhpExample;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +23,7 @@ class DocsApiPlaygroundController extends Controller
     public function run(Request $request): JsonResponse
     {
         $user = $request->user();
-        abort_unless($user && $user->isCompany() && $user->company, Response::HTTP_FORBIDDEN);
+        abort_unless($user && ActingProfile::canTopUp($user) && $user->company, Response::HTTP_FORBIDDEN);
 
         $company = $user->company;
         abort_unless($company->apiKeys()->where('is_active', true)->exists(), Response::HTTP_FORBIDDEN);
@@ -85,7 +86,7 @@ class DocsApiPlaygroundController extends Controller
     public function sampleListingId(Request $request): JsonResponse
     {
         $user = $request->user();
-        abort_unless($user && $user->isCompany() && $user->company, Response::HTTP_FORBIDDEN);
+        abort_unless($user && ActingProfile::canTopUp($user) && $user->company, Response::HTTP_FORBIDDEN);
         abort_unless($user->company->apiKeys()->where('is_active', true)->exists(), Response::HTTP_FORBIDDEN);
 
         $listing = Listing::query()

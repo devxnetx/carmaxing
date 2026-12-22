@@ -10,6 +10,7 @@ use App\Services\ListingShowService;
 use App\Services\ProductEvents;
 use App\Services\RecentlyViewedService;
 use App\Services\VinDuplicate;
+use App\Support\ActingProfile;
 use App\Support\AppApi\ListingPayload;
 use App\Support\CatalogCache;
 use App\Support\LocationCatalog;
@@ -41,7 +42,7 @@ class ListingController extends Controller
             return redirect()->route('listings.show', $listing, 301);
         }
 
-        $isOwner = auth()->id() === $listing->user_id;
+        $isOwner = ActingProfile::managesListing(auth()->user(), $listing);
         $isPubliclyViewable = $listing->status === ListingStatus::Published
             || $listing->status->isInactive();
 
@@ -75,7 +76,7 @@ class ListingController extends Controller
     public function auctionState(Listing $listing): JsonResponse
     {
         $viewer = auth()->user();
-        $isOwner = $viewer && $viewer->id === $listing->user_id;
+        $isOwner = ActingProfile::managesListing($viewer, $listing);
 
         abort_unless($listing->isAuction(), 404);
         abort_unless(
@@ -102,7 +103,7 @@ class ListingController extends Controller
 
     public function edit(Listing $listing): View
     {
-        abort_unless(auth()->id() === $listing->user_id, 403);
+        abort_unless(ActingProfile::managesListing(auth()->user(), $listing), 403);
 
         $listing->load(['features', 'images']);
 
@@ -132,7 +133,7 @@ class ListingController extends Controller
 
     public function update(Request $request, Listing $listing)
     {
-        abort_unless(auth()->id() === $listing->user_id, 403);
+        abort_unless(ActingProfile::managesListing(auth()->user(), $listing), 403);
 
         if ($back = $this->vinBack($request, $listing->id, $listing->status === ListingStatus::Published)) {
             return $back;
@@ -145,7 +146,7 @@ class ListingController extends Controller
 
     public function originalPhoto(Listing $listing, ListingImage $image)
     {
-        abort_unless(auth()->id() === $listing->user_id || auth()->user()?->isAdmin(), 403);
+        abort_unless(ActingProfile::managesListing(auth()->user(), $listing) || auth()->user()?->isAdmin(), 403);
         abort_unless((int) $image->listing_id === (int) $listing->id, 404);
         abort_unless(is_string($image->path_original) && $image->path_original !== '', 404);
 
@@ -154,7 +155,7 @@ class ListingController extends Controller
 
     public function archive(Listing $listing)
     {
-        abort_unless(auth()->id() === $listing->user_id, 403);
+        abort_unless(ActingProfile::managesListing(auth()->user(), $listing), 403);
         $listing->archive();
 
         return redirect()->route('dashboard')->with('success', __('messages.listing_archived'));
@@ -162,7 +163,7 @@ class ListingController extends Controller
 
     public function unarchive(Listing $listing)
     {
-        abort_unless(auth()->id() === $listing->user_id, 403);
+        abort_unless(ActingProfile::managesListing(auth()->user(), $listing), 403);
         abort_unless($listing->status->isInactive(), 403);
 
         if ($listing->adExpired()) {
@@ -180,7 +181,7 @@ class ListingController extends Controller
 
     public function sold(Listing $listing)
     {
-        abort_unless(auth()->id() === $listing->user_id, 403);
+        abort_unless(ActingProfile::managesListing(auth()->user(), $listing), 403);
         abort_unless(! $listing->status->isInactive(), 403);
 
         $listing->markSold();

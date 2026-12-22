@@ -34,12 +34,15 @@ use App\Http\Controllers\NewestListingsController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaymentHistoryController;
+use App\Http\Controllers\ProfileSwitchController;
 use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SearchHistoryController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SpendingController;
+use App\Http\Controllers\StaffController;
+use App\Http\Controllers\StaffInviteController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TenderBidController;
 use App\Http\Controllers\TenderController;
@@ -104,6 +107,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding.show');
     Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
     Route::post('/theme', [SettingsController::class, 'updateTheme'])->name('theme.update');
+    Route::get('/invite', [StaffInviteController::class, 'show'])->name('staff.invite');
+    Route::post('/invite/{member}/accept', [StaffInviteController::class, 'accept'])->name('staff.invite.accept');
+    Route::post('/invite/{member}/decline', [StaffInviteController::class, 'decline'])->name('staff.invite.decline');
 
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
     Route::patch('/subscriptions', [SubscriptionController::class, 'update'])->name('subscriptions.update');
@@ -173,6 +179,10 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/docs/api/sample-listing', [DocsApiPlaygroundController::class, 'sampleListingId'])->name('docs.api.sample-listing');
 
     Route::get('/company/edit', [CompanyController::class, 'edit'])->name('company.edit');
+    Route::get('/company/staff', [StaffController::class, 'index'])->name('company.staff');
+    Route::post('/company/staff', [StaffController::class, 'store'])->name('company.staff.store');
+    Route::delete('/company/staff/{member}', [StaffController::class, 'destroy'])->name('company.staff.destroy');
+    Route::post('/profile/switch', [ProfileSwitchController::class, 'store'])->name('profile.switch');
     Route::put('/company', [CompanyController::class, 'update'])->name('company.update');
     Route::post('/company/mobile-bg-profile', [MobileBgProfileController::class, 'extract'])->name('company.mobile-bg-profile');
     Route::post('/company/mobile-bg-import', [MobileBgImportController::class, 'store'])->name('company.mobile-bg-import');

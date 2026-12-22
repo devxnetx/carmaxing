@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Listing;
 use App\Models\ListingBid;
 use App\Services\ListingBidService;
+use App\Support\ActingProfile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,8 @@ class ListingBidController extends Controller
 
     public function accept(Request $request, Listing $listing, ListingBid $bid): RedirectResponse|JsonResponse
     {
-        $this->bids->accept($listing, $bid, $request->user());
+        abort_unless(ActingProfile::managesListing($request->user(), $listing), 403);
+        $this->bids->accept($listing, $bid, ActingProfile::principal($request->user()));
 
         if ($request->expectsJson()) {
             return response()->json(['accepted_bid_id' => $bid->id]);

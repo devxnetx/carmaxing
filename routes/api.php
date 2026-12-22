@@ -12,6 +12,7 @@ use App\Http\Controllers\AppApi\ListingCommercialController as AppListingCommerc
 use App\Http\Controllers\AppApi\ListingController as AppListingController;
 use App\Http\Controllers\AppApi\ProfileController as AppProfileController;
 use App\Http\Controllers\AppApi\PromotionController as AppPromotionController;
+use App\Http\Controllers\AppApi\StaffController as AppStaffController;
 use App\Http\Controllers\AppApi\WalletController as AppWalletController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\SetLocale;
@@ -57,6 +58,12 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
         Route::get('/me', [AppAuthController::class, 'me']);
         Route::post('/onboarding', [AppAuthController::class, 'onboarding']);
         Route::put('/my/company', [AppCompanyController::class, 'update']);
+        Route::get('/company/staff', [AppStaffController::class, 'index']);
+        Route::post('/company/staff', [AppStaffController::class, 'store']);
+        Route::delete('/company/staff/{member}', [AppStaffController::class, 'destroy']);
+        Route::post('/invites/{member}/accept', [AppStaffController::class, 'accept']);
+        Route::post('/invites/{member}/decline', [AppStaffController::class, 'decline']);
+        Route::post('/profile/switch', [AppStaffController::class, 'switchProfile']);
         Route::get('/my/listings', [AppProfileController::class, 'listings']);
         Route::post('/my/listings', [AppProfileController::class, 'storeListing']);
         Route::get('/my/listings/{id}', [AppProfileController::class, 'showListing']);

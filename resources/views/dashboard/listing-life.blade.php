@@ -16,7 +16,7 @@
                 @csrf
                 <button type="submit" class="{{ $buttonClass }}">{{ __('messages.renew_free') }}</button>
             </form>
-        @elseif(auth()->user()?->isCompany())
+        @elseif(\App\Support\ActingProfile::companyMenu())
             <form method="POST" action="{{ route('listings.renew', $listing) }}">
                 @csrf
                 <button type="submit" class="{{ $buttonClass }}">{{ __('messages.renew_paid', ['price' => $renewalPrice]) }}</button>
@@ -25,7 +25,7 @@
             <p class="{{ $wide ? 'text-sm' : 'text-xs' }} text-[var(--color-text-muted)]">{{ __('messages.listing_renewal_company_only') }}</p>
         @endif
     @endif
-    @if(auth()->user()?->isCompany() && $listing->status->isPublic() && ! $listing->adExpired())
+    @if(\App\Support\ActingProfile::companyMenu() && $listing->status->isPublic() && ! $listing->adExpired())
         <form method="POST" action="{{ route('listings.bump', $listing) }}">
             @csrf
             <button type="submit" class="{{ $buttonClass }}">{{ __('messages.bump_ad', ['price' => $bumpPrice]) }}</button>

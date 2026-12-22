@@ -12,6 +12,7 @@ use App\Services\ListingAnalyticsService;
 use App\Services\ListingLifecycle;
 use App\Services\ListingPersistenceService;
 use App\Services\VinDuplicate;
+use App\Support\ActingProfile;
 use App\Support\AppApi\ListingPayload;
 use App\Support\Money;
 use App\Support\PhoneNumber;
@@ -23,8 +24,16 @@ class ProfileController extends Controller
     public function listings(Request $request): JsonResponse
     {
         $perPage = min(max($request->integer('per_page', 20), 1), 50);
+        $actor = $request->user();
+        $acting = ActingProfile::company($actor);
         $page = Listing::query()
-            ->where('user_id', $request->user()->id)
+            ->when($acting, fn ($query) => $query->where('user_id', $acting->user_id)->where('company_id', $acting->id))
+            ->when(! $acting, function ($query) use ($actor) {
+                $query->where('user_id', $actor->id);
+                if ($actor->isCompany()) {
+                    $query->whereNull('company_id');
+                }
+            })
             ->with(['brand', 'model', 'images', 'activePromotion'])
             ->latest()
             ->paginate($perPage);
@@ -39,7 +48,7 @@ class ProfileController extends Controller
 
         $windows = app(ListingAnalyticsService::class)->windows($ids);
         $life = app(ListingLifecycle::class);
-        $company = $request->user()->isCompany();
+        $company = ActingProfile::companyMenu($request->user());
         $bumpPrice = Money::euros($life->bumpPriceCents());
         $renewalPrice = Money::euros($life->renewalPriceCents());
         $payload = ListingPayload::page($page, $favorited);
@@ -272,8 +281,9 @@ class ProfileController extends Controller
 
     private function ownedListing(Request $request, string $id): Listing
     {
-        return Listing::query()
-            ->where('user_id', $request->user()->id)
-            ->findOrFail($id);
+        $listing = Listing::query()->findOrFail($id);
+        abort_unless(ActingProfile::managesListing($request->user(), $listing), 404);
+
+        return $listing;
     }
 }
