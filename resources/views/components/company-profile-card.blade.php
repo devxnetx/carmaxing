@@ -65,6 +65,11 @@
                         @if($listingsCount !== null)
                             <span class="text-sm text-[var(--color-text-muted)]">· {{ number_format($listingsCount) }} {{ __('messages.results') }}</span>
                         @endif
+                        @php $dealerTrust = app(\App\Services\DealerTrust::class)->forCompany($company); @endphp
+                        @if($dealerTrust)
+                            <span class="text-sm text-[var(--color-text-muted)]">· {{ __('messages.dealer_reply_rate', ['rate' => $dealerTrust['reply_rate']]) }}</span>
+                            <span class="text-sm text-[var(--color-text-muted)]">· {{ __('messages.dealer_sold_year', ['count' => $dealerTrust['sold_count']]) }}</span>
+                        @endif
                     </div>
                 </div>
             </div>

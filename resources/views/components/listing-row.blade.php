@@ -11,9 +11,10 @@
         ? $listing->features->take(6)->pluck('name')->join(' · ')
         : null;
     $highlight = $listing->promotionHighlight();
+    $auctionLive = $listing->openAuction() && $listing->auction_ends_at && $listing->auction_ends_at->lte(now()->addHour());
 @endphp
 
-<article class="card group overflow-hidden transition hover:shadow-md" @if($highlight) style="border: 2px solid {{ $highlight['border_color'] }}" @endif>
+<article class="card group overflow-hidden transition hover:shadow-md" @if($highlight) style="border: 2px solid {{ $highlight['border_color'] }}" @endif @if($auctionLive) data-auction-live data-auction-url="{{ route('listings.auction-state', $listing) }}" @endif>
     <div class="flex flex-col gap-4 p-3 sm:flex-row sm:items-stretch sm:gap-5 sm:p-4">
         <a href="{{ route('listings.show', $listing) }}" class="listing-row-photos">
             <div class="listing-row-photos-main">
@@ -71,8 +72,8 @@
                     @if($listing->showsNegotiablePrice())
                         <div class="text-sm font-bold text-brand-600 sm:text-base">{{ __('messages.pricing_negotiable') }}</div>
                     @else
-                        <div class="text-lg font-bold text-brand-600 sm:text-xl">{{ number_format($listing->price) }} {{ __('messages.eur') }}</div>
-                        <div class="mt-0.5 text-xs text-[var(--color-text-muted)]">{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
+                        <div class="text-lg font-bold text-brand-600 sm:text-xl" @if($auctionLive) data-auction-price @endif>{{ number_format($listing->price) }} {{ __('messages.eur') }}</div>
+                        <div class="mt-0.5 text-xs text-[var(--color-text-muted)]" @if($auctionLive) data-auction-bgn @endif>{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
                     @endif
                 </div>
             </div>
@@ -142,4 +143,7 @@
             </div>
         @endif
     </div>
+    @if($auctionLive)
+        <x-auction-live-poll />
+    @endif
 </article>

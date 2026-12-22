@@ -60,14 +60,16 @@
         : null;
     $selectedCountry = old('country_code', LocationCatalog::isBulgaria($listing->country_code) ? null : $listing->country_code);
     $descriptionInitial = RichText::sanitize(old('description', $listing->description)) ?? '';
+    $vinWarning = session('vin_match') ?: (isset($vinMatch) ? $vinMatch : null);
     $existingImages = $listing->exists
         ? $listing->images->sortBy([['sort_order', 'asc'], ['id', 'asc']])->values()->map(fn ($image) => [
             'id' => $image->id,
             'url' => $image->url('medium'),
+            'original_url' => $image->path_original ? route('listings.photos.original', [$listing, $image]) : null,
         ])->all()
         : [];
     $stepFields = [
-        0 => ['brand_id', 'model_id', 'car_variant', 'title', 'year', 'mileage', 'images', 'photo_order', 'remove_images', 'description', 'has_vin', 'has_video', 'has_vr360'],
+        0 => ['brand_id', 'model_id', 'car_variant', 'title', 'year', 'mileage', 'images', 'photo_order', 'remove_images', 'description', 'has_vin', 'video_url', 'vr_url'],
         1 => ['price', 'pricing_type', 'currency', 'location_type', 'region_id', 'city', 'country_code'],
         2 => ['fuel_type', 'engine_power_hp', 'engine_displacement_cc', 'transmission', 'drivetrain', 'body_type', 'color_exterior', 'color_interior', 'doors', 'seats', 'euro_standard', 'registration_type', 'vin', 'condition', 'warranty_until', 'first_registration_date', 'wltp_consumption', 'battery_capacity_kwh'],
         3 => ['features'],
@@ -98,6 +100,17 @@
         ],
     ];
 @endphp
+
+@if($vinWarning)
+    <div class="card mb-6 border border-amber-300 p-4 text-sm">
+        <p>{{ __('messages.vin_duplicate') }}</p>
+        <a href="{{ $vinWarning['url'] }}" class="mt-1 inline-block text-brand-600 underline">{{ $vinWarning['title'] }}</a>
+        <label class="mt-3 flex items-center gap-2">
+            <input type="checkbox" name="confirm_duplicate_vin" value="1" @checked(old('confirm_duplicate_vin'))>
+            {{ __('messages.vin_duplicate_confirm') }}
+        </label>
+    </div>
+@endif
 
 @if($errors->any())
     <div class="card mb-6 border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
@@ -240,6 +253,7 @@
                             <button type="button" class="btn-secondary flex-1 px-2 py-1.5 text-xs" @click="move(index, 1)" :disabled="index === items.length - 1">{{ __('messages.photo_move_later') }}</button>
                             <button type="button" class="btn-secondary px-2 py-1.5 text-xs text-red-600" @click="remove(index)">{{ __('messages.remove_photo') }}</button>
                         </div>
+                        <a x-show="item.original_url" :href="item.original_url" class="block px-2 pb-2 text-xs text-brand-600 underline">{{ __('messages.download_original') }}</a>
                         <input type="hidden" name="photo_order[]" :value="token(item)">
                     </div>
                 </template>
@@ -285,8 +299,18 @@
             </div>
             <div class="flex flex-wrap gap-4 text-sm">
                 <label class="flex items-center gap-2"><input type="checkbox" name="has_vin" value="1" @checked(old('has_vin', $listing->has_vin))> VIN</label>
-                <label class="flex items-center gap-2"><input type="checkbox" name="has_video" value="1" @checked(old('has_video', $listing->has_video))> {{ __('messages.has_video') }}</label>
-                <label class="flex items-center gap-2"><input type="checkbox" name="has_vr360" value="1" @checked(old('has_vr360', $listing->has_vr360))> 360°</label>
+            </div>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="label">{{ __('messages.video_url') }}</label>
+                    <input type="url" name="video_url" class="input" value="{{ old('video_url', $listing->video_url) }}" placeholder="https://www.youtube.com/watch?v=">
+                    @error('video_url')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="label">{{ __('messages.vr_url') }}</label>
+                    <input type="url" name="vr_url" class="input" value="{{ old('vr_url', $listing->vr_url) }}" placeholder="https://">
+                    @error('vr_url')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                </div>
             </div>
         </div>
     </section>

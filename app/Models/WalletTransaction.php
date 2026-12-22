@@ -58,4 +58,9 @@ class WalletTransaction extends Model
     {
         return $this->belongsTo(Listing::class);
     }
+
+    public function promotion(): BelongsTo
+    {
+        return $this->belongsTo(ListingPromotion::class, 'listing_promotion_id');
+    }
 }

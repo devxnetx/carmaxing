@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Enums\ListingStatus;
 use App\Models\Listing;
+use App\Models\ListingImage;
 use App\Services\ListingPersistenceService;
 use App\Services\ListingShowService;
 use App\Services\ProductEvents;
 use App\Services\RecentlyViewedService;
+use App\Services\VinDuplicate;
 use App\Support\AppApi\ListingPayload;
 use App\Support\CatalogCache;
 use App\Support\LocationCatalog;
@@ -15,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ListingController extends Controller
@@ -93,6 +96,7 @@ class ListingController extends Controller
             'regions' => CatalogCache::regions(),
             'countries' => LocationCatalog::countriesForLocale(),
             'featureCategories' => CatalogCache::featureCategories(),
+            'vinMatch' => null,
         ]);
     }
 
@@ -108,12 +112,17 @@ class ListingController extends Controller
             'regions' => CatalogCache::regions(),
             'countries' => LocationCatalog::countriesForLocale(),
             'featureCategories' => CatalogCache::featureCategories(),
+            'vinMatch' => $this->publishedVinMatch($listing),
         ]);
     }
 
     public function store(Request $request)
     {
         $this->authorizeListing();
+
+        if ($back = $this->vinBack($request, null, true)) {
+            return $back;
+        }
 
         $listing = $this->listingPersistence->persist(new Listing, $request, $request->user());
         $listing->publish();
@@ -125,9 +134,22 @@ class ListingController extends Controller
     {
         abort_unless(auth()->id() === $listing->user_id, 403);
 
+        if ($back = $this->vinBack($request, $listing->id, $listing->status === ListingStatus::Published)) {
+            return $back;
+        }
+
         $this->listingPersistence->persist($listing, $request, $request->user());
 
         return redirect()->route('listings.show', $listing)->with('success', __('messages.listing_updated'));
+    }
+
+    public function originalPhoto(Listing $listing, ListingImage $image)
+    {
+        abort_unless(auth()->id() === $listing->user_id || auth()->user()?->isAdmin(), 403);
+        abort_unless((int) $image->listing_id === (int) $listing->id, 404);
+        abort_unless(is_string($image->path_original) && $image->path_original !== '', 404);
+
+        return Storage::disk('public')->download($image->path_original, 'original.webp');
     }
 
     public function archive(Listing $listing)
@@ -169,5 +191,28 @@ class ListingController extends Controller
     private function authorizeListing(): void
     {
         abort_unless(auth()->check(), 403);
+    }
+
+    private function vinBack(Request $request, ?int $exceptId, bool $publishing): ?RedirectResponse
+    {
+        $other = app(VinDuplicate::class)->unconfirmed($request, $exceptId, $publishing);
+
+        if (! $other) {
+            return null;
+        }
+
+        return back()->withInput()->with('vin_match', app(VinDuplicate::class)->flash($other));
+    }
+
+    /** @return array{id: int, url: string, title: string}|null */
+    private function publishedVinMatch(Listing $listing): ?array
+    {
+        if ($listing->status !== ListingStatus::Published) {
+            return null;
+        }
+
+        $other = app(VinDuplicate::class)->other($listing->vin, $listing->id);
+
+        return $other ? app(VinDuplicate::class)->flash($other) : null;
     }
 }

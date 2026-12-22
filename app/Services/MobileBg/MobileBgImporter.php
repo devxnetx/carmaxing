@@ -174,10 +174,13 @@ class MobileBgImporter
         foreach ($imageUrls as $index => $url) {
             try {
                 $binary = $this->client->download($url);
+                $listing->loadMissing('company');
                 $processed = $this->imageProcessor->processBinary(
                     $binary,
                     "listings/{$listing->id}",
                     config('images.listing'),
+                    null,
+                    $listing->company?->watermark_photos !== false,
                 );
 
                 ListingImage::query()->create([

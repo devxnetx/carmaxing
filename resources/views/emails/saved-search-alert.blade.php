@@ -5,11 +5,24 @@
 </head>
 <body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #0f172a;">
     <p>{{ __('messages.saved_search_alert_greeting', ['name' => $savedSearch->user->name]) }}</p>
-    <p>{{ __('messages.saved_search_alert_body', [
-        'name' => $savedSearch->name,
-        'new' => $newMatches,
-        'total' => $totalMatches,
-    ]) }}</p>
+    @if($newMatches > 0)
+        <p>{{ __('messages.saved_search_alert_body', [
+            'name' => $savedSearch->name,
+            'new' => $newMatches,
+            'total' => $totalMatches,
+        ]) }}</p>
+    @endif
+    @if($endingAuctions->isNotEmpty())
+        <p>{{ __('messages.saved_search_auctions_intro') }}</p>
+        <ul>
+            @foreach($endingAuctions as $listing)
+                <li>
+                    <a href="{{ route('listings.show', $listing) }}">{{ $listing->composeDisplayTitle() }}</a>
+                    — {{ $listing->auction_ends_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') }}
+                </li>
+            @endforeach
+        </ul>
+    @endif
     <p>
         <a href="{{ app(\App\Services\SearchFilterHelper::class)->searchUrlFromFilters($savedSearch->filters ?? []) }}" style="color: #1d4ed8;">
             {{ __('messages.saved_search_alert_cta') }}

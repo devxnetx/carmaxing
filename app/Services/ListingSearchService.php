@@ -150,7 +150,7 @@ class ListingSearchService
         }
 
         if ($request->boolean('has_video')) {
-            $query->where('has_video', true);
+            $query->whereNotNull('video_url')->where('video_url', '!=', '');
         }
 
         $featureIds = array_values(array_unique(array_map('intval', (array) $request->input('features', []))));

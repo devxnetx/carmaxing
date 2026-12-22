@@ -70,6 +70,15 @@
         </div>
 
         <div>
+            <input type="hidden" name="watermark_photos" value="0">
+            <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="watermark_photos" value="1" @checked(old('watermark_photos', $company->watermark_photos ?? true))>
+                {{ __('messages.watermark_photos') }}
+            </label>
+            <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('messages.watermark_photos_help') }}</p>
+        </div>
+
+        <div>
             <label class="label">{{ __('messages.address') }} *</label>
             <input type="text" name="address" class="input" value="{{ old('address', $company->address) }}" required>
             @error('address')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror

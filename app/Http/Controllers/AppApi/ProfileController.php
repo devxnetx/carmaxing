@@ -11,6 +11,7 @@ use App\Rules\BulgarianPhoneLocal;
 use App\Services\ListingAnalyticsService;
 use App\Services\ListingLifecycle;
 use App\Services\ListingPersistenceService;
+use App\Services\VinDuplicate;
 use App\Support\AppApi\ListingPayload;
 use App\Support\Money;
 use App\Support\PhoneNumber;
@@ -174,6 +175,11 @@ class ProfileController extends Controller
     public function updateListing(Request $request, string $id, ListingPersistenceService $persistence): JsonResponse
     {
         $listing = $this->ownedListing($request, $id);
+
+        if ($conflict = $this->vinConflict($request, $listing->id, $listing->status === ListingStatus::Published)) {
+            return $conflict;
+        }
+
         $persistence->persist($listing, $request, $request->user());
 
         return response()->json([
@@ -184,6 +190,10 @@ class ProfileController extends Controller
     public function storeListing(Request $request, ListingPersistenceService $persistence): JsonResponse
     {
         $this->readyToPublish($request);
+
+        if ($conflict = $this->vinConflict($request, null, true)) {
+            return $conflict;
+        }
 
         $listing = $persistence->persist(new Listing, $request, $request->user());
         $listing->publish();
@@ -222,6 +232,18 @@ class ProfileController extends Controller
             ], 422);
         }
 
+        if (! $request->boolean('confirm_duplicate_vin')) {
+            $other = app(VinDuplicate::class)->other($listing->vin, $listing->id);
+
+            if ($other) {
+                return response()->json([
+                    'message' => __('messages.vin_duplicate'),
+                    'code' => 'vin_duplicate',
+                    'listing' => app(VinDuplicate::class)->flash($other),
+                ], 422);
+            }
+        }
+
         $listing->publish();
 
         return response()->json(['data' => ['id' => $listing->id, 'status' => $listing->status->value]]);
@@ -230,6 +252,22 @@ class ProfileController extends Controller
     private function readyToPublish(Request $request): void
     {
         abort_unless($request->user()->onboarding_completed_at, 403, 'Завършете профила преди да публикувате.');
+    }
+
+    private function vinConflict(Request $request, ?int $exceptId, bool $publishing): ?JsonResponse
+    {
+        $duplicates = app(VinDuplicate::class);
+        $other = $duplicates->unconfirmed($request, $exceptId, $publishing);
+
+        if (! $other) {
+            return null;
+        }
+
+        return response()->json([
+            'message' => __('messages.vin_duplicate'),
+            'code' => 'vin_duplicate',
+            'listing' => $duplicates->flash($other),
+        ], 422);
     }
 
     private function ownedListing(Request $request, string $id): Listing

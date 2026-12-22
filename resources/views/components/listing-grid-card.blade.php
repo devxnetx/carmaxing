@@ -11,9 +11,10 @@
         ? $listing->features->take(5)->pluck('name')->join(' · ')
         : null;
     $highlight = $listing->promotionHighlight();
+    $auctionLive = $listing->openAuction() && $listing->auction_ends_at && $listing->auction_ends_at->lte(now()->addHour());
 @endphp
 
-<article class="listing-grid-card card group flex h-full flex-col overflow-hidden transition hover:shadow-md" @if($highlight) style="border: 2px solid {{ $highlight['border_color'] }}" @endif>
+<article class="listing-grid-card card group flex h-full flex-col overflow-hidden transition hover:shadow-md" @if($highlight) style="border: 2px solid {{ $highlight['border_color'] }}" @endif @if($auctionLive) data-auction-live data-auction-url="{{ route('listings.auction-state', $listing) }}" @endif>
     <div class="relative">
         <a href="{{ route('listings.show', $listing) }}" class="listing-grid-card-photos block w-full">
             <div class="listing-grid-card-photos-main">
@@ -132,10 +133,13 @@
                 @if($listing->showsNegotiablePrice())
                     <div class="text-sm font-bold text-brand-600">{{ __('messages.pricing_negotiable') }}</div>
                 @else
-                    <div class="text-base font-bold text-brand-600 sm:text-lg">{{ number_format($listing->price) }} {{ __('messages.eur') }}</div>
-                    <div class="text-[11px] text-[var(--color-text-muted)]">{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
+                    <div class="text-base font-bold text-brand-600 sm:text-lg" @if($auctionLive) data-auction-price @endif>{{ number_format($listing->price) }} {{ __('messages.eur') }}</div>
+                    <div class="text-[11px] text-[var(--color-text-muted)]" @if($auctionLive) data-auction-bgn @endif>{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
                 @endif
             </div>
         </div>
     </a>
+    @if($auctionLive)
+        <x-auction-live-poll />
+    @endif
 </article>

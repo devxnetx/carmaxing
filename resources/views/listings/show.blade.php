@@ -144,16 +144,23 @@
             <x-listing-gallery :listing="$listing" />
             </div>
 
-            @if($listing->has_vin || $listing->has_video || $listing->has_vr360)
-                <div class="flex flex-wrap items-center gap-2" style="order:3">
-                    @if($listing->has_vin)
-                        <span class="badge bg-[var(--color-surface-3)]">VIN</span>
+            @php $videoEmbed = \App\Services\VideoLink::embed($listing->video_url); @endphp
+            @if($listing->has_vin || $videoEmbed || $listing->vr_url)
+                <div class="space-y-3" style="order:3">
+                    @if($listing->has_vin || $listing->vr_url)
+                        <div class="flex flex-wrap items-center gap-2">
+                            @if($listing->has_vin)
+                                <span class="badge bg-[var(--color-surface-3)]">VIN</span>
+                            @endif
+                            @if($listing->vr_url)
+                                <a href="{{ $listing->vr_url }}" class="badge bg-[var(--color-surface-3)]" target="_blank" rel="noopener">360°</a>
+                            @endif
+                        </div>
                     @endif
-                    @if($listing->has_video)
-                        <span class="badge bg-[var(--color-surface-3)]"><x-icon name="video" class="mr-1 inline h-3.5 w-3.5" />{{ __('messages.has_video') }}</span>
-                    @endif
-                    @if($listing->has_vr360)
-                        <span class="badge bg-[var(--color-surface-3)]">360°</span>
+                    @if($videoEmbed)
+                        <div class="aspect-video overflow-hidden rounded-xl bg-black">
+                            <iframe src="{{ $videoEmbed }}" class="h-full w-full" title="{{ __('messages.has_video') }}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+                        </div>
                     @endif
                 </div>
             @endif

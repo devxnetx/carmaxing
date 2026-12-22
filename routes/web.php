@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AccountingExportController;
 use App\Http\Controllers\AdRailController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SocialAuthController;
+use App\Http\Controllers\CatalogPageController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CompareController;
 use App\Http\Controllers\ContactController;
@@ -57,6 +58,8 @@ Route::get('/ads/rail', [AdRailController::class, 'show'])
     ->middleware('throttle:120,1')
     ->name('ads.rail');
 Route::get('/newest', [NewestListingsController::class, 'index'])->name('listings.newest');
+Route::get('/marka/{brand}/{model}', [CatalogPageController::class, 'model'])->name('catalog.model');
+Route::get('/marka/{brand}', [CatalogPageController::class, 'brand'])->name('catalog.brand');
 Route::get('/search/form', [SearchController::class, 'form'])->name('search.form');
 Route::get('/search', [SearchController::class, 'index'])->name('search');
 Route::get('/search-imports', [SearchController::class, 'imports'])->name('search.imports');
@@ -158,6 +161,8 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::post('/listings/{listing:slug}/bump', [ListingLifecycleController::class, 'bump'])->name('listings.bump');
     Route::get('/listings/{listing:slug}/renew', [ListingLifecycleController::class, 'showRenew'])->name('listings.renew.show');
     Route::post('/listings/{listing:slug}/renew', [ListingLifecycleController::class, 'renew'])->name('listings.renew');
+    Route::get('/listings/{listing:slug}/quiet-keep', [ListingLifecycleController::class, 'quietKeep'])->name('listings.quiet-keep');
+    Route::get('/listings/{listing:slug}/photos/{image}/original', [ListingController::class, 'originalPhoto'])->name('listings.photos.original');
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');

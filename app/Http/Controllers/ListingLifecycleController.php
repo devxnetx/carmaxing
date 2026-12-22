@@ -14,6 +14,13 @@ class ListingLifecycleController extends Controller
 {
     public function __construct(private ListingLifecycle $lifecycle) {}
 
+    public function quietKeep(Listing $listing): View
+    {
+        $this->owned($listing);
+
+        return view('listings.quiet-kept', ['listing' => $listing]);
+    }
+
     public function showBump(Listing $listing): View
     {
         $this->owned($listing);

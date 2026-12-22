@@ -49,6 +49,15 @@
                     @if($promotion->listing?->title)
                         <br><span class="muted">{{ $promotion->listing->title }}</span>
                     @endif
+                    @if($promotion->listing?->vin)
+                        <br><span class="muted">{{ __('messages.invoice_vin', ['vin' => $promotion->listing->vin]) }}</span>
+                    @endif
+                    @if($promotion->starts_at)
+                        <br><span class="muted">{{ __('messages.invoice_period', [
+                            'start' => $promotion->starts_at->timezone('Europe/Sofia')->format('d.m.Y'),
+                            'end' => $promotion->ends_at?->timezone('Europe/Sofia')->format('d.m.Y'),
+                        ]) }}</span>
+                    @endif
                 </td>
                 <td class="right">{{ $promotion->priceLabel() }}</td>
             </tr>

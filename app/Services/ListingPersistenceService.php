@@ -23,6 +23,7 @@ class ListingPersistenceService
     {
         $this->prepareLocation($request);
         $this->prepareMileage($request);
+        $this->prepareVin($request);
         $data = $request->validate($this->rules($request), [
             'mileage.max' => __('messages.mileage_max'),
             'price.max' => __('messages.price_max'),
@@ -34,9 +35,12 @@ class ListingPersistenceService
 
         $data = $this->applyPricingType($listing, $request, $data);
 
+        $data['vin'] = VinDuplicate::normalize($data['vin'] ?? null);
         $data['has_vin'] = $request->boolean('has_vin');
-        $data['has_video'] = $request->boolean('has_video');
-        $data['has_vr360'] = $request->boolean('has_vr360');
+        $data['video_url'] = VideoLink::normalize($data['video_url'] ?? null);
+        $data['vr_url'] = VideoLink::cleanPageUrl($data['vr_url'] ?? null);
+        $data['has_video'] = $data['video_url'] !== null;
+        $data['has_vr360'] = $data['vr_url'] !== null;
 
         $location = LocationCatalog::normalizeListingLocation(
             $data['location_type'],
@@ -129,8 +133,16 @@ class ListingPersistenceService
             'wltp_consumption' => ['nullable', 'numeric'],
             'battery_capacity_kwh' => ['nullable', 'numeric'],
             'has_vin' => ['boolean'],
-            'has_video' => ['boolean'],
-            'has_vr360' => ['boolean'],
+            'video_url' => ['nullable', 'string', 'max:255', function (string $attribute, mixed $value, \Closure $fail) {
+                if (filled($value) && VideoLink::normalize(is_string($value) ? $value : null) === null) {
+                    $fail(__('messages.video_url_invalid'));
+                }
+            }],
+            'vr_url' => ['nullable', 'string', 'max:255', function (string $attribute, mixed $value, \Closure $fail) {
+                if (filled($value) && VideoLink::cleanPageUrl(is_string($value) ? $value : null) === null) {
+                    $fail(__('messages.vr_url_invalid'));
+                }
+            }],
             'features' => ['nullable', 'array'],
             'features.*' => ['exists:vehicle_features,id'],
             'images' => ['nullable', 'array', 'max:20'],
@@ -140,6 +152,17 @@ class ListingPersistenceService
             'photo_order' => ['nullable', 'array', 'max:20'],
             'photo_order.*' => ['string', 'max:20'],
         ];
+    }
+
+    private function prepareVin(Request $request): void
+    {
+        if (! $request->exists('vin')) {
+            return;
+        }
+
+        $request->merge([
+            'vin' => VinDuplicate::normalize(is_string($request->input('vin')) ? $request->input('vin') : null),
+        ]);
     }
 
     private function prepareMileage(Request $request): void
@@ -370,10 +393,12 @@ class ListingPersistenceService
         }
 
         try {
+            $listing->loadMissing('company');
             $processed = $this->imageProcessor->processUpload(
                 $file,
                 "listings/{$listing->id}",
                 config('images.listing'),
+                $listing->company?->watermark_photos !== false,
             );
         } catch (\Throwable) {
             return null;

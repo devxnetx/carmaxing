@@ -11,6 +11,7 @@ use App\Models\ListingInquiry;
 use App\Models\ListingReport;
 use App\Services\ListingBidService;
 use App\Services\ListingSearchService;
+use App\Services\NewestListingsService;
 use App\Services\ProductEvents;
 use App\Support\AppApi\ListingPayload;
 use Illuminate\Http\JsonResponse;
@@ -23,10 +24,23 @@ class ListingController extends Controller
     public function __construct(
         private ListingSearchService $search,
         private ListingBidService $bids,
+        private NewestListingsService $newest,
     ) {}
 
     public function index(Request $request): JsonResponse
     {
+        if ($request->boolean('home')) {
+            $listings = $this->newest->homeRail();
+            $ids = $listings->pluck('id')->all();
+            $favorited = array_fill_keys($this->favoritedIds($ids), true);
+
+            return response()->json([
+                'data' => $listings
+                    ->map(fn (Listing $listing) => ListingPayload::card($listing, isset($favorited[$listing->id])))
+                    ->values(),
+            ]);
+        }
+
         $perPage = min(max($request->integer('per_page', 20), 1), 50);
         $page = $this->search->search($request, $perPage);
         $pinned = $this->search->pinnedPromotions($request);

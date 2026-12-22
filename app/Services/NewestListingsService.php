@@ -41,6 +41,37 @@ class NewestListingsService
             ->get();
     }
 
+    /**
+     * Home rail: at most 8 active boosts, then the latest other ads until 16.
+     *
+     * @return Collection<int, Listing>
+     */
+    public function homeRail(int $limit = 16, int $boostCap = 8): Collection
+    {
+        $with = $this->listingSearch->gridEagerLoads();
+        $boosted = Listing::query()
+            ->inMarket()
+            ->whereHas('activePromotion')
+            ->with($with)
+            ->get()
+            ->sortByDesc(fn (Listing $listing) => [
+                (int) ($listing->activePromotion->priority ?? 0),
+                (int) ($listing->activePromotion->id ?? 0),
+            ])
+            ->take($boostCap)
+            ->values();
+
+        $latest = Listing::query()
+            ->inMarket()
+            ->whereNotIn('id', $boosted->pluck('id'))
+            ->with($with)
+            ->orderByDesc('published_at')
+            ->limit(max(0, $limit - $boosted->count()))
+            ->get();
+
+        return $boosted->concat($latest)->values();
+    }
+
     private function baseQuery(): Builder
     {
         return $this->usesRecentWindow()

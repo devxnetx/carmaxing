@@ -8,16 +8,21 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Collection;
 
 class SavedSearchAlertMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    /** @param  Collection<int, mixed>|null  $endingAuctions */
     public function __construct(
         public SavedSearch $savedSearch,
         public int $newMatches,
         public int $totalMatches,
-    ) {}
+        public ?Collection $endingAuctions = null,
+    ) {
+        $this->endingAuctions = $endingAuctions ?? collect();
+    }
 
     public function envelope(): Envelope
     {

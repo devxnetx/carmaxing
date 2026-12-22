@@ -5,6 +5,8 @@ namespace App\Support;
 use App\Models\Company;
 use App\Models\Listing;
 use App\Models\VehicleBrand;
+use App\Models\VehicleModel;
+use Illuminate\Support\Collection;
 
 class SitemapBuilder
 {
@@ -12,10 +14,18 @@ class SitemapBuilder
     {
         $urls = $this->staticPages();
 
-        foreach (VehicleBrand::query()->where('is_popular', true)->orderBy('sort_order')->get() as $brand) {
+        foreach ($this->brandsWithCars() as $brand) {
             $urls[] = $this->entry(
-                route('search', ['brand_id' => $brand->id]),
+                route('catalog.brand', $brand->slug),
                 priority: '0.8',
+                changefreq: 'daily',
+            );
+        }
+
+        foreach ($this->modelsWithCars() as $model) {
+            $urls[] = $this->entry(
+                route('catalog.model', [$model->brand->slug, $model->slug]),
+                priority: '0.7',
                 changefreq: 'daily',
             );
         }
@@ -67,7 +77,16 @@ class SitemapBuilder
                     ->get()
                     ->map(fn (VehicleBrand $brand) => [
                         'label' => $brand->name,
-                        'url' => route('search', ['brand_id' => $brand->id]),
+                        'url' => route('catalog.brand', $brand->slug),
+                    ])
+                    ->all(),
+            ],
+            [
+                'title' => __('messages.sitemap_section_models'),
+                'links' => $this->modelsWithCars()
+                    ->map(fn (VehicleModel $model) => [
+                        'label' => $model->brand->name.' '.$model->name,
+                        'url' => route('catalog.model', [$model->brand->slug, $model->slug]),
                     ])
                     ->all(),
             ],
@@ -113,6 +132,29 @@ class SitemapBuilder
             $this->entry(route('legal.terms'), label: __('messages.terms_of_service'), priority: '0.3', changefreq: 'yearly'),
             $this->entry(route('legal.cookies'), label: __('messages.cookie_policy'), priority: '0.3', changefreq: 'yearly'),
         ];
+    }
+
+    /** @return Collection<int, VehicleBrand> */
+    private function brandsWithCars()
+    {
+        $ids = Listing::query()->inMarket()->distinct()->pluck('brand_id');
+
+        return VehicleBrand::query()->whereIn('id', $ids)->orderBy('name')->get();
+    }
+
+    /** @return Collection<int, VehicleModel> */
+    private function modelsWithCars()
+    {
+        $ids = Listing::query()->inMarket()->distinct()->pluck('model_id');
+
+        return VehicleModel::query()
+            ->whereIn('id', $ids)
+            ->whereHas('brand')
+            ->with('brand')
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (VehicleModel $model) => filled($model->brand?->slug) && filled($model->slug))
+            ->values();
     }
 
     private function entry(

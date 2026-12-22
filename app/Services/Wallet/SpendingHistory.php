@@ -27,7 +27,7 @@ class SpendingHistory
                 WalletTransaction::BUMP,
                 WalletTransaction::LISTING_RENEWAL,
             ])
-            ->with('listing')
+            ->with(['listing', 'promotion'])
             ->get()
             ->map(fn (WalletTransaction $row) => [
                 'id' => $row->id,
@@ -37,7 +37,7 @@ class SpendingHistory
                 'amount_label' => Money::euros((int) $row->amount_cents),
                 'balance_label' => Money::euros((int) $row->balance_after_cents),
                 'spent_at' => $row->created_at,
-                'detail' => null,
+                'detail' => $this->walletDetail($row),
             ]);
 
         $boosts = ListingPromotion::query()
@@ -61,9 +61,12 @@ class SpendingHistory
                     'amount_label' => Money::euros((int) $promotion->price_cents),
                     'balance_label' => null,
                     'spent_at' => $promotion->starts_at ?? $promotion->created_at,
-                    'detail' => $promotion->paymentState() === 'active'
-                        ? __('messages.boost_active_until', ['name' => $promotion->plan_name, 'date' => $promotion->ends_at?->timezone('Europe/Sofia')->format('d.m.Y')])
-                        : __('messages.payment_expired'),
+                    'detail' => trim(implode(' · ', array_filter([
+                        $promotion->listing?->vin ? __('messages.invoice_vin', ['vin' => $promotion->listing->vin]) : null,
+                        $promotion->paymentState() === 'active'
+                            ? __('messages.boost_active_until', ['name' => $promotion->plan_name, 'date' => $promotion->ends_at?->timezone('Europe/Sofia')->format('d.m.Y')])
+                            : __('messages.payment_expired'),
+                    ]))),
                 ];
             });
 
@@ -94,5 +97,24 @@ class SpendingHistory
         return $wallet->concat($boosts)->concat($banners)
             ->sortByDesc(fn (array $row) => $row['spent_at']?->getTimestamp() ?? 0)
             ->values();
+    }
+
+    private function walletDetail(WalletTransaction $row): ?string
+    {
+        if ($row->reason === WalletTransaction::BOOST && $row->promotion) {
+            $start = $row->promotion->starts_at?->timezone('Europe/Sofia')->format('d.m.Y');
+            $end = $row->promotion->ends_at?->timezone('Europe/Sofia')->format('d.m.Y');
+
+            return implode(' · ', array_filter([
+                $row->listing?->vin ? __('messages.invoice_vin', ['vin' => $row->listing->vin]) : null,
+                $start && $end ? __('messages.invoice_period', ['start' => $start, 'end' => $end]) : null,
+            ])) ?: null;
+        }
+
+        if ($row->reason === WalletTransaction::BUMP) {
+            return $row->created_at?->timezone('Europe/Sofia')->format('d.m.Y');
+        }
+
+        return null;
     }
 }

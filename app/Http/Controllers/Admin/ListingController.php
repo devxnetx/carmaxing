@@ -6,6 +6,7 @@ use App\Enums\ListingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Listing;
 use App\Services\ListingPersistenceService;
+use App\Services\VinDuplicate;
 use App\Support\CatalogCache;
 use App\Support\LocationCatalog;
 use Illuminate\Http\RedirectResponse;
@@ -52,17 +53,32 @@ class ListingController extends Controller
     {
         $listing->load(['features', 'images', 'user', 'company', 'bids.user']);
 
+        $other = $listing->status === ListingStatus::Published
+            ? app(VinDuplicate::class)->other($listing->vin, $listing->id)
+            : null;
+
         return view('admin.listings.edit', [
             'listing' => $listing,
             'brands' => CatalogCache::brands(),
             'regions' => CatalogCache::regions(),
             'countries' => LocationCatalog::countriesForLocale(),
             'featureCategories' => CatalogCache::featureCategories(),
+            'vinMatch' => $other ? app(VinDuplicate::class)->flash($other) : null,
         ]);
     }
 
     public function update(Request $request, Listing $listing): RedirectResponse
     {
+        $other = app(VinDuplicate::class)->unconfirmed(
+            $request,
+            $listing->id,
+            $listing->status === ListingStatus::Published,
+        );
+
+        if ($other) {
+            return back()->withInput()->with('vin_match', app(VinDuplicate::class)->flash($other));
+        }
+
         $this->listingPersistence->persist($listing, $request);
 
         return redirect()

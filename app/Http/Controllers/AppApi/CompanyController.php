@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Listing;
 use App\Models\VehicleBrand;
+use App\Services\DealerTrust;
 use App\Support\AppApi\ListingPayload;
 use App\Support\AppApi\PublicUrl;
 use App\Support\HtmlToPlainText;
@@ -98,6 +99,7 @@ class CompanyController extends Controller
                 'member_since_year' => $company->member_since_year,
                 'is_verified' => $company->isVerifiedDealer(),
                 'listings_count' => $listings->total(),
+                'trust' => app(DealerTrust::class)->forCompany($company),
                 'web_url' => PublicUrl::page(route('company.show', $company)),
             ],
             'brands' => $brands->map(fn (VehicleBrand $brand) => [

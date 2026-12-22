@@ -68,6 +68,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $schedule->command('accounting:send-monthly')->monthlyOn(1, '08:00')->timezone('Europe/Sofia');
         $schedule->command('listings:warn-expiry')->dailyAt('08:10');
+        $schedule->command('listings:warn-quiet')->dailyAt('08:20');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

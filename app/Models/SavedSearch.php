@@ -14,6 +14,7 @@ class SavedSearch extends Model
         'alert_enabled',
         'last_notified_at',
         'last_match_count',
+        'auction_noted_on',
     ];
 
     protected function casts(): array
@@ -22,6 +23,7 @@ class SavedSearch extends Model
             'filters' => 'array',
             'alert_enabled' => 'boolean',
             'last_notified_at' => 'datetime',
+            'auction_noted_on' => 'date',
         ];
     }
 

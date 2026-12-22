@@ -49,7 +49,7 @@
             @if($footerPopularBrands->isNotEmpty())
                 <nav class="mt-4 flex max-w-3xl flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-[var(--color-text-muted)]">
                     @foreach($footerPopularBrands->take(8) as $brand)
-                        <a href="{{ route('search', ['brand_id' => $brand->id]) }}" class="transition hover:text-brand-600">{{ $brand->name }}</a>
+                        <a href="{{ route('catalog.brand', $brand->slug) }}" class="transition hover:text-brand-600">{{ $brand->name }}</a>
                     @endforeach
                 </nav>
             @endif

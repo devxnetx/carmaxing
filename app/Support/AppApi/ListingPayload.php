@@ -7,6 +7,7 @@ use App\Models\ListingImage;
 use App\Models\User;
 use App\Services\MarketValueService;
 use App\Services\PlatformSettings;
+use App\Services\VideoLink;
 use App\Support\HtmlToPlainText;
 use App\Support\ListingPresenter;
 use App\Support\LocationCatalog;
@@ -144,6 +145,8 @@ class ListingPayload
             'seats' => $listing->seats,
             'euro_standard' => $listing->euro_standard,
             'vin' => $listing->vin,
+            'video_url' => $listing->video_url,
+            'vr_url' => $listing->vr_url,
             'features' => $listing->features->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
             'images' => $listing->images->map(fn (ListingImage $image) => [
                 'id' => $image->id,
@@ -235,6 +238,9 @@ class ListingPayload
             ])->values()->all(),
             'has_video' => (bool) $listing->has_video,
             'has_vr360' => (bool) $listing->has_vr360,
+            'video_url' => $listing->video_url,
+            'video_embed' => VideoLink::embed($listing->video_url),
+            'vr_url' => $listing->vr_url,
             'views_count' => (int) $listing->views_count,
             'ad_number' => $listing->displayAdNumber(),
             'updated_at' => $listing->updated_at?->toIso8601String(),

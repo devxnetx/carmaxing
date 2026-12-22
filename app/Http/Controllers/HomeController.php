@@ -46,7 +46,7 @@ class HomeController extends Controller
             'filters' => $this->filterHelper->normalizeFilters($request->all()),
             'regions' => CatalogCache::regions(),
             'featureCategories' => CatalogCache::featureCategories(),
-            'newestListings' => $this->newestListings->preview(12),
+            'newestListings' => $this->newestListings->homeRail(),
             'bulgariaCount' => $this->catalogCounts->publishedBulgariaCount(),
             'abroadCount' => $this->catalogCounts->publishedAbroadCount(),
             'dealerCount' => Company::query()->count(),

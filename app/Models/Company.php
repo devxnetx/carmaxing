@@ -34,6 +34,7 @@ class Company extends Model
         'longitude',
         'mobile_bg_url',
         'mobile_bg_last_sync_at',
+        'watermark_photos',
     ];
 
     protected function casts(): array
@@ -41,6 +42,7 @@ class Company extends Model
         return [
             'working_hours' => 'array',
             'is_verified' => 'boolean',
+            'watermark_photos' => 'boolean',
             'verified_at' => 'datetime',
             'mobile_bg_last_sync_at' => 'datetime',
         ];

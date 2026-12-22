@@ -13,6 +13,7 @@ class ListingImage extends Model
         'path',
         'path_medium',
         'path_thumb',
+        'path_original',
         'width',
         'height',
         'sort_order',
@@ -86,7 +87,7 @@ class ListingImage extends Model
             return;
         }
 
-        foreach (array_unique(array_filter([$this->path, $this->path_medium, $this->path_thumb])) as $path) {
+        foreach (array_unique(array_filter([$this->path, $this->path_medium, $this->path_thumb, $this->path_original])) as $path) {
             Storage::disk('public')->delete($path);
         }
     }

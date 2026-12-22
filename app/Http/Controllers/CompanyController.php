@@ -100,7 +100,12 @@ class CompanyController extends Controller
             'cover_image' => ['nullable', 'image', 'max:4096'],
             'remove_logo' => ['boolean'],
             'remove_cover' => ['boolean'],
+            'watermark_photos' => ['boolean'],
         ]);
+
+        if ($request->exists('watermark_photos')) {
+            $data['watermark_photos'] = $request->boolean('watermark_photos');
+        }
 
         if ($request->boolean('remove_logo') && $company->logo) {
             Storage::disk('public')->delete($company->logo);

@@ -10,15 +10,15 @@ use RuntimeException;
 class ImageProcessor
 {
     /** @param  array<string, array{max: int, quality: int}>  $variants */
-    public function processUpload(UploadedFile $file, string $directory, array $variants): array
+    public function processUpload(UploadedFile $file, string $directory, array $variants, bool $stamp = false): array
     {
         $source = $this->loadImage($file->getRealPath(), $file->getMimeType() ?: $file->getClientMimeType());
 
-        return $this->encodeVariants($source, $directory, $variants);
+        return $this->encodeVariants($source, $directory, $variants, $stamp);
     }
 
     /** @param  array<string, array{max: int, quality: int}>  $variants */
-    public function processBinary(string $binary, string $directory, array $variants, ?string $hintMime = null): array
+    public function processBinary(string $binary, string $directory, array $variants, ?string $hintMime = null, bool $stamp = false): array
     {
         $temp = tempnam(sys_get_temp_dir(), 'img');
         file_put_contents($temp, $binary);
@@ -29,15 +29,15 @@ class ImageProcessor
             @unlink($temp);
         }
 
-        return $this->encodeVariants($source, $directory, $variants);
+        return $this->encodeVariants($source, $directory, $variants, $stamp);
     }
 
     /** @param  array<string, array{max: int, quality: int}>  $variants */
-    public function processPath(string $absolutePath, string $directory, array $variants): array
+    public function processPath(string $absolutePath, string $directory, array $variants, bool $stamp = false): array
     {
         $source = $this->loadImage($absolutePath, mime_content_type($absolutePath) ?: null);
 
-        return $this->encodeVariants($source, $directory, $variants);
+        return $this->encodeVariants($source, $directory, $variants, $stamp);
     }
 
     /** @param  array{max: int, quality: int}  $config */
@@ -138,9 +138,9 @@ class ImageProcessor
     /**
      * @param  resource|\GdImage  $source
      * @param  array<string, array{max: int, quality: int}>  $variants
-     * @return array{path: string, path_medium: string, path_thumb: string, width: int, height: int}
+     * @return array{path: string, path_medium: string, path_thumb: string, width: int, height: int, path_original?: string}
      */
-    private function encodeVariants(\GdImage $source, string $directory, array $variants): array
+    private function encodeVariants(\GdImage $source, string $directory, array $variants, bool $stamp = false): array
     {
         $originalWidth = imagesx($source);
         $originalHeight = imagesy($source);
@@ -151,10 +151,25 @@ class ImageProcessor
         $paths = [];
         $largeWidth = $originalWidth;
         $largeHeight = $originalHeight;
+        $originalPath = null;
 
         foreach ($variants as $name => $config) {
             $resized = $this->resizeToMax($source, $originalWidth, $originalHeight, $config['max']);
             $relative = "{$directory}/{$basename}_{$name}.webp";
+
+            if ($stamp && $name === 'large') {
+                $clean = imagecreatetruecolor(imagesx($resized), imagesy($resized));
+                imagealphablending($clean, false);
+                imagesavealpha($clean, true);
+                imagecopy($clean, $resized, 0, 0, 0, 0, imagesx($resized), imagesy($resized));
+                $originalPath = "{$directory}/{$basename}_original.webp";
+                $this->storeWebp($disk, $originalPath, $clean, $config['quality']);
+                imagedestroy($clean);
+            }
+
+            if ($stamp) {
+                $this->stamp($resized);
+            }
 
             $this->storeWebp($disk, $relative, $resized, $config['quality']);
 
@@ -169,16 +184,51 @@ class ImageProcessor
 
         imagedestroy($source);
 
-        return [
+        $encoded = [
             'path' => $paths['large'],
             'path_medium' => $paths['medium'],
             'path_thumb' => $paths['thumb'],
             'width' => $largeWidth,
             'height' => $largeHeight,
         ];
+
+        if ($originalPath !== null) {
+            $encoded['path_original'] = $originalPath;
+        }
+
+        return $encoded;
     }
 
-    /** @return \GdImage */
+    private function stamp(\GdImage $image): void
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+
+        if ($width < 24 || $height < 16) {
+            return;
+        }
+
+        imagealphablending($image, true);
+        $font = match (true) {
+            $width >= 800 => 5,
+            $width >= 400 => 4,
+            $width >= 200 => 3,
+            default => 1,
+        };
+        $text = 'CARMAXING';
+        $textWidth = imagefontwidth($font) * strlen($text);
+        $textHeight = imagefontheight($font);
+        $pad = max(4, (int) round(min($width, $height) * 0.02));
+        $boxWidth = $textWidth + $pad * 2;
+        $boxHeight = $textHeight + $pad;
+        $x = $pad;
+        $y = max(0, $height - $boxHeight - $pad);
+        $blue = imagecolorallocate($image, 37, 99, 235);
+        $white = imagecolorallocate($image, 255, 255, 255);
+        imagefilledrectangle($image, $x, $y, min($width - 1, $x + $boxWidth), min($height - 1, $y + $boxHeight), $blue);
+        imagestring($image, $font, $x + $pad, $y + (int) (($boxHeight - $textHeight) / 2), $text, $white);
+    }
+
     private function resizeToMax(\GdImage $source, int $width, int $height, int $max): \GdImage
     {
         if ($width <= $max && $height <= $max) {

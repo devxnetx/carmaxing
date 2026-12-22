@@ -25,8 +25,8 @@ class Listing extends Model
         'transmission', 'drivetrain', 'body_type', 'color_exterior', 'color_interior',
         'doors', 'seats', 'euro_standard', 'registration_type', 'vin', 'region_id',
         'city', 'latitude', 'longitude', 'country_code', 'condition', 'warranty_until', 'wltp_consumption', 'battery_capacity_kwh',
-        'first_registration_date', 'has_vin', 'has_video', 'has_vr360', 'external_id', 'ad_number',
-        'published_at', 'archived_at', 'expires_at', 'free_renewal_used', 'expiry_warning_sent_at',
+        'first_registration_date', 'has_vin', 'has_video', 'has_vr360', 'video_url', 'vr_url', 'external_id', 'ad_number',
+        'published_at', 'archived_at', 'expires_at', 'free_renewal_used', 'expiry_warning_sent_at', 'quiet_mail_sent_at',
         'acquisition_source', 'acquisition_medium', 'acquisition_campaign',
     ];
 
@@ -46,6 +46,7 @@ class Listing extends Model
             'expires_at' => 'datetime',
             'free_renewal_used' => 'boolean',
             'expiry_warning_sent_at' => 'datetime',
+            'quiet_mail_sent_at' => 'datetime',
             'auction_ends_at' => 'datetime',
             'auction_ending_notified_at' => 'datetime',
             'auction_closed_notified_at' => 'datetime',
