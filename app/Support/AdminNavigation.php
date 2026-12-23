@@ -44,6 +44,7 @@ class AdminNavigation
                 'items' => [
                     ['route' => 'admin.companies.index', 'label' => __('admin.nav_companies'), 'icon' => 'building'],
                     ['route' => 'admin.leads.index', 'label' => __('admin.nav_leads'), 'icon' => 'user'],
+                    ['route' => 'admin.emailer.create', 'label' => __('admin.nav_emailer'), 'icon' => 'send'],
                     ['route' => 'admin.contact-messages.index', 'label' => __('admin.nav_contact_messages'), 'icon' => 'send'],
                     ['route' => 'admin.site-news.index', 'label' => __('admin.nav_site_news'), 'icon' => 'bell'],
                     ['route' => 'admin.funnel', 'label' => __('admin.nav_funnel'), 'icon' => 'activity'],
@@ -239,6 +240,7 @@ class AdminNavigation
             'admin.reports' => self::ADMIN,
             'admin.companies' => self::MARKETING,
             'admin.leads' => self::MARKETING,
+            'admin.emailer' => self::MARKETING,
             'admin.contact-messages' => self::MARKETING,
             'admin.site-news' => self::MARKETING,
             'admin.funnel' => self::MARKETING,

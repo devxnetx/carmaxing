@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\AreaController;
 use App\Http\Controllers\Admin\CompanyController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EmailerController;
 use App\Http\Controllers\Admin\ImportRunController;
 use App\Http\Controllers\Admin\LeadController;
 use App\Http\Controllers\Admin\ListingController;
@@ -93,6 +94,10 @@ Route::middleware(['auth', 'onboarding', 'admin'])
         Route::post('/imports/{import}/cancel', [ImportRunController::class, 'cancel'])->name('imports.cancel');
 
         Route::get('/logs', [LogController::class, 'index'])->name('logs.index');
+
+        Route::get('/emailer', [EmailerController::class, 'create'])->name('emailer.create');
+        Route::post('/emailer', [EmailerController::class, 'store'])->name('emailer.store');
+        Route::get('/emailer/leads', [EmailerController::class, 'leads'])->name('emailer.leads');
 
         Route::get('/leads', [LeadController::class, 'index'])->name('leads.index');
         Route::get('/leads/create', [LeadController::class, 'create'])->name('leads.create');
