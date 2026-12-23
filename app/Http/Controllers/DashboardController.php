@@ -29,11 +29,24 @@ class DashboardController extends Controller
         $listingStats = $acting
             ? $this->analytics->statsForUser($principal, $tab, $acting->id)
             : $this->analytics->statsForUser($user, $tab, personalOnly: $user->isCompany());
+
+        $desktopFilter = request()->query('filter');
+        if (! in_array($desktopFilter, ['active', 'sold', 'auction', 'negotiable'], true)) {
+            $desktopFilter = null;
+        }
+
+        $desktopStats = $listingStats;
+        if ($desktopFilter !== null) {
+            $desktopStats = $acting
+                ? $this->analytics->statsForUser($principal, 'active', $acting->id, desktopFilter: $desktopFilter)
+                : $this->analytics->statsForUser($user, 'active', personalOnly: $user->isCompany(), desktopFilter: $desktopFilter);
+        }
+
         $totals = [
-            'views' => $listingStats->sum(fn ($row) => $row['stats']['views']),
-            'favorites' => $listingStats->sum(fn ($row) => $row['stats']['favorites']),
-            'inquiries' => $listingStats->sum(fn ($row) => $row['stats']['inquiries']),
-            'phone_clicks' => $listingStats->sum(fn ($row) => $row['stats']['phone_clicks']),
+            'views' => $desktopStats->sum(fn ($row) => $row['stats']['views']),
+            'favorites' => $desktopStats->sum(fn ($row) => $row['stats']['favorites']),
+            'inquiries' => $desktopStats->sum(fn ($row) => $row['stats']['inquiries']),
+            'phone_clicks' => $desktopStats->sum(fn ($row) => $row['stats']['phone_clicks']),
         ];
 
         $promotionPlans = collect();
@@ -60,6 +73,6 @@ class DashboardController extends Controller
         $bumpPrice = Money::euros($lifecycle->bumpPriceCents());
         $renewalPrice = Money::euros($lifecycle->renewalPriceCents());
 
-        return view('dashboard.index', compact('listingStats', 'totals', 'user', 'tab', 'promotionPlans', 'openBoost', 'bumpPrice', 'renewalPrice'));
+        return view('dashboard.index', compact('listingStats', 'desktopStats', 'desktopFilter', 'totals', 'user', 'tab', 'promotionPlans', 'openBoost', 'bumpPrice', 'renewalPrice'));
     }
 }

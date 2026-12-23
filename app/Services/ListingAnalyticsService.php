@@ -24,8 +24,12 @@ class ListingAnalyticsService
         ];
     }
 
-    /** @return Collection<int, array{listing: Listing, stats: array}> */
-    public function statsForUser(User $user, string $tab = 'active', ?int $companyId = null, bool $personalOnly = false): Collection
+    /**
+     * Desktop filters: active, sold (sold and archived, so restore stays reachable), auction, negotiable.
+     *
+     * @return Collection<int, array{listing: Listing, stats: array}>
+     */
+    public function statsForUser(User $user, string $tab = 'active', ?int $companyId = null, bool $personalOnly = false, ?string $desktopFilter = null): Collection
     {
         $query = $user->listings()
             ->with(['brand', 'model.parent', 'images', 'activePromotion'])
@@ -38,13 +42,24 @@ class ListingAnalyticsService
             $query->whereNull('company_id');
         }
 
-        if ($tab === 'archived') {
+        if ($desktopFilter === 'sold') {
+            $query->whereIn('status', [ListingStatus::Archived, ListingStatus::Sold]);
+        } elseif (in_array($desktopFilter, ['active', 'auction', 'negotiable'], true)) {
+            $query->whereNotIn('status', [ListingStatus::Archived, ListingStatus::Sold]);
+        } elseif ($tab === 'archived') {
             $query->whereIn('status', [ListingStatus::Archived, ListingStatus::Sold]);
         } else {
             $query->whereNotIn('status', [ListingStatus::Archived, ListingStatus::Sold]);
         }
 
         $listings = $query->get();
+
+        if ($desktopFilter === 'auction') {
+            $listings = $listings->filter(fn (Listing $listing) => $listing->isAuction())->values();
+        } elseif ($desktopFilter === 'negotiable') {
+            $listings = $listings->filter(fn (Listing $listing) => $listing->showsNegotiablePrice())->values();
+        }
+
         $recent = $this->windows($listings->pluck('id')->map(fn ($id) => (int) $id)->all());
 
         return $listings->map(fn (Listing $listing) => [

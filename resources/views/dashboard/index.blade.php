@@ -14,13 +14,26 @@
     @endunless
 
     <div class="hidden px-4 py-8 lg:block">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <h1 class="text-2xl font-bold">{{ __('messages.my_listings') }}</h1>
-            <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.dashboard_subtitle') }}</p>
+    @php $deskCompany = \App\Support\ActingProfile::company($user); @endphp
+    @if($deskCompany)
+        <x-company-profile-card :company="$deskCompany" :show-cover="false" :linked="true" />
+    @else
+        <div class="card px-4 py-5 sm:px-6">
+            <div class="flex items-center gap-4">
+                <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--color-border)] bg-brand-600 text-xl font-bold text-white">
+                    @if($avatar = $user->avatarUrl())
+                        <img src="{{ $avatar }}" alt="" class="h-full w-full object-cover" referrerpolicy="no-referrer">
+                    @else
+                        {{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}
+                    @endif
+                </div>
+                <div class="min-w-0">
+                    <div class="truncate text-xl font-bold">{{ $user->name }}</div>
+                    <div class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.private_seller') }}</div>
+                </div>
+            </div>
         </div>
-        <a href="{{ route('listings.create') }}" class="btn-primary w-full sm:w-auto">{{ __('messages.new_listing') }}</a>
-    </div>
+    @endif
 
     <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div class="card p-4">
@@ -41,67 +54,6 @@
         </div>
     </div>
 
-    <div class="mt-6 flex flex-wrap gap-2">
-        <a href="{{ route('dashboard', ['tab' => 'active']) }}" class="rounded-lg px-4 py-2 text-sm font-medium {{ ($tab ?? 'active') === 'active' ? 'bg-brand-600 text-white' : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-3)]' }}">
-            {{ __('messages.listings_tab_active') }}
-        </a>
-        <a href="{{ route('dashboard', ['tab' => 'archived']) }}" class="rounded-lg px-4 py-2 text-sm font-medium {{ ($tab ?? 'active') === 'archived' ? 'bg-brand-600 text-white' : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-3)]' }}">
-            {{ __('messages.listings_tab_archived') }}
-        </a>
-    </div>
-
-    <div class="mt-6 grid gap-3 sm:grid-cols-4">
-        <a href="{{ route('listings.create') }}" class="card flex items-center gap-3 p-4 transition hover:shadow-md">
-            <x-icon name="plus" class="h-5 w-5 text-brand-600" />
-            <span class="text-sm font-medium">{{ __('messages.new_listing') }}</span>
-        </a>
-        <a href="{{ route('favorites.index') }}" class="card flex items-center gap-3 p-4 transition hover:shadow-md">
-            <x-icon name="heart" class="h-5 w-5 text-brand-600" />
-            <span class="text-sm font-medium">{{ __('messages.my_favorites') }}</span>
-        </a>
-        @unless(\App\Support\ActingProfile::companyMenu($user))
-            <a href="{{ route('saved-searches.index') }}" class="card flex items-center gap-3 p-4 transition hover:shadow-md">
-                <x-icon name="bell" class="h-5 w-5 text-brand-600" />
-                <span class="text-sm font-medium">{{ __('messages.saved_searches') }}</span>
-            </a>
-            <a href="{{ route('subscriptions.index') }}" class="card flex items-center gap-3 p-4 transition hover:shadow-md">
-                <x-icon name="bell" class="h-5 w-5 text-brand-600" />
-                <span class="text-sm font-medium">{{ __('messages.subscriptions') }}</span>
-            </a>
-            <a href="{{ route('search-history.index') }}" class="card flex items-center gap-3 p-4 transition hover:shadow-md">
-                <x-icon name="clock" class="h-5 w-5 text-brand-600" />
-                <span class="text-sm font-medium">{{ __('messages.search_history') }}</span>
-            </a>
-        @endunless
-        <a href="{{ route('settings') }}" class="card flex items-center gap-3 p-4 transition hover:shadow-md">
-            <x-icon name="cog" class="h-5 w-5 text-brand-600" />
-            <span class="text-sm font-medium">{{ __('messages.settings') }}</span>
-        </a>
-    </div>
-
-    @if($deskCompany = \App\Support\ActingProfile::company($user))
-        <div class="card mt-6 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div class="flex items-center gap-3">
-                <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-600 text-sm font-bold text-white">
-                    @if($deskCompany->logoUrl())
-                        <img src="{{ $deskCompany->logoUrl() }}" alt="" class="h-full w-full object-cover">
-                    @else
-                        {{ strtoupper(substr($deskCompany->name, 0, 2)) }}
-                    @endif
-                </div>
-                <div>
-                    <span class="font-medium">{{ $deskCompany->name }}</span>
-                    <a href="{{ route('company.show', $deskCompany) }}" class="ml-2 text-sm text-brand-600 hover:underline">{{ __('messages.public_dealer_page') }} →</a>
-                </div>
-            </div>
-            @if(\App\Support\ActingProfile::owns($user))
-                <div class="flex flex-wrap gap-2">
-                    <a href="{{ route('company.staff') }}" class="btn-secondary text-sm">{{ __('messages.staff') }}</a>
-                    <a href="{{ route('company.edit') }}" class="btn-secondary text-sm">{{ __('messages.company_profile') }}</a>
-                </div>
-            @endif
-        </div>
-    @endif
     </div>
 
     @if($phoneListings)
@@ -187,83 +139,110 @@
     @endif
 
     <div class="hidden px-4 pb-8 lg:block">
-    <div class="overflow-hidden rounded-xl border border-[var(--color-border)]">
-        <table class="w-full text-sm">
-            <thead class="bg-[var(--color-surface-3)]">
-                <tr>
-                    <th class="px-4 py-3 text-left">{{ __('messages.model') }}</th>
-                    <th class="px-4 py-3 text-left">{{ __('messages.price_from') }}</th>
-                    <th class="px-4 py-3 text-left">{{ __('messages.stats_views') }}</th>
-                    <th class="px-4 py-3 text-left">{{ __('messages.stats_favorites') }}</th>
-                    <th class="px-4 py-3 text-left">{{ __('messages.stats_inquiries') }}</th>
-                    <th class="px-4 py-3 text-left">{{ __('messages.stats_phone_clicks') }}</th>
-                    <th class="px-4 py-3 text-left">{{ __('messages.status') }}</th>
-                    <th class="px-4 py-3 text-right"></th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-[var(--color-border)]">
-                @forelse($listingStats as $row)
-                    @php $listing = $row['listing']; $stats = $row['stats']; @endphp
-                    <tr class="bg-[var(--color-surface)]">
-                        <td class="px-4 py-3">
-                            <a href="{{ route('listings.show', $listing) }}" class="font-medium hover:text-brand-600">
-                                {{ $listing->vehicleName() }}@if($listing->ad_name)<span class="font-normal text-[var(--color-text-muted)]"> — {{ $listing->ad_name }}</span>@endif
-                            </a>
-                            <div class="text-xs text-[var(--color-text-muted)]">{{ $listing->brand->name }} · {{ $listing->year }}</div>
-                        </td>
-                        <td class="px-4 py-3">
-                            @if($listing->showsNegotiablePrice())
-                                {{ __('messages.pricing_negotiable') }}
+        @php
+            $deskFilters = [
+                'active' => __('messages.dashboard_filter_active'),
+                'sold' => __('messages.dashboard_filter_sold'),
+                'auction' => __('messages.dashboard_filter_auctions'),
+                'negotiable' => __('messages.pricing_negotiable'),
+            ];
+            $deskCurrent = $desktopFilter ?? ((($tab ?? 'active') === 'archived') ? 'sold' : 'active');
+        @endphp
+        <div class="mb-4 flex flex-wrap gap-2">
+            @foreach($deskFilters as $key => $label)
+                <a href="{{ route('dashboard', ['filter' => $key]) }}" class="rounded-lg px-4 py-2 text-sm font-medium {{ $deskCurrent === $key ? 'bg-brand-600 text-white' : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-3)]' }}">
+                    {{ $label }}
+                </a>
+            @endforeach
+        </div>
+
+        <div class="desk-car-list">
+            @forelse($desktopStats as $row)
+                @php
+                    $listing = $row['listing'];
+                    $stats = $row['stats'];
+                    $photo = $listing->images->first();
+                @endphp
+                <article class="card desk-car">
+                    <a href="{{ route('listings.show', $listing) }}" class="desk-car-body">
+                        <div class="desk-car-photo">
+                            @if($photo)
+                                <x-listing-image :image="$photo" size="thumb" :alt="$listing->composeDisplayTitle()" class="h-full w-full object-cover" :width="160" :height="120" />
                             @else
-                                {{ number_format($listing->price) }} €
+                                <span class="desk-car-photo-empty">{{ __('messages.no_photo') }}</span>
                             @endif
-                            @if($listing->isAuction())
-                                <span class="ml-1 text-xs text-amber-700">{{ __('messages.auction_badge') }}</span>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h2 class="text-base font-semibold leading-snug">{{ $listing->vehicleName() }}</h2>
+                            @if($listing->ad_name)
+                                <p class="mt-0.5 text-sm text-[var(--color-text-muted)]">{{ $listing->ad_name }}</p>
                             @endif
-                        </td>
-                        <td class="px-4 py-3">{{ number_format($stats['views']) }}<div class="text-xs text-[var(--color-text-muted)]">{{ __('messages.stats_last_days', ['seven' => $stats['views_7'], 'thirty' => $stats['views_30']]) }}</div></td>
-                        <td class="px-4 py-3">{{ number_format($stats['favorites']) }}</td>
-                        <td class="px-4 py-3">{{ number_format($stats['inquiries']) }}<div class="text-xs text-[var(--color-text-muted)]">{{ __('messages.stats_last_days', ['seven' => $stats['messages_7'], 'thirty' => $stats['messages_30']]) }}</div></td>
-                        <td class="px-4 py-3">{{ number_format($stats['phone_clicks']) }}<div class="text-xs text-[var(--color-text-muted)]">{{ __('messages.stats_last_days', ['seven' => $stats['phone_7'], 'thirty' => $stats['phone_30']]) }}</div></td>
-                        <td class="px-4 py-3">
-                            <span class="badge bg-[var(--color-surface-3)]">{{ $listing->status->value }}</span>
-                        </td>
-                        <td class="px-4 py-3 text-right">
-                            <div class="flex flex-wrap items-center justify-end gap-2">
-                                @include('dashboard.listing-life', ['listing' => $listing, 'bumpPrice' => $bumpPrice, 'renewalPrice' => $renewalPrice])
-                                @include('dashboard.boost-button', ['listing' => $listing])
-                                @if($listing->status->isInactive())
-                                    <form method="POST" action="{{ route('listings.unarchive', $listing) }}">
-                                        @csrf
-                                        <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-surface-3)]">
-                                            <x-icon name="arrow-up" class="h-4 w-4" />
-                                            {{ __('messages.unarchive') }}
-                                        </button>
-                                    </form>
+                            <div class="mt-1 text-sm font-semibold text-brand-600">
+                                @if($listing->showsNegotiablePrice())
+                                    {{ __('messages.pricing_negotiable') }}
                                 @else
-                                    <a href="{{ route('listings.edit', $listing) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-surface-3)]">
-                                        <x-icon name="pencil" class="h-4 w-4" />
-                                        {{ __('messages.edit') }}
-                                    </a>
-                                    <form method="POST" action="{{ route('listings.sold', $listing) }}">
-                                        @csrf
-                                        <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--color-surface-3)]">
-                                            {{ __('messages.mark_sold') }}
-                                        </button>
-                                    </form>
+                                    {{ number_format($listing->price) }} €
                                 @endif
                             </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="8" class="px-4 py-8 text-center text-[var(--color-text-muted)]">{{ __('messages.no_listings_yet') }}</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
+                            <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ \App\Support\ListingPresenter::specLine($listing) }}</p>
+                            <div class="mt-2 flex flex-wrap items-center gap-2">
+                                @if($listing->isAuction())
+                                    <span class="badge bg-amber-100 text-amber-800">{{ __('messages.auction_badge') }}</span>
+                                @endif
+                                <span class="badge bg-[var(--color-surface-3)]">{{ $listing->status->value }}</span>
+                            </div>
+                            <div class="mt-2 space-y-0.5 text-xs text-[var(--color-text-muted)]">
+                                <div>{{ __('messages.stats_views') }}: <strong class="text-[var(--color-text)]">{{ number_format($stats['views']) }}</strong> {{ __('messages.stats_last_days', ['seven' => $stats['views_7'], 'thirty' => $stats['views_30']]) }}</div>
+                                <div>{{ __('messages.stats_favorites') }}: <strong class="text-[var(--color-text)]">{{ number_format($stats['favorites']) }}</strong></div>
+                                <div>{{ __('messages.stats_inquiries') }}: <strong class="text-[var(--color-text)]">{{ number_format($stats['inquiries']) }}</strong> {{ __('messages.stats_last_days', ['seven' => $stats['messages_7'], 'thirty' => $stats['messages_30']]) }}</div>
+                                <div>{{ __('messages.stats_phone_clicks') }}: <strong class="text-[var(--color-text)]">{{ number_format($stats['phone_clicks']) }}</strong> {{ __('messages.stats_last_days', ['seven' => $stats['phone_7'], 'thirty' => $stats['phone_30']]) }}</div>
+                            </div>
+                        </div>
+                    </a>
+                    <div class="desk-car-menu">
+                        @include('dashboard.listing-life', ['listing' => $listing, 'menu' => true, 'bumpPrice' => $bumpPrice, 'renewalPrice' => $renewalPrice])
+                        @include('dashboard.boost-button', ['listing' => $listing, 'menu' => true])
+                        @if($listing->status->isInactive())
+                            <form method="POST" action="{{ route('listings.unarchive', $listing) }}">
+                                @csrf
+                                <button type="submit" class="desk-car-menu-link">
+                                    <x-icon name="arrow-up" class="h-4 w-4" />
+                                    {{ __('messages.unarchive') }}
+                                </button>
+                            </form>
+                        @else
+                            <a href="{{ route('listings.edit', $listing) }}" class="desk-car-menu-link">
+                                <x-icon name="pencil" class="h-4 w-4" />
+                                {{ __('messages.edit') }}
+                            </a>
+                            <form method="POST" action="{{ route('listings.sold', $listing) }}">
+                                @csrf
+                                <button type="submit" class="desk-car-menu-link">{{ __('messages.mark_sold') }}</button>
+                            </form>
+                        @endif
+                    </div>
+                </article>
+            @empty
+                <div class="card p-8 text-center text-[var(--color-text-muted)]">{{ __('messages.no_listings_yet') }}</div>
+            @endforelse
+        </div>
     </div>
-    </div>
+    <style>
+        .desk-car-list { display: flex; flex-direction: column; gap: 0.75rem; }
+        .desk-car { display: flex; align-items: stretch; overflow: hidden; border: 1px solid var(--color-border); }
+        .desk-car-body { display: flex; min-width: 0; flex: 1; gap: 1rem; padding: 1rem; color: inherit; text-decoration: none; }
+        .desk-car-body:hover h2 { color: var(--color-brand-600); }
+        .desk-car-photo { position: relative; display: flex; width: 8.5rem; height: 6.4rem; flex-shrink: 0; align-items: center; justify-content: center; overflow: hidden; border-radius: 0.5rem; background: var(--color-surface-3); }
+        .desk-car-photo img { width: 100%; height: 100%; object-fit: cover; }
+        .desk-car-photo-empty { padding: 0.5rem; text-align: center; font-size: 0.75rem; color: var(--color-text-muted); }
+        .desk-car-menu { display: flex; width: 13.75rem; flex-shrink: 0; flex-direction: column; border-left: 1px solid var(--color-border); }
+        .desk-car-menu > * + * { border-top: 1px solid var(--color-border); }
+        .desk-car-menu form { display: flex; margin: 0; }
+        .desk-car-menu-link { display: flex; width: 100%; align-items: center; gap: 0.5rem; padding: 0.7rem 0.85rem; border: 0; background: transparent; color: var(--color-text); font-size: 0.8125rem; font-weight: 600; line-height: 1.25; text-align: left; text-decoration: none; cursor: pointer; }
+        .desk-car-menu-link.text-brand-600 { color: var(--color-brand-600); }
+        .desk-car-menu-link:hover { background: var(--color-surface-3); }
+        .desk-car-menu-note { padding: 0.7rem 0.85rem; font-size: 0.75rem; line-height: 1.35; color: var(--color-text-muted); }
+    </style>
 
     @if(\App\Support\ActingProfile::companyMenu($user))
     <div
