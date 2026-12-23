@@ -686,6 +686,7 @@ return [
     'dashboard_filter_active' => 'Active',
     'dashboard_filter_sold' => 'Sold',
     'dashboard_filter_auctions' => 'Auctions',
+    'dashboard_car_count' => '{0} No cars|{1} :count car|[2,*] :count cars',
     'subscriptions' => 'Email updates',
     'subscriptions_subtitle' => 'Choose which updates you want by email. Digests are sent only when there is something new.',
     'subscription_price_digest_title' => 'Daily price changes',

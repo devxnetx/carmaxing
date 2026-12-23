@@ -16,7 +16,37 @@
     <div class="hidden px-4 py-8 lg:block">
     @php $deskCompany = \App\Support\ActingProfile::company($user); @endphp
     @if($deskCompany)
-        <x-company-profile-card :company="$deskCompany" :show-cover="false" :linked="true" />
+        @php
+            $deskOwns = \App\Support\ActingProfile::owns($user);
+            $deskCanSwitch = \App\Support\ActingProfile::canSwitch($user);
+            $deskCanTopUp = \App\Support\ActingProfile::canTopUp($user);
+            $deskWallet = \App\Support\ActingProfile::principal($user) ?? $user;
+            $deskCarCount = (int) $deskCompany->listings()->count();
+        @endphp
+        <x-company-profile-card :company="$deskCompany" :show-cover="false" :show-details="false" :linked="true" :car-count="$deskCarCount">
+            <x-slot:actions>
+                <div class="flex flex-col items-stretch gap-3 sm:items-end">
+                    @if($deskOwns || $deskCanSwitch)
+                        <div class="flex flex-wrap gap-2 sm:justify-end">
+                            @if($deskOwns)
+                                <a href="{{ route('company.edit') }}" class="btn-secondary">{{ __('messages.company_profile') }}</a>
+                            @endif
+                            @if($deskCanSwitch)
+                                <button type="button" class="btn-secondary font-bold" style="background:#facc15;color:#422006;border-color:#facc15" @click="$dispatch('open-profile-switch')">
+                                    {{ __('messages.switch_profile') }}
+                                </button>
+                            @endif
+                        </div>
+                    @endif
+                    <div class="flex flex-wrap items-center gap-3 sm:justify-end">
+                        <span class="text-sm font-semibold">{{ __('messages.balance') }}: {{ \App\Support\Money::euros((int) $deskWallet->wallet_balance_cents) }}</span>
+                        @if($deskCanTopUp)
+                            <a href="{{ route('wallet.show') }}" class="btn-primary">{{ __('messages.top_up') }}</a>
+                        @endif
+                    </div>
+                </div>
+            </x-slot:actions>
+        </x-company-profile-card>
     @else
         <div class="card px-4 py-5 sm:px-6">
             <div class="flex items-center gap-4">
@@ -167,7 +197,7 @@
                     <a href="{{ route('listings.show', $listing) }}" class="desk-car-body">
                         <div class="desk-car-photo">
                             @if($photo)
-                                <x-listing-image :image="$photo" size="thumb" :alt="$listing->composeDisplayTitle()" class="h-full w-full object-cover" :width="160" :height="120" />
+                                <x-listing-image :image="$photo" size="medium" :alt="$listing->composeDisplayTitle()" class="h-full w-full object-cover" :width="480" :height="360" />
                             @else
                                 <span class="desk-car-photo-empty">{{ __('messages.no_photo') }}</span>
                             @endif
@@ -232,16 +262,16 @@
         .desk-car { display: flex; align-items: stretch; overflow: hidden; border: 1px solid var(--color-border); }
         .desk-car-body { display: flex; min-width: 0; flex: 1; gap: 1rem; padding: 1rem; color: inherit; text-decoration: none; }
         .desk-car-body:hover h2 { color: var(--color-brand-600); }
-        .desk-car-photo { position: relative; display: flex; width: 8.5rem; height: 6.4rem; flex-shrink: 0; align-items: center; justify-content: center; overflow: hidden; border-radius: 0.5rem; background: var(--color-surface-3); }
-        .desk-car-photo img { width: 100%; height: 100%; object-fit: cover; }
+        .desk-car-photo { position: relative; display: flex; width: 17.5rem; min-height: 10.5rem; flex-shrink: 0; align-self: stretch; align-items: center; justify-content: center; overflow: hidden; border-radius: 0.5rem; background: var(--color-surface-3); }
+        .desk-car-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
         .desk-car-photo-empty { padding: 0.5rem; text-align: center; font-size: 0.75rem; color: var(--color-text-muted); }
         .desk-car-menu { display: flex; width: 13.75rem; flex-shrink: 0; flex-direction: column; border-left: 1px solid var(--color-border); }
-        .desk-car-menu > * + * { border-top: 1px solid var(--color-border); }
         .desk-car-menu form { display: flex; margin: 0; }
-        .desk-car-menu-link { display: flex; width: 100%; align-items: center; gap: 0.5rem; padding: 0.7rem 0.85rem; border: 0; background: transparent; color: var(--color-text); font-size: 0.8125rem; font-weight: 600; line-height: 1.25; text-align: left; text-decoration: none; cursor: pointer; }
+        .desk-car-menu-link { display: flex; width: 100%; align-items: center; gap: 0.5rem; padding: 0.7rem 0.85rem; border-width: 0; border-style: solid; border-color: var(--color-border); background: transparent; color: var(--color-text); font-size: 0.8125rem; font-weight: 600; line-height: 1.25; text-align: left; text-decoration: none; cursor: pointer; }
         .desk-car-menu-link.text-brand-600 { color: var(--color-brand-600); }
         .desk-car-menu-link:hover { background: var(--color-surface-3); }
         .desk-car-menu-note { padding: 0.7rem 0.85rem; font-size: 0.75rem; line-height: 1.35; color: var(--color-text-muted); }
+        .desk-car-menu > * + * { border-top: 1px solid var(--color-border); }
     </style>
 
     @if(\App\Support\ActingProfile::companyMenu($user))

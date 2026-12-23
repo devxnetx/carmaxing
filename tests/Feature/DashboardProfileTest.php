@@ -139,6 +139,9 @@ class DashboardProfileTest extends TestCase
             'user_id' => $companyUser->id,
             'name' => 'Desk Dealer Ltd',
             'slug' => 'desk-dealer-ltd',
+            'member_since_year' => 2014,
+            'description' => 'Desk dealer about copy',
+            'city' => 'DeskCity',
         ]);
 
         $this->actingAs($companyUser)
@@ -146,8 +149,16 @@ class DashboardProfileTest extends TestCase
             ->assertOk()
             ->assertSee('Desk Dealer Ltd')
             ->assertSee(route('company.show', 'desk-dealer-ltd'), false)
+            ->assertSee(route('company.edit'), false)
+            ->assertSee(__('messages.switch_profile'))
+            ->assertSee(__('messages.balance'))
+            ->assertSee(__('messages.top_up'))
+            ->assertSee(trans_choice('messages.dashboard_car_count', 0, ['count' => number_format(0)]))
             ->assertDontSee('aspect-[3/1]', false)
-            ->assertDontSee(__('messages.dashboard_subtitle'));
+            ->assertDontSee(__('messages.dashboard_subtitle'))
+            ->assertDontSee(__('messages.member_since'))
+            ->assertDontSee('Desk dealer about copy')
+            ->assertDontSee('DeskCity');
     }
 
     private function car(User $user, VehicleBrand $brand, VehicleModel $model, string $adName, ListingStatus $status, string $pricing): Listing

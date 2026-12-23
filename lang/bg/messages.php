@@ -686,6 +686,7 @@ return [
     'dashboard_filter_active' => 'Активни',
     'dashboard_filter_sold' => 'Продадени',
     'dashboard_filter_auctions' => 'Търгове',
+    'dashboard_car_count' => '{0} Няма коли|{1} :count кола|[2,*] :count коли',
     'subscriptions' => 'Имейл известия',
     'subscriptions_subtitle' => 'Изберете какви имейл известия искате. Дневните обобщения се изпращат само ако има ново съдържание.',
     'subscription_price_digest_title' => 'Дневни промени в цените',

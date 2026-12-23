@@ -6,6 +6,8 @@
     'linked' => true,
     'pageTitle' => false,
     'showCover' => true,
+    'showDetails' => true,
+    'carCount' => null,
     'listing' => null,
 ])
 
@@ -59,7 +61,9 @@
                     @endif
                     <div class="mt-1.5 flex flex-wrap items-center gap-2">
                         <x-verified-badge :company="$company" />
-                        @if($company->member_since_year)
+                        @if($carCount !== null)
+                            <span class="text-sm text-[var(--color-text-muted)]">{{ trans_choice('messages.dashboard_car_count', $carCount, ['count' => number_format($carCount)]) }}</span>
+                        @elseif($company->member_since_year)
                             <span class="text-sm text-[var(--color-text-muted)]">{{ __('messages.member_since') }} {{ $company->member_since_year }}</span>
                         @endif
                         @if($listingsCount !== null)
@@ -74,7 +78,9 @@
                 </div>
             </div>
 
-            @if($listing)
+            @isset($actions)
+                <div class="shrink-0">{{ $actions }}</div>
+            @elseif($listing)
                 <x-listing-seller-actions :listing="$listing" />
             @elseif($displayPhone)
                 <x-phone-reveal-button
@@ -85,7 +91,7 @@
             @endif
         </div>
 
-        @if($company->city || $company->region || $company->email || $company->website)
+        @if($showDetails && ($company->city || $company->region || $company->email || $company->website))
             <div class="mt-6 grid gap-4 border-t border-[var(--color-border)] pt-6 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 @if($company->city || $company->region || $company->address)
                     <div>
@@ -111,14 +117,14 @@
             </div>
         @endif
 
-        @if($company->description)
+        @if($showDetails && $company->description)
             <div class="mt-6">
                 <h3 class="text-sm font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{{ __('messages.about_us') }}</h3>
                 <p class="mt-2 leading-relaxed text-[var(--color-text-muted)]">{{ $company->description }}</p>
             </div>
         @endif
 
-        @if($linked && ! $pageTitle)
+        @if($showDetails && $linked && ! $pageTitle)
             <div class="mt-6">
                 <a href="{{ $profileUrl }}" class="text-sm font-medium text-brand-600 hover:underline">
                     {{ __('messages.public_dealer_page') }} →
