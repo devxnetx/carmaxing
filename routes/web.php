@@ -4,6 +4,7 @@ use App\Http\Controllers\AdCampaignController;
 use App\Http\Controllers\AdClickController;
 use App\Http\Controllers\Admin\AccountingExportController;
 use App\Http\Controllers\AdRailController;
+use App\Http\Controllers\AndroidDownloadController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\CatalogPageController;
@@ -50,6 +51,7 @@ use App\Http\Controllers\TenderRulesController;
 use App\Http\Controllers\WalletController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/android', AndroidDownloadController::class)->name('android.download');
 Route::get('/sitemap.xml', [SitemapController::class, 'xml'])->name('sitemap');
 Route::get('/sitemap', [SitemapController::class, 'html'])->name('sitemap.page');
 

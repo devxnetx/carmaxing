@@ -34,6 +34,7 @@ jobs:
             composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
             php artisan migrate --force
             php artisan storage:link || true
+            bash deploy/android-apk.sh
             sed -i 's/onboarding@resend\.dev/noreply@contact.george-devs.space/g' .env
             bash deploy/prepare-server.sh
             php artisan config:clear
