@@ -248,6 +248,12 @@
             @endif
         </div>
 
+        @once
+            <style>
+                .listing-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
+                .listing-links > * { flex: 0 0 auto; }
+            </style>
+        @endonce
         <div class="listing-links" x-data="listingActions(@js($shareUrl), @js($shareText))">
             @if($showLeasing)
                 <button type="button" class="link-action" @click="$dispatch('open-leasing')">
