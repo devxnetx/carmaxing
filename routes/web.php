@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AccountingExportController;
 use App\Http\Controllers\AdRailController;
 use App\Http\Controllers\AndroidDownloadController;
 use App\Http\Controllers\AuctionLotController;
+use App\Http\Controllers\Auth\AccountSwitchController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\CatalogPageController;
@@ -98,17 +99,16 @@ Route::get('/terms', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('/cookies', [LegalController::class, 'cookies'])->name('legal.cookies');
 Route::post('/cookie-consent', [CookieConsentController::class, 'store'])->name('cookie-consent.store');
 
-Route::middleware('guest')->group(function () {
-    Route::get('/login', [LoginController::class, 'show'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
-    Route::get('/login/code', [LoginController::class, 'showCode'])->name('login.code.show');
-    Route::post('/login/code', [LoginController::class, 'verifyCode'])->middleware('throttle:10,1')->name('login.code');
-});
+Route::get('/login', [LoginController::class, 'show'])->name('login');
+Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
+Route::get('/login/code', [LoginController::class, 'showCode'])->name('login.code.show');
+Route::post('/login/code', [LoginController::class, 'verifyCode'])->middleware('throttle:10,1')->name('login.code');
 
 Route::get('/auth/{provider}', [SocialAuthController::class, 'redirect'])->name('auth.redirect');
 Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'])->name('auth.callback');
 
 Route::post('/logout', [SocialAuthController::class, 'logout'])->middleware('auth')->name('logout');
+Route::post('/account/switch', [AccountSwitchController::class, 'store'])->middleware('auth')->name('account.switch');
 
 Route::middleware('auth')->group(function () {
     Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding.show');

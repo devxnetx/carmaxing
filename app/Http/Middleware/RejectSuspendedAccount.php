@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\ActingProfile;
+use App\Support\AuthenticatedAccounts;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,6 +30,12 @@ class RejectSuspendedAccount
                 return response()->json([
                     'message' => __('messages.account_suspended'),
                 ], 403);
+            }
+
+            if (AuthenticatedAccounts::logoutCurrent()) {
+                return redirect()->route('dashboard')->withErrors([
+                    'email' => __('messages.account_suspended_login'),
+                ]);
             }
 
             Auth::guard('web')->logout();

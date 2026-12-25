@@ -195,6 +195,7 @@
     <x-bottom-nav :favorites="$favoriteCount" :messages="$messageCount" />
     @auth
         <x-profile-switch :user="auth()->user()" />
+        <x-account-switch />
     @endauth
     <x-compare-tray />
     <x-cookie-consent />

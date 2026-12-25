@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureTendersEnabled;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\RedirectPendingStaffInvite;
 use App\Http\Middleware\RejectSuspendedAccount;
+use App\Http\Middleware\RememberAuthenticatedAccounts;
 use App\Http\Middleware\SetLocale;
 use App\Support\RequestLocale;
 use Illuminate\Console\Scheduling\Schedule;
@@ -52,6 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SetLocale::class,
             CaptureAttribution::class,
+            RememberAuthenticatedAccounts::class,
             RedirectPendingStaffInvite::class,
             RejectSuspendedAccount::class,
         ]);

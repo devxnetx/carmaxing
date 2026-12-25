@@ -110,6 +110,14 @@
         </div>
 
         <div class="border-t border-[var(--color-border)] py-1">
+            @if(\App\Support\AuthenticatedAccounts::hasSeveral())
+                <button type="button" @click="open = false; $dispatch('open-account-switch')" class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
+                    <x-icon name="user" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.switch_account') }}
+                </button>
+            @endif
+            <a href="{{ route('login', ['add' => 1]) }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
+                <x-icon name="plus" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.add_profile') }}
+            </a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-red-600 hover:bg-[var(--color-surface-3)]" role="menuitem">

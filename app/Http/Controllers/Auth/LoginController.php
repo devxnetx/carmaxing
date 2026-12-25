@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Attribution;
 use App\Services\EmailLoginCode;
 use App\Services\ProductEvents;
+use App\Support\AuthenticatedAccounts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,8 +21,12 @@ class LoginController extends Controller
 {
     public function show(Request $request): View|RedirectResponse
     {
-        if (auth()->check()) {
-            return redirect()->to($this->homeFor(auth()->user()));
+        if ($request->boolean('add') && $request->user()) {
+            AuthenticatedAccounts::beginAdd();
+        }
+
+        if ($away = $this->awayUnlessAdding($request)) {
+            return $away;
         }
 
         $this->rememberReturnUrl($request);
@@ -31,8 +36,8 @@ class LoginController extends Controller
 
     public function store(Request $request, EmailLoginCode $codes): RedirectResponse
     {
-        if (auth()->check()) {
-            return redirect()->to($this->homeFor(auth()->user()));
+        if ($away = $this->awayUnlessAdding($request)) {
+            return $away;
         }
 
         $email = strtolower($request->validate([
@@ -54,8 +59,8 @@ class LoginController extends Controller
 
     public function showCode(Request $request): View|RedirectResponse
     {
-        if (auth()->check()) {
-            return redirect()->to($this->homeFor(auth()->user()));
+        if ($away = $this->awayUnlessAdding($request)) {
+            return $away;
         }
 
         $email = $request->session()->get('login.email');
@@ -69,8 +74,8 @@ class LoginController extends Controller
 
     public function verifyCode(Request $request, EmailLoginCode $codes): RedirectResponse
     {
-        if (auth()->check()) {
-            return redirect()->to($this->homeFor(auth()->user()));
+        if ($away = $this->awayUnlessAdding($request)) {
+            return $away;
         }
 
         $email = $request->session()->get('login.email');
@@ -101,13 +106,23 @@ class LoginController extends Controller
 
         Auth::login($user, remember: true);
         $request->session()->regenerate();
-        $request->session()->forget('login.email');
+        AuthenticatedAccounts::sync($user);
+        $request->session()->forget([AuthenticatedAccounts::ADDING_KEY, 'login.email']);
 
         if ($user->needsOnboarding()) {
             return redirect()->route('onboarding.show');
         }
 
         return redirect()->intended($this->homeFor($user));
+    }
+
+    private function awayUnlessAdding(Request $request): ?RedirectResponse
+    {
+        if ($request->user() && ! AuthenticatedAccounts::adding()) {
+            return redirect()->to($this->homeFor($request->user()));
+        }
+
+        return null;
     }
 
     private function rememberReturnUrl(Request $request): void

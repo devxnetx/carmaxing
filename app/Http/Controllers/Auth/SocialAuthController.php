@@ -10,6 +10,7 @@ use App\Services\AppLoginCode;
 use App\Services\Attribution;
 use App\Services\ProductEvents;
 use App\Services\SocialAvatarService;
+use App\Support\AuthenticatedAccounts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
@@ -36,7 +37,7 @@ class SocialAuthController extends Controller
 
         $currentUser = Auth::user();
 
-        if ($appRedirect === null && $currentUser instanceof User) {
+        if ($appRedirect === null && $currentUser instanceof User && ! AuthenticatedAccounts::adding()) {
             return $this->postLoginRedirect($currentUser);
         }
 
@@ -95,12 +96,19 @@ class SocialAuthController extends Controller
         }
 
         Auth::login($user, remember: true);
+        request()->session()->regenerate();
+        AuthenticatedAccounts::sync($user);
+        request()->session()->forget(AuthenticatedAccounts::ADDING_KEY);
 
         return $this->postLoginRedirect($user);
     }
 
     public function logout(): RedirectResponse
     {
+        if (AuthenticatedAccounts::logoutCurrent()) {
+            return redirect()->route('dashboard');
+        }
+
         Auth::logout();
         request()->session()->invalidate();
         request()->session()->regenerateToken();

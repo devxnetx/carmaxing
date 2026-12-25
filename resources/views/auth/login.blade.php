@@ -14,7 +14,7 @@
     </div>
     <div class="card w-full p-5 sm:p-8">
         <h1 class="page-title text-center">{{ __('messages.login') }}</h1>
-        <p class="mt-2 text-center text-sm text-[var(--color-text-muted)]">{{ __('messages.login_email_subtitle') }}</p>
+        <p class="mt-2 text-center text-sm text-[var(--color-text-muted)]">{{ \App\Support\AuthenticatedAccounts::adding() ? __('messages.add_profile_note') : __('messages.login_email_subtitle') }}</p>
 
         <form method="POST" action="{{ route('login.store') }}" class="mt-8 space-y-4">
             @csrf

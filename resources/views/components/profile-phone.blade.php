@@ -67,7 +67,22 @@
 <div class="profile-phone lg:hidden">
     <style>
         .profile-phone { background: var(--color-surface); min-height: calc(100dvh - var(--phone-nav-space, 4.5rem) - env(safe-area-inset-top, 0px)); }
-        .profile-logout-row { display: flex; justify-content: flex-end; padding: 12px 16px 4px; }
+        .profile-logout-row { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding: 12px 16px 4px; }
+        .profile-account-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 40px;
+            padding: 0 14px;
+            border: 1px solid var(--color-border);
+            border-radius: 10px;
+            background: var(--color-surface);
+            color: var(--color-text);
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .profile-account-link svg { width: 16px; height: 16px; }
         .profile-logout {
             display: inline-flex;
             align-items: center;
@@ -126,6 +141,16 @@
     </style>
 
     <div class="profile-logout-row">
+        @if(\App\Support\AuthenticatedAccounts::hasSeveral())
+            <button type="button" class="profile-account-link" @click="$dispatch('open-account-switch')">
+                <x-icon name="user" />
+                {{ __('messages.switch_account') }}
+            </button>
+        @endif
+        <a href="{{ route('login', ['add' => 1]) }}" class="profile-account-link">
+            <x-icon name="plus" />
+            {{ __('messages.add_profile') }}
+        </a>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="profile-logout">
