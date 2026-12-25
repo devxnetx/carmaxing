@@ -42,6 +42,7 @@ class AdminNavigation
                 'icon' => 'bell',
                 'url' => route('admin.companies.index'),
                 'items' => [
+                    self::dashboardItem(self::MARKETING),
                     ['route' => 'admin.companies.index', 'label' => __('admin.nav_companies'), 'icon' => 'building'],
                     ['route' => 'admin.leads.index', 'label' => __('admin.nav_leads'), 'icon' => 'user'],
                     ['route' => 'admin.emailer.create', 'label' => __('admin.nav_emailer'), 'icon' => 'send'],
@@ -72,6 +73,7 @@ class AdminNavigation
                 'icon' => 'store',
                 'url' => route('admin.sales'),
                 'items' => [
+                    self::dashboardItem(self::SALES),
                     ['route' => 'admin.sales', 'label' => __('admin.area_sales'), 'icon' => 'store'],
                     ['route' => 'admin.sponsorships.index', 'label' => __('admin.sales_active_heading'), 'icon' => 'megaphone'],
                     ['route' => 'admin.payments.index', 'label' => __('admin.sales_payments_heading'), 'icon' => 'receipt'],
@@ -136,7 +138,11 @@ class AdminNavigation
         }
 
         if ($name === 'admin.dashboard') {
-            return request()->route('area') === self::DEVELOPER ? self::DEVELOPER : self::ADMIN;
+            $area = request()->route('area');
+
+            return in_array($area, [self::MARKETING, self::DEVELOPER, self::SALES], true)
+                ? $area
+                : self::ADMIN;
         }
 
         foreach (self::routeAreas() as $prefix => $key) {

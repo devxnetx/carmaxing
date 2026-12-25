@@ -30,7 +30,7 @@ Route::middleware(['auth', 'onboarding', 'admin'])
     ->group(function () {
         Route::get('/', [AreaController::class, 'index'])->name('home');
         Route::get('/dashboard/{area?}', [DashboardController::class, 'index'])
-            ->whereIn('area', ['admin', 'developer'])
+            ->whereIn('area', ['admin', 'marketing', 'developer', 'sales'])
             ->name('dashboard');
         Route::get('/sales', [PromotionPlanController::class, 'index'])->name('sales');
         Route::get('/sponsorships', [PromotionActivityController::class, 'sponsorships'])->name('sponsorships.index');

@@ -18,8 +18,8 @@
 </head>
 <body class="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
     <div class="flex min-h-screen">
-        <aside class="hidden w-64 shrink-0 border-r border-[var(--color-border)] bg-[var(--color-surface)] lg:block">
-            <div class="sticky top-0 flex h-screen flex-col">
+        <aside class="w-full shrink-0 border-b border-[var(--color-border)] bg-[var(--color-surface)] lg:w-64 lg:border-r lg:border-b-0">
+            <div class="flex flex-col lg:sticky lg:top-0 lg:h-screen">
                 <div class="flex items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-4">
                     <div class="min-w-0">
                         <a href="{{ route('admin.home') }}" class="text-lg font-bold text-brand-600">{{ $adminHeading }}</a>
@@ -40,24 +40,6 @@
         </aside>
 
         <div class="flex min-w-0 flex-1 flex-col">
-            <header class="sticky top-0 z-20 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 lg:px-8">
-                <div class="flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-3 lg:hidden">
-                        <a href="{{ route('admin.home') }}" class="font-bold text-brand-600">{{ $adminHeading }}</a>
-                        <x-theme-switch />
-                    </div>
-                    <div class="hidden text-sm text-[var(--color-text-muted)] lg:block">{{ config('app.name') }} · {{ $adminHeading }}</div>
-                    <a href="{{ route('home') }}" class="btn-secondary shrink-0 text-sm">
-                        <x-icon name="home" class="h-4 w-4" />
-                        <span class="hidden sm:inline">{{ __('admin.back_to_site') }}</span>
-                        <span class="sm:hidden">{{ __('admin.back_to_site_short') }}</span>
-                    </a>
-                </div>
-                <div class="mt-3 flex flex-wrap gap-2 text-[0.8125rem] lg:hidden">
-                    <x-admin-nav :mobile="true" />
-                </div>
-            </header>
-
             <x-flash-toasts />
 
             <main class="w-full min-w-0 flex-1 px-4 py-6 lg:px-8 lg:py-8">

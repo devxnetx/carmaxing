@@ -133,9 +133,11 @@ class AdminPanelTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.companies.index'))
             ->assertOk()
+            ->assertSee(route('admin.dashboard', ['area' => 'marketing']), false)
             ->assertSee(route('admin.leads.index'), false)
             ->assertDontSee(route('admin.users.index'), false)
-            ->assertDontSee(route('admin.logs.index'), false);
+            ->assertDontSee(route('admin.logs.index'), false)
+            ->assertDontSee('sticky top-0 z-20', false);
 
         $this->actingAs($admin)
             ->get(route('admin.dashboard', ['area' => 'developer']))
@@ -150,9 +152,26 @@ class AdminPanelTest extends TestCase
             ->assertDontSee(route('admin.companies.index'), false);
 
         $this->actingAs($admin)
+            ->get(route('admin.dashboard', ['area' => 'marketing']))
+            ->assertOk()
+            ->assertSee(__('admin.dashboard_heading'))
+            ->assertSee(route('admin.leads.index'), false)
+            ->assertSee(route('admin.emailer.create'), false)
+            ->assertDontSee(route('admin.imports.index'), false)
+            ->assertDontSee(route('admin.logs.index'), false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard', ['area' => 'sales']))
+            ->assertOk()
+            ->assertSee(__('admin.dashboard_heading'))
+            ->assertSee(route('admin.payments.index'), false)
+            ->assertDontSee(route('admin.imports.index'), false);
+
+        $this->actingAs($admin)
             ->get(route('admin.sales'))
             ->assertOk()
             ->assertSee(__('admin.sales_empty'))
+            ->assertSee(route('admin.dashboard', ['area' => 'sales']), false)
             ->assertSee(route('admin.sponsorships.index'), false)
             ->assertSee(route('admin.payments.index'), false)
             ->assertSee(route('admin.campaigns.index'), false)
