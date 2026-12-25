@@ -17,6 +17,7 @@ class ProfileSwitchController extends Controller
         $user = $request->user();
 
         if ($data['profile'] === 'personal') {
+            abort_if($user->isCompany(), 403);
             ActingProfile::remember($request, 'personal');
 
             return redirect()->route('dashboard');

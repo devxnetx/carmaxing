@@ -268,10 +268,13 @@ class StaffProfileTest extends TestCase
             ->withSession([ActingProfile::SESSION_KEY => 'personal'])
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee(route('saved-searches.index'), false)
-            ->assertSee(route('subscriptions.index'), false)
-            ->assertSee(route('search-history.index'), false)
-            ->assertDontSee(route('campaigns.index'), false);
+            ->assertDontSee(route('saved-searches.index'), false)
+            ->assertSee(route('campaigns.index'), false)
+            ->assertDontSee('data-profile-action="personal"', false);
+
+        $this->actingAs($owner)
+            ->post(route('profile.switch'), ['profile' => 'personal'])
+            ->assertForbidden();
     }
 
     #[Test]
@@ -433,8 +436,14 @@ class StaffProfileTest extends TestCase
             ->withHeader(ActingProfile::HEADER, 'personal')
             ->getJson('/api/app/me')
             ->assertOk()
-            ->assertJsonPath('data.acting.type', 'personal')
-            ->assertJsonPath('data.can_switch', true);
+            ->assertJsonPath('data.acting.type', 'company')
+            ->assertJsonPath('data.acting.id', $company->id)
+            ->assertJsonPath('data.can_switch', false)
+            ->assertJsonPath('data.profiles.0.type', 'company');
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson('/api/app/profile/switch', ['profile' => 'personal'])
+            ->assertForbidden();
     }
 
     #[Test]

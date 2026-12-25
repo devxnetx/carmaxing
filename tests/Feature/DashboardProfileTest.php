@@ -152,7 +152,7 @@ class DashboardProfileTest extends TestCase
             ->assertSee('Desk Dealer Ltd')
             ->assertSee(route('company.show', 'desk-dealer-ltd'), false)
             ->assertSee(route('company.edit'), false)
-            ->assertSee('data-profile-action="personal">'.__('messages.profile_personal'), false)
+            ->assertDontSee('data-profile-action="personal"', false)
             ->assertDontSee('data-profile-action="company"', false)
             ->assertDontSee(__('messages.switch_profile'))
             ->assertSee(__('messages.balance'))

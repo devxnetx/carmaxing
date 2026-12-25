@@ -195,7 +195,7 @@
     <x-bottom-nav :favorites="$favoriteCount" :messages="$messageCount" />
     @auth
         <x-profile-switch :user="auth()->user()" />
-        @unless(\App\Support\ActingProfile::company())
+        @unless(\App\Support\ActingProfile::impersonating())
             <x-account-switch />
         @endunless
     @endauth

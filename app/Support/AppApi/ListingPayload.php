@@ -446,12 +446,11 @@ class ListingPayload
     {
         $user->loadMissing('company');
         $company = $user->company;
-        $choice = ActingProfile::rawChoice();
         $acting = ActingProfile::company($user);
         $principal = $acting ? (ActingProfile::principal($user) ?? $user) : $user;
         $cents = (int) ($acting ? $principal->wallet_balance_cents : $user->wallet_balance_cents);
         $pending = ActingProfile::pendingInvite($user);
-        $companyAccount = $user->isCompany() && $choice !== 'personal';
+        $companyAccount = $user->isCompany();
 
         return [
             'id' => $user->id,

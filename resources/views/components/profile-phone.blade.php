@@ -132,7 +132,7 @@
     </style>
 
     <div class="profile-logout-row">
-        @if(\App\Support\AuthenticatedAccounts::hasSeveral() && ! $acting)
+        @if(\App\Support\AuthenticatedAccounts::hasSeveral() && ! \App\Support\ActingProfile::impersonating($user))
             <button type="button" class="profile-account-link" @click="$dispatch('open-account-switch')">
                 <x-icon name="user" />
                 {{ __('messages.switch_account') }}
@@ -184,7 +184,7 @@
 
     <div class="profile-group">
         @if($canSwitch)
-            @if($acting)
+            @if($acting && ! $user->isCompany())
                 <form method="POST" action="{{ route('profile.switch') }}">
                     @csrf
                     <input type="hidden" name="profile" value="personal">

@@ -62,7 +62,9 @@ class StaffController extends Controller
         ]);
         $user = $request->user();
 
-        if ($data['profile'] !== 'personal') {
+        if ($data['profile'] === 'personal') {
+            abort_if($user->isCompany(), 403);
+        } else {
             abort_unless(ctype_digit($data['profile']), 422);
             $company = Company::query()->find((int) $data['profile']);
             abort_unless($company && ActingProfile::allows($user, $company), 403);

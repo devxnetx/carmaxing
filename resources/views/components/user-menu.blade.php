@@ -138,7 +138,7 @@
 
         <div class="py-1">
             @if($canSwitch)
-                @if($acting)
+                @if($acting && ! $user->isCompany())
                     <form method="POST" action="{{ route('profile.switch') }}">
                         @csrf
                         <input type="hidden" name="profile" value="personal">
@@ -208,7 +208,7 @@
         </div>
 
         <div class="border-t border-[var(--color-border)] py-1">
-            @if(\App\Support\AuthenticatedAccounts::hasSeveral() && ! $acting)
+            @if(\App\Support\AuthenticatedAccounts::hasSeveral() && ! \App\Support\ActingProfile::impersonating($user))
                 <button type="button" @click="open = false; $dispatch('open-account-switch')" class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                     <x-icon name="user" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.switch_account') }}
                 </button>

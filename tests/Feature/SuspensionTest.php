@@ -182,10 +182,11 @@ class SuspensionTest extends TestCase
 
         $this->actingAs($owner)
             ->withSession([ActingProfile::SESSION_KEY => 'personal'])
+            ->from(route('dashboard'))
             ->post(route('listings.archive', $personal))
-            ->assertRedirect()
-            ->assertSessionHasNoErrors();
-        $this->assertSame(ListingStatus::Archived, $personal->fresh()->status);
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasErrors('suspended');
+        $this->assertSame(ListingStatus::Published, $personal->fresh()->status);
 
         app(WalletLedger::class)->debit($owner->fresh(), 100, 'BUMP', 'test');
         $this->assertSame(4900, $owner->fresh()->wallet_balance_cents);

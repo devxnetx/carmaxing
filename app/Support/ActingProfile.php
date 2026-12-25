@@ -25,7 +25,7 @@ class ActingProfile
 
         $choice = self::rawChoice($request);
 
-        if ($choice === 'personal') {
+        if (self::wantsPersonal($user, $request)) {
             return null;
         }
 
@@ -94,7 +94,7 @@ class ActingProfile
             return false;
         }
 
-        if (self::rawChoice($request) === 'personal') {
+        if (self::wantsPersonal($user, $request)) {
             return false;
         }
 
@@ -109,7 +109,7 @@ class ActingProfile
     {
         $user ??= auth()->user();
 
-        if (! $user || self::rawChoice($request) === 'personal') {
+        if (! $user || self::wantsPersonal($user, $request)) {
             return false;
         }
 
@@ -181,19 +181,36 @@ class ActingProfile
         return count(self::profiles($user, $request)) > 1;
     }
 
+    /** A private account acting for a dealership, or a company account acting for a different one. */
+    public static function impersonating(?User $user = null, ?Request $request = null): bool
+    {
+        $user ??= auth()->user();
+        $company = self::company($user, $request);
+
+        if (! $user || ! $company) {
+            return false;
+        }
+
+        return ! $user->isCompany() || (int) $company->user_id !== (int) $user->id;
+    }
+
     /**
      * @return list<array{type: string, id: int|null, name: string, logo_url: ?string, current: bool}>
      */
     public static function profiles(User $user, ?Request $request = null): array
     {
         $current = self::company($user, $request);
-        $profiles = [[
-            'type' => 'personal',
-            'id' => null,
-            'name' => (string) $user->name,
-            'logo_url' => PublicUrl::storage($user->avatarUrl()),
-            'current' => $current === null,
-        ]];
+        $profiles = [];
+
+        if (! $user->isCompany()) {
+            $profiles[] = [
+                'type' => 'personal',
+                'id' => null,
+                'name' => (string) $user->name,
+                'logo_url' => PublicUrl::storage($user->avatarUrl()),
+                'current' => $current === null,
+            ];
+        }
 
         if ($user->isCompany()) {
             $user->loadMissing('company');
@@ -253,6 +270,11 @@ class ActingProfile
         if ($request->hasSession()) {
             $request->session()->put(self::SESSION_KEY, $value);
         }
+    }
+
+    private static function wantsPersonal(?User $user, ?Request $request): bool
+    {
+        return $user && ! $user->isCompany() && self::rawChoice($request) === 'personal';
     }
 
     public static function rawChoice(?Request $request = null): ?string

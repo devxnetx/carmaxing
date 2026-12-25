@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\AccountType;
 use App\Mail\LoginCodeMail;
 use App\Models\Company;
+use App\Models\CompanyMember;
 use App\Models\User;
 use App\Support\ActingProfile;
 use App\Support\AuthenticatedAccounts;
@@ -132,7 +133,7 @@ class AccountSwitchTest extends TestCase
             ->assertRedirect(route('dashboard'));
     }
 
-    public function test_account_switch_is_hidden_while_acting_as_a_company(): void
+    public function test_a_company_account_cannot_leave_for_a_personal_profile(): void
     {
         $owner = User::factory()->create([
             'name' => 'Dealer Owner',
@@ -151,10 +152,56 @@ class AccountSwitchTest extends TestCase
             ->withSession($accounts)
             ->get(route('dashboard'))
             ->assertOk()
+            ->assertSee('open-account-switch', false)
+            ->assertDontSee('data-profile-action="personal"', false)
+            ->assertDontSee('data-profile-action="company"', false);
+
+        $this->actingAs($owner)
+            ->withSession($accounts + [ActingProfile::SESSION_KEY => 'personal'])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('open-account-switch', false)
+            ->assertSee(route('campaigns.index'), false)
+            ->assertDontSee(route('saved-searches.index'), false)
+            ->assertDontSee('data-profile-action="personal"', false);
+
+        $this->actingAs($owner)
+            ->post(route('profile.switch'), ['profile' => 'personal'])
+            ->assertForbidden();
+    }
+
+    public function test_account_switch_is_hidden_while_a_private_user_manages_a_company(): void
+    {
+        $owner = User::factory()->create([
+            'account_type' => AccountType::Company,
+            'onboarding_completed_at' => now(),
+        ]);
+        $company = Company::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'Managed Dealer',
+            'slug' => 'managed-dealer',
+        ]);
+        $staff = User::factory()->create(['name' => 'Invited Manager', 'email' => 'manager@example.com']);
+        CompanyMember::query()->create([
+            'company_id' => $company->id,
+            'email' => $staff->email,
+            'user_id' => $staff->id,
+            'role' => CompanyMember::ROLE_STAFF,
+            'status' => CompanyMember::ACCEPTED,
+            'invited_by' => $owner->id,
+            'responded_at' => now(),
+        ]);
+        $other = User::factory()->create(['email' => 'second@example.com']);
+        $accounts = [AuthenticatedAccounts::SESSION_KEY => [$staff->id, $other->id]];
+
+        $this->actingAs($staff)
+            ->withSession($accounts + [ActingProfile::SESSION_KEY => (string) $company->id])
+            ->get(route('dashboard'))
+            ->assertOk()
             ->assertDontSee('open-account-switch', false)
             ->assertSee('data-profile-action="personal">'.__('messages.profile_personal'), false);
 
-        $this->actingAs($owner)
+        $this->actingAs($staff)
             ->withSession($accounts + [ActingProfile::SESSION_KEY => 'personal'])
             ->get(route('dashboard'))
             ->assertOk()
