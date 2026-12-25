@@ -1,27 +1,28 @@
 @php
     $name = (string) $company->name;
-    $initials = mb_strtoupper(mb_substr($name, 0, 2));
+    $initials = \App\Support\Initials::from($name);
     $logo = $company->logoUrl();
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => \App\Support\CookieConsent::fromRequest()->guestTheme(auth()->user()?->theme ?: 'light') === 'dark'])>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $name }}</title>
+    @vite(['resources/css/app.css'])
     <style>
-        body { margin: 0; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: #fff; color: #0f172a; font-family: system-ui, sans-serif; }
-        .invite { width: min(100%, 420px); box-sizing: border-box; padding: 32px 24px; text-align: center; }
-        .invite-logo { width: 96px; height: 96px; margin: 0 auto; border-radius: 24px; overflow: hidden; background: #1d4ed8; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; }
+        body { margin: 0; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: var(--color-bg); }
+        .invite { width: min(100%, 420px); box-sizing: border-box; padding: 32px 24px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); text-align: center; }
+        .invite-logo { width: 96px; height: 96px; margin: 0 auto; border-radius: 20px; overflow: hidden; background: var(--color-accent-soft); color: var(--color-link); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; }
         .invite-logo img { width: 100%; height: 100%; object-fit: cover; }
-        .invite h1 { margin: 16px 0 0; font-size: 22px; line-height: 1.25; }
+        .invite h1 { margin: 16px 0 0; font-size: 24px; font-weight: 800; line-height: 1.25; }
         .invite p { margin: 16px 0 0; font-size: 16px; line-height: 1.45; }
-        .invite button { width: 100%; height: 48px; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; }
-        .invite-accept { margin-top: 28px; border: 0; background: #1d4ed8; color: #fff; }
-        .invite-decline { margin-top: 10px; border: 1.5px solid #cbd5e1; background: #fff; color: #0f172a; }
+        .invite button { width: 100%; height: 48px; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; }
+        .invite-accept { margin-top: 28px; border: 0; background: var(--color-brand-600); color: #fff; }
+        .invite-decline { margin-top: 10px; border: 1px solid var(--color-control-border); background: var(--color-surface); color: var(--color-text); }
     </style>
 </head>
-<body>
+<body class="p-4">
     <div class="invite">
         <div class="invite-logo">
             @if($logo)

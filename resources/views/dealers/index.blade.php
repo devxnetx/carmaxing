@@ -9,10 +9,10 @@
 @endpush
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-6 sm:py-8">
+<div class="mx-auto max-w-7xl px-4 py-5 lg:py-8">
     <div class="mb-6">
-        <h1 class="text-2xl font-bold tracking-tight">{{ __('messages.dealers_page_heading') }}</h1>
-        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.dealers_page_subtitle') }}</p>
+        <h1 class="page-title">{{ __('messages.dealers_page_heading') }}</h1>
+        <p class="page-lead">{{ __('messages.dealers_page_subtitle') }}</p>
     </div>
 
     <div class="dealers-directory-grid">
@@ -49,14 +49,14 @@
                             <option :value="entry.name" x-text="entry.name + (entry.count > 0 ? ' [' + entry.count + ']' : '')"></option>
                         </template>
                     </select>
-                    <p class="mt-1 text-xs text-[var(--color-text-muted)]" x-show="!regionId">{{ __('messages.location_select_region_first') }}</p>
-                    <p class="mt-1 text-xs text-[var(--color-text-muted)]" x-show="loadingCities" x-cloak>...</p>
+                    <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]" x-show="!regionId">{{ __('messages.location_select_region_first') }}</p>
+                    <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]" x-show="loadingCities" x-cloak>...</p>
                 </div>
 
-                <div class="flex flex-wrap gap-2">
-                    <button type="submit" class="btn-primary">{{ __('messages.apply_filters') }}</button>
+                <div class="flex gap-2">
+                    <button type="submit" class="btn-primary flex-1">{{ __('messages.apply_filters') }}</button>
                     @if(($filters['region_id'] ?? null) || ($filters['city'] ?? null))
-                        <a href="{{ route('dealers.index') }}" class="btn-secondary">{{ __('messages.clear_filters') }}</a>
+                        <a href="{{ route('dealers.index') }}" class="btn-secondary flex-1">{{ __('messages.clear_filters') }}</a>
                     @endif
                 </div>
             </form>

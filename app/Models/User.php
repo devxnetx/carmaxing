@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AccountType;
+use App\Support\Initials;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -179,6 +180,11 @@ class User extends Authenticatable
         }
 
         return $this->subscription_prompted_at->lte(now()->subWeek());
+    }
+
+    public function initials(): string
+    {
+        return Initials::from((string) ($this->name ?: $this->email));
     }
 
     public function avatarUrl(): ?string

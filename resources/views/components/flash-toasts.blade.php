@@ -28,9 +28,9 @@
                 style="pointer-events:auto;width:100%;max-width:28rem;"
             >
                 <div @class([
-                    'rounded-lg border px-4 py-3 text-sm',
-                    'border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200' => $toast['tone'] === 'success',
-                    'border-red-200 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200' => $toast['tone'] === 'error',
+                    'rounded-[0.625rem] border px-4 py-3 text-[0.9375rem] font-semibold shadow-lg',
+                    'border-[var(--color-good)] bg-[var(--color-good-soft)] text-[var(--color-good)]' => $toast['tone'] === 'success',
+                    'border-[var(--color-danger)] bg-[var(--color-danger-soft)] text-[var(--color-danger)]' => $toast['tone'] === 'error',
                 ]) role="{{ $toast['tone'] === 'error' ? 'alert' : 'status' }}">
                     {{ $toast['text'] }}
                 </div>

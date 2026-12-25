@@ -59,6 +59,15 @@
         @case('chevron-right')
             <path d="M9 6l6 6-6 6" />
             @break
+        @case('globe')
+            <circle cx="12" cy="12" r="9" /><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z" />
+            @break
+        @case('sliders')
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h9m5 0h2M4 17h2m5 0h9" /><circle cx="15.5" cy="7" r="2.5" /><circle cx="8.5" cy="17" r="2.5" />
+            @break
+        @case('shield')
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3 5 5.8v5.4c0 4.3 2.9 8.1 7 9.8 4.1-1.7 7-5.5 7-9.8V5.8L12 3Zm-3 9 2.2 2.2L15.2 10" />
+            @break
         @case('map-pin')
             <path d="M12 21s6-5.33 6-10a6 6 0 1 0-12 0c0 4.67 6 10 6 10z" />
             <circle cx="12" cy="11" r="2.5" />

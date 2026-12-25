@@ -9,10 +9,10 @@
 @endpush
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-8">
+<div class="mx-auto max-w-7xl px-4 py-5 lg:py-8">
     <div class="mb-4">
-        <h1 class="text-xl font-bold sm:text-2xl">{{ $searchSeo['heading'] }}</h1>
-        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.search_imports_subtitle') }}</p>
+        <h1 class="page-title">{{ $searchSeo['heading'] }}</h1>
+        <p class="page-lead">{{ __('messages.search_imports_subtitle') }}</p>
     </div>
 
     <x-search-results-toolbar
@@ -25,7 +25,7 @@
     @if($lots->isEmpty())
         <div class="card mt-6 p-12 text-center text-[var(--color-text-muted)]">{{ __('messages.no_results') }}</div>
     @elseif($viewMode === 'grid')
-        <div class="listing-cards-grid mt-6">
+        <div class="listing-cards-grid mt-4">
             @foreach($lots as $lot)
                 <x-auction-lot-grid-card :lot="$lot" />
             @endforeach

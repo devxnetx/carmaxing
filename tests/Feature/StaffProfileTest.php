@@ -179,7 +179,7 @@ class StaffProfileTest extends TestCase
             ->assertOk()
             ->assertSee(__('messages.switch_profile'))
             ->assertSee(__('messages.switch_profile_title'))
-            ->assertSee('#facc15', false)
+            ->assertDontSee('#facc15', false)
             ->assertDontSee(__('messages.staff_invite_screen', ['company' => $company->name]));
     }
 

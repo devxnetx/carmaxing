@@ -13,10 +13,10 @@
         <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ $listing->brand->name }} · {{ $listing->year }} · {{ number_format($listing->mileage ?? 0) }} {{ __('messages.km') }}</p>
         <div class="mt-3 flex items-baseline justify-between">
             <span class="text-lg font-bold text-brand-600">{{ number_format($listing->price) }} {{ __('messages.eur') }}</span>
-            <span class="text-xs text-[var(--color-text-muted)]">{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</span>
+            <span class="text-[0.8125rem] text-[var(--color-text-muted)]">{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</span>
         </div>
         @if($listing->company)
-            <p class="mt-2 text-xs text-[var(--color-text-muted)]">{{ $listing->company->name }}</p>
+            <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]">{{ $listing->company->name }}</p>
         @endif
     </div>
 </a>

@@ -108,7 +108,7 @@ class AdminPanelTest extends TestCase
             ->assertDontSee(route('admin.users.index'), false)
             ->assertDontSee(route('admin.logs.index'), false);
 
-        $this->blade('<x-mobile-nav />')
+        $this->blade('<x-profile-phone :user="$user" />', ['user' => $admin])
             ->assertSee(__('admin.area_developer'))
             ->assertSee(route('admin.companies.index'), false)
             ->assertDontSee(route('admin.leads.index'), false);

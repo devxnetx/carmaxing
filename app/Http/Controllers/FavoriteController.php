@@ -22,6 +22,7 @@ class FavoriteController extends Controller
             ->published()
             ->whereIn('id', $request->user()->favorites()->pluck('listing_id'))
             ->with($this->searchService->gridEagerLoads())
+            ->withCount('images')
             ->latest('published_at')
             ->paginate(12);
 

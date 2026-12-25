@@ -28,6 +28,7 @@ class NewestListingsService
     {
         return $this->baseQuery()
             ->with($this->listingSearch->gridEagerLoads())
+            ->withCount('images')
             ->paginate($perPage)
             ->withQueryString();
     }
@@ -37,6 +38,7 @@ class NewestListingsService
     {
         return $this->baseQuery()
             ->with($this->listingSearch->gridEagerLoads())
+            ->withCount('images')
             ->limit($limit)
             ->get();
     }
@@ -53,6 +55,7 @@ class NewestListingsService
             ->inMarket()
             ->whereHas('activePromotion')
             ->with($with)
+            ->withCount('images')
             ->get()
             ->sortByDesc(fn (Listing $listing) => [
                 (int) ($listing->activePromotion->priority ?? 0),
@@ -65,6 +68,7 @@ class NewestListingsService
             ->inMarket()
             ->whereNotIn('id', $boosted->pluck('id'))
             ->with($with)
+            ->withCount('images')
             ->orderByDesc('published_at')
             ->limit(max(0, $limit - $boosted->count()))
             ->get();

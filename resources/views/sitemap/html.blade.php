@@ -5,8 +5,8 @@
 @section('canonical', route('sitemap.page'))
 
 @section('content')
-<div class="mx-auto max-w-4xl px-4 py-8 sm:py-10">
-    <h1 class="text-2xl font-bold">{{ __('messages.sitemap') }}</h1>
+<div class="mx-auto max-w-4xl px-4 py-5 lg:py-8">
+    <h1 class="page-title">{{ __('messages.sitemap') }}</h1>
     <p class="mt-3 text-sm leading-relaxed text-[var(--color-text-muted)]">{{ __('messages.sitemap_intro') }}</p>
 
     <p class="mt-4 text-sm">
@@ -18,7 +18,7 @@
         @foreach($sections as $section)
             @if(!empty($section['links']))
                 <section>
-                    <h2 class="text-lg font-semibold">{{ $section['title'] }}</h2>
+                    <h2 class="section-title">{{ $section['title'] }}</h2>
                     @if(!empty($section['note']))
                         <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ $section['note'] }}</p>
                     @endif

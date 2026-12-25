@@ -4,8 +4,8 @@
 
 @section('content')
 <div class="mx-auto flex min-h-[60vh] max-w-md items-center px-4 py-12">
-    <div class="card w-full p-8">
-        <h1 class="text-2xl font-bold text-center">{{ __('messages.login_code_title') }}</h1>
+    <div class="card w-full p-5 sm:p-8">
+        <h1 class="page-title text-center">{{ __('messages.login_code_title') }}</h1>
         <p class="mt-2 text-center text-sm text-[var(--color-text-muted)]">{{ __('messages.login_code_sent', ['email' => $email]) }}</p>
 
         <form method="POST" action="{{ route('login.code') }}" class="mt-8 space-y-4">
@@ -13,7 +13,7 @@
             <div>
                 <label class="label" for="code">{{ __('messages.login_code') }}</label>
                 <input id="code" name="code" value="{{ old('code') }}" class="input text-center text-2xl tracking-[0.4em]" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus>
-                @error('code')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                @error('code')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
             </div>
             <button type="submit" class="btn-primary w-full">{{ __('messages.continue') }}</button>
         </form>

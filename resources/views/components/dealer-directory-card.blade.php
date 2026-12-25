@@ -5,36 +5,26 @@
     $location = $company->locationLabel();
 @endphp
 
-<article class="card p-4 transition hover:shadow-md">
-    <div class="flex gap-3">
-        <a href="{{ route('company.show', $company) }}" class="shrink-0">
-            <div class="flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-3)] text-sm font-bold text-brand-600">
-                @if($company->logoUrl())
-                    <img src="{{ $company->logoUrl() }}" alt="" class="h-full w-full object-cover">
-                @else
-                    {{ strtoupper(substr($company->name, 0, 2)) }}
-                @endif
-            </div>
-        </a>
-
-        <div class="min-w-0 flex-1">
-            <div class="flex items-start justify-between gap-2">
-                <a href="{{ route('company.show', $company) }}" class="min-w-0">
-                    <h2 class="line-clamp-2 text-base font-semibold leading-snug hover:text-brand-600">{{ $company->name }}</h2>
-                </a>
-                <x-verified-badge :company="$company" />
-            </div>
-
-            @if($location)
-                <p class="mt-1 flex items-center gap-1 text-sm text-[var(--color-text-muted)]">
-                    <x-icon name="map-pin" class="h-3.5 w-3.5 shrink-0 text-brand-600/80" />
-                    <span class="truncate">{{ $location }}</span>
-                </p>
+<article class="dealer-card card">
+    <a href="{{ route('company.show', $company) }}">
+        <span class="dealer-logo h-14 w-14 text-lg">
+            @if($company->logoUrl())
+                <img src="{{ $company->logoUrl() }}" alt="">
+            @else
+                {{ \App\Support\Initials::from($company->name) }}
             @endif
+        </span>
 
-            <p class="mt-2 text-xs text-[var(--color-text-muted)]">
-                {{ trans_choice('messages.dealer_listings_count', $listingsCount, ['count' => number_format($listingsCount)]) }}
-            </p>
-        </div>
-    </div>
+        <span class="min-w-0 flex-1">
+            <span class="flex items-center justify-between gap-3">
+                <strong class="truncate text-base">{{ $company->name }}</strong>
+                <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
+            </span>
+            <x-verified-badge :company="$company" class="mt-1" />
+            <span class="mt-1.5 flex items-center justify-between gap-3 text-[0.8125rem] leading-[1.125rem] text-[var(--color-text-muted)]">
+                <span class="truncate">{{ $location ?: '—' }}</span>
+                <span class="shrink-0">{{ trans_choice('messages.dealer_listings_count', $listingsCount, ['count' => number_format($listingsCount)]) }}</span>
+            </span>
+        </span>
+    </a>
 </article>

@@ -19,12 +19,12 @@
                 .profile-switch-page { position: fixed; inset: 0; z-index: 80; background: var(--color-surface); color: var(--color-text); display: flex; align-items: center; justify-content: center; padding: 24px; }
                 .profile-switch-card { width: min(100%, 420px); }
                 .profile-switch-card h2 { margin: 0 0 16px; font-size: 22px; line-height: 1.3; text-align: center; }
-                .profile-switch-option { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 64px; margin-top: 10px; padding: 10px 14px; border: 1.5px solid var(--color-border); border-radius: 14px; background: var(--color-surface); text-align: left; font-size: 16px; font-weight: 700; color: inherit; cursor: pointer; }
-                .profile-switch-option.is-current { border-color: var(--color-brand-600); }
-                .profile-switch-mark { width: 44px; height: 44px; border-radius: 12px; overflow: hidden; background: var(--color-brand-600); color: #fff; display: flex; align-items: center; justify-content: center; flex: none; font-weight: 800; }
+                .profile-switch-option { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 64px; margin-top: 10px; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); text-align: left; font-size: 16px; font-weight: 700; color: inherit; cursor: pointer; }
+                .profile-switch-option.is-current { border-color: var(--color-link); background: var(--color-accent-soft); }
+                .profile-switch-mark { width: 44px; height: 44px; border-radius: 12px; overflow: hidden; background: var(--color-accent-soft); color: var(--color-link); display: flex; align-items: center; justify-content: center; flex: none; font-weight: 800; }
                 .profile-switch-mark img { width: 100%; height: 100%; object-fit: cover; }
                 .profile-switch-copy { flex: 1; min-width: 0; }
-                .profile-switch-kind { display: block; font-size: 12px; font-weight: 600; color: var(--color-text-muted); }
+                .profile-switch-kind { display: block; font-size: 13px; font-weight: 600; color: var(--color-text-muted); }
                 .profile-switch-close { display: block; width: 100%; margin-top: 16px; height: 44px; border: 0; background: transparent; font-weight: 700; color: var(--color-text-muted); cursor: pointer; }
             </style>
             <div class="profile-switch-card">
@@ -38,7 +38,7 @@
                                 @if($profile['logo_url'])
                                     <img src="{{ $profile['logo_url'] }}" alt="">
                                 @else
-                                    {{ mb_strtoupper(mb_substr((string) $profile['name'], 0, 1)) }}
+                                    {{ \App\Support\Initials::from((string) $profile['name']) }}
                                 @endif
                             </span>
                             <span class="profile-switch-copy">

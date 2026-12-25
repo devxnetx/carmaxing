@@ -3,13 +3,13 @@
 @section('title', __('messages.company_profile'))
 
 @section('content')
-<div class="mx-auto max-w-3xl px-4 py-6 sm:py-8">
+<div class="mx-auto max-w-3xl px-4 py-5 lg:py-8">
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-bold">{{ __('messages.company_profile') }}</h1>
+        <h1 class="page-title">{{ __('messages.company_profile') }}</h1>
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('company.staff') }}" class="btn-secondary text-sm">{{ __('messages.staff') }}</a>
+            <a href="{{ route('company.staff') }}" class="btn-secondary">{{ __('messages.staff') }}</a>
             @if($company)
-                <a href="{{ route('company.show', $company) }}" class="btn-secondary text-sm">{{ __('messages.public_dealer_page') }}</a>
+                <a href="{{ route('company.show', $company) }}" class="btn-secondary">{{ __('messages.public_dealer_page') }}</a>
             @endif
         </div>
     </div>
@@ -20,13 +20,13 @@
         <div>
             <label class="label">{{ __('messages.cover_banner') }}</label>
             <div class="overflow-hidden rounded-xl border border-[var(--color-border)]">
-                <div class="relative aspect-[3/1] bg-gradient-to-r from-brand-700 to-brand-500">
+                <div class="relative bg-[var(--color-accent-soft)] {{ $company->coverUrl() ? 'aspect-[3/1]' : 'h-24' }}">
                     @if($company->coverUrl())
                         <img src="{{ $company->coverUrl() }}" alt="" class="h-full w-full object-cover">
                     @endif
                 </div>
             </div>
-            <input type="file" name="cover_image" accept="image/*" class="input mt-3 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-1.5 file:text-sm file:text-white">
+            <input type="file" name="cover_image" accept="image/*" class="input mt-3">
             @if($company->cover_image)
                 <label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" name="remove_cover" value="1"> {{ __('messages.remove_cover') }}</label>
             @endif
@@ -35,14 +35,14 @@
         <div>
             <label class="label">{{ __('messages.profile_picture') }}</label>
             <div class="flex items-center gap-4">
-                <div class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-[var(--color-border)] bg-brand-600 text-xl font-bold text-white">
+                <div class="dealer-logo h-20 w-20 text-xl">
                     @if($company->logoUrl())
                         <img src="{{ $company->logoUrl() }}" alt="" class="h-full w-full object-cover">
                     @else
-                        {{ strtoupper(substr($company->name, 0, 2)) }}
+                        {{ \App\Support\Initials::from($company->name) }}
                     @endif
                 </div>
-                <input type="file" name="logo" accept="image/*" class="input file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-1.5 file:text-sm file:text-white">
+                <input type="file" name="logo" accept="image/*" class="input">
             </div>
             @if($company->logo)
                 <label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" name="remove_logo" value="1"> {{ __('messages.remove_logo') }}</label>
@@ -52,7 +52,7 @@
         <div>
             <label class="label">{{ __('messages.company_name') }} *</label>
             <input type="text" name="name" class="input" value="{{ old('name', $company->name) }}" required>
-            @error('name')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            @error('name')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
         </div>
 
         <div>
@@ -63,13 +63,13 @@
         <div>
             <label class="label">{{ __('messages.email') }}</label>
             <input type="email" name="email" class="input" value="{{ old('email', $company->email) }}">
-            @error('email')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            @error('email')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
         </div>
 
         <div>
             <label class="label">{{ __('messages.website') }}</label>
             <input type="url" name="website" class="input" value="{{ old('website', $company->website) }}" placeholder="https://">
-            @error('website')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            @error('website')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
         </div>
 
         <div>
@@ -78,50 +78,50 @@
                 <input type="checkbox" name="watermark_photos" value="1" @checked(old('watermark_photos', $company->watermark_photos ?? true))>
                 {{ __('messages.watermark_photos') }}
             </label>
-            <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('messages.watermark_photos_help') }}</p>
+            <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.watermark_photos_help') }}</p>
         </div>
 
         <div>
             <label class="label">{{ __('messages.address') }} *</label>
             <input type="text" name="address" class="input" value="{{ old('address', $company->address) }}" required>
-            @error('address')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            @error('address')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
         </div>
 
         <div>
             <label class="label">{{ __('messages.company_eik') }} *</label>
             <input type="text" name="eik" class="input" value="{{ old('eik', $company->eik) }}" inputmode="numeric" maxlength="9" required>
-            @error('eik')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            @error('eik')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
         </div>
 
         <div>
             <label class="label">{{ __('messages.company_vat_number') }}</label>
             <input type="text" name="vat_number" class="input" value="{{ old('vat_number', $company->vat_number) }}">
-            @error('vat_number')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            @error('vat_number')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
         </div>
 
         <div>
             <label class="label">{{ __('messages.company_mol') }}</label>
             <input type="text" name="mol" class="input" value="{{ old('mol', $company->mol) }}">
-            @error('mol')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            @error('mol')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
         </div>
 
         <div x-data="regionCityPicker(@js(old('region_id', $company->region_id)), @js(old('city', $company->city)))" x-init="init()">
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label class="label">{{ __('messages.oblast') }}</label>
-                    <select name="region_id" class="input @error('region_id') border-red-500 @enderror" x-model="regionId" @change="onRegionChange()">
+                    <select name="region_id" class="input @error('region_id') border-[var(--color-danger)] @enderror" x-model="regionId" @change="onRegionChange()">
                         <option value="">{{ __('messages.location_select_oblast') }}</option>
                         @foreach($regions as $region)
                             <option value="{{ $region->id }}">{{ $region->name }}</option>
                         @endforeach
                     </select>
-                    @error('region_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                    @error('region_id')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div class="relative">
                     <label class="label">{{ __('messages.city') }}</label>
                     <input
                         type="text"
-                        class="input @error('city') border-red-500 @enderror"
+                        class="input @error('city') border-[var(--color-danger)] @enderror"
                         x-model="cityQuery"
                         @focus="cityOpen = true"
                         @click.outside="cityOpen = false"
@@ -144,8 +144,8 @@
                             ></button>
                         </template>
                     </div>
-                    <p class="mt-1 text-xs text-[var(--color-text-muted)]" x-show="loadingCities" x-cloak>{{ __('messages.loading_cities') }}</p>
-                    @error('city')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                    <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]" x-show="loadingCities" x-cloak>{{ __('messages.loading_cities') }}</p>
+                    @error('city')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                 </div>
             </div>
         </div>
@@ -153,7 +153,7 @@
         <div>
             <label class="label">{{ __('messages.description') }}</label>
             <textarea name="description" rows="5" class="input">{{ old('description', $company->description) }}</textarea>
-            @error('description')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            @error('description')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
         </div>
 
         <button type="submit" class="btn-primary">{{ __('messages.save') }}</button>
@@ -161,7 +161,7 @@
 
     <section class="card mt-8 space-y-5 p-5 sm:p-6">
         <div>
-            <h2 class="text-lg font-semibold">{{ __('messages.mobile_bg_profile_extract') }}</h2>
+            <h2 class="section-title">{{ __('messages.mobile_bg_profile_extract') }}</h2>
             <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.mobile_bg_profile_extract_help') }}</p>
         </div>
 
@@ -178,7 +178,7 @@
                     value="{{ old('mobile_bg_profile_url', $company->mobile_bg_url) }}"
                     required
                 >
-                @error('mobile_bg_profile_url')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                @error('mobile_bg_profile_url')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
             </div>
             <button type="submit" class="btn-primary">{{ __('messages.mobile_bg_profile_extract_button') }}</button>
         </form>
@@ -186,7 +186,7 @@
 
     <section class="card mt-8 space-y-5 p-5 sm:p-6" x-data="mobileBgImport({{ $latestImport && ! $latestImport->isFinished() ? $latestImport->id : 'null' }}, @js($latestImport ? route('company.mobile-bg-import.status', $latestImport) : ''))">
         <div>
-            <h2 class="text-lg font-semibold">{{ __('messages.mobile_bg_import') }}</h2>
+            <h2 class="section-title">{{ __('messages.mobile_bg_import') }}</h2>
             <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.mobile_bg_import_help') }}</p>
         </div>
 

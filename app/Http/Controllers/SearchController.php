@@ -42,6 +42,17 @@ class SearchController extends Controller
         return $this->results($request, SearchScope::Listings);
     }
 
+    /** The number on the search button while the visitor changes the filters. */
+    public function count(Request $request): JsonResponse
+    {
+        $count = $this->listingSearch->count($request);
+
+        return response()->json([
+            'count' => $count,
+            'label' => trans_choice('messages.search_show_count', $count, ['count' => number_format($count)]),
+        ]);
+    }
+
     public function imports(Request $request): View
     {
         return $this->results($request, SearchScope::Imports);

@@ -11,7 +11,7 @@
 >
     <div class="absolute inset-0 bg-black/50" @click="{{ $open }} = false"></div>
 
-    <div class="relative w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl">
+    <div class="relative w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl">
         <button
             type="button"
             @click="{{ $open }} = false"
@@ -34,13 +34,13 @@
                             {{ number_format($change->new_price) }} €
                         </div>
                         @if($change->created_at)
-                            <div class="mt-1 text-xs text-[var(--color-text-muted)]">
+                            <div class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">
                                 {{ $change->created_at->format('d.m.Y H:i') }}
                             </div>
                         @endif
                     </div>
                     @if($change->new_price < $change->old_price)
-                        <x-icon name="arrow-down" class="h-5 w-5 shrink-0 text-green-600" title="{{ __('messages.price_decreased') }}" />
+                        <x-icon name="arrow-down" class="h-5 w-5 shrink-0 text-[var(--color-good)]" title="{{ __('messages.price_decreased') }}" />
                     @elseif($change->new_price > $change->old_price)
                         <x-icon name="arrow-up" class="h-5 w-5 shrink-0 text-red-600" title="{{ __('messages.price_increased') }}" />
                     @endif

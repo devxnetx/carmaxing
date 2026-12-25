@@ -3,13 +3,13 @@
 @section('title', __('messages.settings'))
 
 @section('content')
-<div class="mx-auto max-w-3xl px-4 py-6 sm:py-8 space-y-8">
-    <h1 class="text-2xl font-bold">{{ __('messages.settings') }}</h1>
+<div class="mx-auto max-w-3xl space-y-5 px-4 py-5 lg:py-8">
+    <h1 class="page-title">{{ __('messages.settings') }}</h1>
 
     <div class="card flex items-center gap-4 p-5">
-        <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-600 text-lg font-bold text-white">
+        <div class="avatar-initials h-14 w-14 overflow-hidden text-lg">
             <div class="relative h-full w-full">
-                <span class="absolute inset-0 flex items-center justify-center">{{ strtoupper(substr($user->name, 0, 1)) }}</span>
+                <span class="absolute inset-0 flex items-center justify-center">{{ $user->initials() }}</span>
                 @if($avatarUrl = $user->avatarUrl())
                     <img src="{{ $avatarUrl }}" alt="" class="relative z-10 h-full w-full object-cover" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">
                 @endif
@@ -18,7 +18,7 @@
         <div class="min-w-0">
             <div class="truncate font-semibold">{{ $user->name }}</div>
             <div class="truncate text-sm text-[var(--color-text-muted)]">{{ $user->email }}</div>
-            <div class="mt-1 text-xs text-[var(--color-text-muted)]">{{ $user->isCompany() ? __('messages.account_company') : __('messages.account_private') }}</div>
+            <div class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ $user->isCompany() ? __('messages.account_company') : __('messages.account_private') }}</div>
         </div>
     </div>
 
@@ -55,14 +55,14 @@
         <section class="card space-y-4 p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-lg font-semibold">{{ __('messages.api_keys') }}</h2>
+                    <h2 class="section-title">{{ __('messages.api_keys') }}</h2>
                     <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.api_keys_help') }}</p>
                 </div>
                 <a href="{{ route('docs.api') }}" class="text-sm text-brand-600 hover:underline">{{ __('messages.api_docs') }}</a>
             </div>
 
             @if(session('new_api_key'))
-                <div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-700 dark:bg-amber-950">
+                <div class="notice-warn">
                     <p class="font-medium">{{ __('messages.api_key_generated') }}</p>
                 </div>
             @endif
@@ -79,7 +79,7 @@
                 <div class="relative">
                     <input
                         id="api-key-display"
-                        class="input w-full pr-11 font-mono text-xs disabled:cursor-not-allowed disabled:opacity-80"
+                        class="input w-full pr-11 font-mono text-[0.8125rem] disabled:cursor-not-allowed disabled:opacity-80"
                         value="{{ $apiKeyValue }}"
                         placeholder="{{ __('messages.api_key_empty') }}"
                         readonly
@@ -111,7 +111,7 @@
                 @if($hasActiveApiKey && $activeApiKey)
                     <form method="POST" action="{{ route('settings.api-keys.revoke', $activeApiKey) }}">
                         @csrf @method('DELETE')
-                        <button type="submit" class="text-sm text-red-600 hover:underline">{{ __('messages.revoke') }}</button>
+                        <button type="submit" class="link-danger">{{ __('messages.revoke') }}</button>
                     </form>
                 @endif
             </div>

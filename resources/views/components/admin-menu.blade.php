@@ -9,7 +9,7 @@
         type="button"
         @click="open = !open"
         @keydown.escape.window="open = false"
-        class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[var(--color-border)] bg-[var(--color-surface-3)] text-brand-600 transition hover:border-brand-500"
+        class="flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text)] transition hover:bg-[var(--color-surface-3)]"
         aria-label="{{ __('admin.title') }}"
         aria-haspopup="true"
         :aria-expanded="open"

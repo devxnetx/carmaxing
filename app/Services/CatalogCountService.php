@@ -77,6 +77,15 @@ class CatalogCountService
         );
     }
 
+    public function publishedAuctionCount(): int
+    {
+        return Cache::remember(
+            'catalog:counts:listings:auctions',
+            $this->ttlSeconds(),
+            fn () => Listing::query()->inMarket()->where('pricing_type', 'auction')->count(),
+        );
+    }
+
     /**
      * Brand and model counts for the current search place.
      * A chosen region narrows the brand and model numbers. Region totals stay country-wide.

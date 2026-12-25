@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\SearchScope;
-use App\Models\Company;
 use App\Models\Tender;
 use App\Services\CatalogCountService;
 use App\Services\NewestListingsService;
@@ -47,9 +46,6 @@ class HomeController extends Controller
             'regions' => CatalogCache::regions(),
             'featureCategories' => CatalogCache::featureCategories(),
             'newestListings' => $this->newestListings->homeRail(),
-            'bulgariaCount' => $this->catalogCounts->publishedBulgariaCount(),
-            'abroadCount' => $this->catalogCounts->publishedAbroadCount(),
-            'dealerCount' => Company::query()->count(),
             'favoritedIds' => $favoritedIds,
             'countries' => LocationCatalog::countriesForLocale(),
             'recentlyViewed' => $this->recentlyViewed->listings($request),

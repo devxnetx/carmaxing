@@ -17,27 +17,27 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="theme-color" content="#2563eb">
+    <meta name="theme-color" content="{{ $activeTheme === 'dark' ? '#0b0f17' : '#f4f6fa' }}">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <title>{{ __('errors.title_'.$errorCode) }} — {{ config('app.name') }}</title>
     @vite(['resources/css/app.css'])
     <style>
         .error-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: var(--color-bg); color: var(--color-text); }
-        .error-card { width: 100%; max-width: 28rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 16px; padding: 28px 22px 22px; text-align: center; }
+        .error-card { width: 100%; max-width: 28rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; padding: 28px 22px 22px; text-align: center; }
         .error-brand { display: flex; align-items: center; justify-content: center; gap: 10px; }
         .error-logo { display: inline-flex; }
         .error-locale { display: inline-flex; align-items: stretch; height: 28px; overflow: hidden; border: 1px solid var(--color-border); border-radius: 999px; font-size: 12px; font-weight: 700; }
         .error-locale a { display: flex; align-items: center; padding: 0 10px; color: inherit; text-decoration: none; }
         .error-locale a.is-on { background: var(--color-brand-600); color: #fff; }
-        .error-code { margin-top: 18px; font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: var(--color-brand-600); }
-        .error-title { margin-top: 8px; font-size: 22px; font-weight: 800; line-height: 1.25; }
+        .error-code { margin-top: 18px; font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: var(--color-link); }
+        .error-title { margin-top: 8px; font-size: 22px; line-height: 1.25; }
         .error-body { margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--color-text-muted); }
         .error-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 22px; }
-        .error-link { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid var(--color-border); border-radius: 10px; color: inherit; font-size: 14px; font-weight: 700; text-decoration: none; }
-        .error-link svg { width: 18px; height: 18px; color: var(--color-brand-600); }
+        .error-link { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid var(--color-border); border-radius: 10px; color: inherit; font-size: 15px; font-weight: 700; text-decoration: none; }
+        .error-link svg { width: 18px; height: 18px; color: var(--color-link); }
         .error-contact { margin-top: 16px; font-size: 14px; }
-        .error-contact a { color: var(--color-brand-600); font-weight: 700; text-decoration: none; }
+        .error-contact a { color: var(--color-link); font-weight: 700; text-decoration: none; }
     </style>
 </head>
 <body>
@@ -53,7 +53,7 @@
                 </div>
             </div>
             <p class="error-code">{{ $errorCode }}</p>
-            <h1 class="error-title">{{ __('errors.heading_'.$errorCode) }}</h1>
+            <h1 class="page-title error-title">{{ __('errors.heading_'.$errorCode) }}</h1>
             <p class="error-body">{{ __('errors.body_'.$errorCode) }}</p>
             <nav class="error-links" aria-label="{{ __('errors.links') }}">
                 @foreach($links as $link)

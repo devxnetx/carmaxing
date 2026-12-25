@@ -16,7 +16,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#2563eb">
+    <meta name="theme-color" content="{{ $activeTheme === 'dark' ? '#151b26' : '#ffffff' }}">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
@@ -81,69 +81,65 @@
         </div>
     @endif
     <header class="site-header sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
-        <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
-            <div class="flex min-w-0 flex-1 items-center gap-2">
-                <x-mobile-nav />
+        <div class="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4">
+            <div class="flex min-w-0 items-center gap-5">
                 <a href="{{ route('home') }}" class="shrink-0 hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }}">
-                    <x-logo size="md" :show-text="false" />
+                    <x-logo size="sm" />
                 </a>
-                <div class="flex items-center gap-2">
-                    <x-theme-switch />
-                    <div class="flex h-7 items-stretch overflow-hidden rounded-full border border-[var(--color-border)] text-xs font-semibold">
-                        <a href="{{ route('locale.switch', 'bg') }}" class="flex items-center px-2 {{ app()->getLocale() === 'bg' ? 'bg-brand-600 text-white' : '' }}">BG</a>
-                        <a href="{{ route('locale.switch', 'en') }}" class="flex items-center px-2 {{ app()->getLocale() === 'en' ? 'bg-brand-600 text-white' : '' }}">EN</a>
-                    </div>
-                </div>
-
-            <nav class="hidden min-w-0 items-center gap-1 overflow-hidden lg:flex">
-                <a href="{{ route('search.form') }}" class="btn-secondary text-sm">{{ __('messages.search') }}</a>
-                <a href="{{ route('dealers.index') }}" class="btn-secondary text-sm">{{ __('messages.dealers_nav') }}</a>
-                <a href="{{ route('listings.newest') }}" class="btn-secondary text-sm">{{ __('messages.newest_nav') }}</a>
-                @auth
-                    <a href="{{ route('listings.create') }}" class="btn-primary text-sm">{{ __('messages.publish_listing') }}</a>
-                @endauth
-            </nav>
-            <div class="lg:hidden">
-                @guest
-                    <a href="{{ route('login') }}" class="btn-primary px-3 py-2 text-xs">{{ __('messages.login') }}</a>
-                @else
-                    <a href="{{ route('listings.create') }}" class="btn-primary px-3 py-2 text-xs">{{ __('messages.publish_short') }}</a>
-                @endguest
-            </div>
+                <nav class="flex items-center gap-1" aria-label="{{ __('messages.menu') }}">
+                    @foreach([
+                        ['route' => 'search.form', 'label' => __('messages.search'), 'active' => ['search', 'search.form']],
+                        ['route' => 'dealers.index', 'label' => __('messages.dealers_nav'), 'active' => ['dealers.*', 'company.show']],
+                        ['route' => 'listings.newest', 'label' => __('messages.newest_nav'), 'active' => ['listings.newest']],
+                    ] as $link)
+                        <a
+                            href="{{ route($link['route']) }}"
+                            @class(['site-nav-link', 'is-on' => request()->routeIs($link['active'])])
+                            @if(request()->routeIs($link['active'])) aria-current="page" @endif
+                        >{{ $link['label'] }}</a>
+                    @endforeach
+                </nav>
             </div>
 
-            <div class="flex shrink-0 items-center gap-2">
-                <x-header-count
-                    :href="route('compare.index')"
-                    icon="compare"
-                    :label="__('messages.compare')"
-                    :count="$compareCount"
-                    event="compare"
-                    :active="request()->routeIs('compare.*')"
-                />
-                <x-header-count
-                    :href="auth()->check() ? route('favorites.index') : route('login')"
-                    icon="heart"
-                    :label="__('messages.my_favorites')"
-                    :count="$favoriteCount"
-                    :active="request()->routeIs('favorites.*')"
-                />
-                @auth
+            <div class="flex shrink-0 items-center gap-3">
+                <a href="{{ auth()->check() ? route('listings.create') : route('login') }}" class="btn-primary">
+                    <x-icon name="plus" class="h-4 w-4" />{{ __('messages.publish_listing') }}
+                </a>
+                <x-theme-switch />
+                <x-locale-switch />
+                <div class="flex items-center gap-1">
                     <x-header-count
-                        :href="route('messages.index')"
-                        icon="send"
-                        :label="__('messages.messages_nav')"
-                        :count="$messageCount"
-                        :active="request()->routeIs('messages.*')"
+                        :href="route('compare.index')"
+                        icon="compare"
+                        :label="__('messages.compare')"
+                        :count="$compareCount"
+                        event="compare"
+                        :active="request()->routeIs('compare.*')"
                     />
-                @else
-                    <a href="{{ route('login') }}" class="header-login btn-primary shrink-0 text-sm">{{ __('messages.login_register') }}</a>
-                @endauth
+                    <x-header-count
+                        :href="auth()->check() ? route('favorites.index') : route('login')"
+                        icon="heart"
+                        :label="__('messages.my_favorites')"
+                        :count="$favoriteCount"
+                        :active="request()->routeIs('favorites.*')"
+                    />
+                    @auth
+                        <x-header-count
+                            :href="route('messages.index')"
+                            icon="send"
+                            :label="__('messages.messages_nav')"
+                            :count="$messageCount"
+                            :active="request()->routeIs('messages.*')"
+                        />
+                        @if(auth()->user()->isAdmin())
+                            <x-admin-menu />
+                        @endif
+                    @endauth
+                </div>
                 @auth
-                    @if(auth()->user()->isAdmin())
-                        <x-admin-menu />
-                    @endif
                     <x-user-menu :user="auth()->user()" />
+                @else
+                    <a href="{{ route('login') }}" class="header-login btn-secondary shrink-0">{{ __('messages.login') }}</a>
                 @endauth
             </div>
         </div>

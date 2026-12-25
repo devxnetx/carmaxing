@@ -43,7 +43,7 @@ class ListingShowCacheTest extends TestCase
             ->assertOk()
             ->assertDontSee('header-account', false)
             ->assertSee('header-login', false)
-            ->assertSee(__('messages.login_register'), false)
+            ->assertSee(__('messages.login'), false)
             ->assertDontSee(route('messages.index'), false);
 
         $this->actingAs(User::factory()->create())
@@ -51,7 +51,7 @@ class ListingShowCacheTest extends TestCase
             ->assertOk()
             ->assertSee('header-account', false)
             ->assertSee(__('messages.my_account'), false)
-            ->assertSee('M5 20c1.5-3.5 4.5-5.5 7-5.5s5.5 2 7 5.5', false)
+            ->assertSee('avatar-initials', false)
             ->assertSee(route('messages.index'), false)
             ->assertSee(route('favorites.index'), false)
             ->assertSee(route('compare.index'), false)
@@ -83,7 +83,6 @@ class ListingShowCacheTest extends TestCase
             ->assertSeeInOrder(['listing-seller-btn call', 'listing-seller-btn message'], false)
             ->assertSee('listing-mobile-only', false)
             ->assertSee('listing-gallery-slot', false)
-            ->assertSee('listing-gallery-slot { margin-top: 12px; }', false)
             ->assertSee('order:2', false)
             ->assertSee('order:4', false)
             ->assertSee('order:6', false);
@@ -254,7 +253,7 @@ class ListingShowCacheTest extends TestCase
 
         $this->get(route('listings.show', $listing))
             ->assertOk()
-            ->assertSee('listing-desktop-seller', false)
+            ->assertSee('listing-seller-card', false)
             ->assertSee(__('messages.private_seller'), false)
             ->assertSee(number_format(1).' '.__('messages.listing_one'), false)
             ->assertDontSee(__('messages.visit_profile'), false)
@@ -274,7 +273,7 @@ class ListingShowCacheTest extends TestCase
     }
 
     #[Test]
-    public function test_desktop_seller_card_puts_the_profile_above_message_and_call(): void
+    public function test_message_and_call_sit_under_the_price_and_above_the_seller_card(): void
     {
         $owner = User::factory()->create(['phone' => '+359888333444']);
         $company = Company::query()->create([
@@ -295,11 +294,11 @@ class ListingShowCacheTest extends TestCase
             ->assertSee(route('company.show', $company), false)
             ->assertSee(number_format(1).' '.__('messages.listing_one'), false)
             ->assertSeeInOrder([
-                'listing-desktop-seller',
-                __('messages.visit_profile'),
-                'listing-desktop-seller-actions',
+                'listing-buy-actions',
                 __('messages.seller_message'),
                 __('messages.phone_call_hint'),
+                'listing-seller-card',
+                __('messages.visit_profile'),
             ], false)
             ->assertDontSee(PhoneNumber::formatForDisplay('+359888333444'), false)
             ->assertDontSee('888333444', false);

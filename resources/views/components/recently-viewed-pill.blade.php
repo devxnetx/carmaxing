@@ -29,7 +29,7 @@
     <span class="recently-viewed-pill-text min-w-0 leading-tight">
         <span class="block truncate font-medium">{{ $listing->vehicleName() }}</span>
         @if($listing->ad_name)
-            <span class="block truncate text-xs text-[var(--color-text-muted)]">{{ $listing->ad_name }}</span>
+            <span class="block truncate text-[0.8125rem] text-[var(--color-text-muted)]">{{ $listing->ad_name }}</span>
         @endif
     </span>
 </a>

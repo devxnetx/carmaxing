@@ -4,12 +4,7 @@
     $name = trim((string) $user->name);
     $email = (string) $user->email;
     $title = $name !== '' ? $name : $email;
-    $parts = preg_split('/\s+/u', $title) ?: [];
-    $initials = '';
-    foreach (array_slice(array_values(array_filter($parts)), 0, 2) as $part) {
-        $initials .= mb_strtoupper(mb_substr($part, 0, 1));
-    }
-    $initials = $initials !== '' ? $initials : 'U';
+    $initials = $user->initials();
     $avatar = $user->avatarUrl();
     $acting = \App\Support\ActingProfile::company($user);
     $companyMenu = \App\Support\ActingProfile::companyMenu($user);
@@ -22,12 +17,7 @@
     if ($acting) {
         $title = (string) $acting->name;
         $avatar = $acting->logoUrl() ?: $user->avatarUrl();
-        $parts = preg_split('/\s+/u', $title) ?: [];
-        $initials = '';
-        foreach (array_slice(array_values(array_filter($parts)), 0, 2) as $part) {
-            $initials .= mb_strtoupper(mb_substr($part, 0, 1));
-        }
-        $initials = $initials !== '' ? $initials : 'U';
+        $initials = \App\Support\Initials::from($title);
     }
     $kind = $companyMenu
         ? ($staff ? __('messages.staff_role_staff') : __('messages.account_company'))
@@ -81,11 +71,12 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 7px 12px;
-            border: 1.5px solid #dc2626;
-            border-radius: 12px;
+            min-height: 40px;
+            padding: 0 14px;
+            border: 1px solid var(--color-danger);
+            border-radius: 10px;
             background: var(--color-surface);
-            color: #dc2626;
+            color: var(--color-danger);
             font-size: 13px;
             font-weight: 700;
         }
@@ -95,9 +86,8 @@
             width: 72px;
             height: 72px;
             border-radius: 36px;
-            border: 1.5px solid var(--color-border);
-            background: var(--color-surface-3);
-            color: var(--color-brand-600);
+            background: var(--color-accent-soft);
+            color: var(--color-link);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -109,7 +99,7 @@
         .profile-name { margin-top: 12px; font-size: 22px; font-weight: 800; line-height: 1.2; }
         .profile-balance { margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; }
         .profile-balance-amount { font-size: 18px; font-weight: 800; }
-        .profile-topup { border: 1.5px solid var(--color-brand-600); color: var(--color-brand-600); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 13px; text-decoration: none; }
+        .profile-topup { border: 1px solid var(--color-link); color: var(--color-link); border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 13px; text-decoration: none; }
         .profile-email, .profile-kind { margin-top: 4px; color: var(--color-text-muted); }
         .profile-email { font-size: 14px; }
         .profile-kind { font-size: 13px; }
@@ -127,10 +117,10 @@
         .profile-row svg { width: 20px; height: 20px; flex: none; color: var(--color-text-muted); }
         .profile-row .profile-row-chevron { width: 18px; height: 18px; }
         .profile-row-label { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; }
-        .profile-row-badge { color: var(--color-brand-600); font-size: 14px; font-weight: 700; }
-        button.profile-switch { width: 100%; border: 0; background: #facc15; color: #422006; font: inherit; text-align: left; cursor: pointer; }
+        .profile-row-badge { color: var(--color-link); font-size: 14px; font-weight: 700; }
+        button.profile-switch { width: 100%; border: 0; background: var(--color-accent-soft); color: var(--color-link); font: inherit; text-align: left; cursor: pointer; }
         button.profile-switch svg,
-        button.profile-switch .profile-row-label { color: #422006; }
+        button.profile-switch .profile-row-label { color: var(--color-link); }
         button.profile-switch .profile-row-label { font-weight: 800; }
     </style>
 

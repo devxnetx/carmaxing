@@ -102,7 +102,7 @@
 @endphp
 
 @if($vinWarning)
-    <div class="card mb-6 border border-amber-300 p-4 text-sm">
+    <div class="notice-warn mb-6">
         <p>{{ __('messages.vin_duplicate') }}</p>
         <a href="{{ $vinWarning['url'] }}" class="mt-1 inline-block text-brand-600 underline">{{ $vinWarning['title'] }}</a>
         <label class="mt-3 flex items-center gap-2">
@@ -113,7 +113,7 @@
 @endif
 
 @if($errors->any())
-    <div class="card mb-6 border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+    <div class="notice-danger mb-6">
         <p class="font-medium">{{ __('messages.form_validation_summary') }}</p>
         <ul class="mt-2 list-inside list-disc space-y-1">
             @foreach($errors->all() as $error)
@@ -136,31 +136,25 @@
     @if($listing->exists) @method('PUT') @endif
     <input type="hidden" name="currency" value="EUR">
 
-    <div class="listing-wizard sticky top-16 z-30 -mx-4 border-b border-[var(--color-border)] bg-[var(--color-surface)] lg:mx-0 lg:border lg:border-b-0" role="tablist" aria-label="{{ __('messages.new_listing') }}">
-        <div class="grid grid-cols-4">
-            @foreach($wizard['labels'] as $index => $label)
-                <button
-                    type="button"
-                    role="tab"
-                    @click="go({{ $index }})"
-                    class="flex items-center justify-center gap-2 border-b-2 px-2 py-3 text-sm font-semibold sm:px-4 sm:text-base"
-                    :class="step === {{ $index }} ? 'border-brand-600 text-brand-700' : 'border-transparent text-[var(--color-text-muted)]'"
-                    :aria-selected="step === {{ $index }} ? 'true' : 'false'"
-                >
-                    <span
-                        class="flex h-6 w-6 items-center justify-center rounded-full text-xs"
-                        :class="done[{{ $index }}] ? 'bg-green-600 text-white' : (step === {{ $index }} ? 'bg-brand-600 text-white' : 'bg-[var(--color-surface-3)]')"
-                        x-text="done[{{ $index }}] ? '✓' : '{{ $index + 1 }}'"
-                    >{{ $index + 1 }}</span>
-                    <span>{{ $label }}</span>
-                </button>
-            @endforeach
-        </div>
+    <div class="listing-wizard" role="tablist" aria-label="{{ __('messages.new_listing') }}">
+        @foreach($wizard['labels'] as $index => $label)
+            <button
+                type="button"
+                role="tab"
+                @click="go({{ $index }})"
+                class="listing-wizard-tab"
+                :class="{ 'is-on': step === {{ $index }}, 'is-done': done[{{ $index }}] }"
+                :aria-selected="step === {{ $index }} ? 'true' : 'false'"
+            >
+                <span class="listing-wizard-number" x-text="done[{{ $index }}] ? '✓' : '{{ $index + 1 }}'">{{ $index + 1 }}</span>
+                <span class="listing-wizard-label">{{ $label }}</span>
+            </button>
+        @endforeach
     </div>
 
     <div data-step="0" x-show="step === 0" x-cloak class="space-y-4">
-    <section class="card p-5 sm:p-6">
-        <h2 class="text-lg font-semibold">{{ __('messages.form_section_general') }}</h2>
+    <section class="card p-4 sm:p-5">
+        <h2 class="section-title">{{ __('messages.form_section_general') }}</h2>
         <div class="mt-4 space-y-4">
             <div x-data="listingBrandModel(@js(old('brand_id', $listing->brand_id)), @js(old('model_id', $listing->model_id)))" x-init="init()">
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -168,7 +162,7 @@
                         <label class="label">{{ __('messages.brand') }} *</label>
                         <select
                             name="brand_id"
-                            class="input @error('brand_id') border-red-500 @enderror"
+                            class="input @error('brand_id') border-[var(--color-danger)] @enderror"
                             required
                             x-model="brandId"
                             @change="loadModels($event.target.value)"
@@ -178,13 +172,13 @@
                                 <option value="{{ $brand->id }}" @selected((string) old('brand_id', $listing->brand_id) === (string) $brand->id)>{{ $brand->name }}</option>
                             @endforeach
                         </select>
-                        @error('brand_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                        @error('brand_id')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="label">{{ __('messages.model') }} *</label>
                         <select
                             name="model_id"
-                            class="input @error('model_id') border-red-500 @enderror"
+                            class="input @error('model_id') border-[var(--color-danger)] @enderror"
                             required
                             x-model="modelId"
                             :disabled="loading || !brandId"
@@ -204,39 +198,39 @@
                                 <option :value="String(m.id)" x-text="m.name"></option>
                             </template>
                         </select>
-                        <p class="mt-1 text-xs text-[var(--color-text-muted)]" x-show="loading" x-cloak>{{ __('messages.loading_models') }}</p>
-                        @error('model_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                        <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]" x-show="loading" x-cloak>{{ __('messages.loading_models') }}</p>
+                        @error('model_id')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                     </div>
                 </div>
             </div>
             <div>
                 <label class="label">{{ __('messages.car_variant') }}</label>
                 <input type="text" name="car_variant" class="input" value="{{ old('car_variant', $listing->car_variant) }}" placeholder="{{ __('messages.car_variant_hint') }}">
-                <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('messages.car_variant_help') }}</p>
+                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.car_variant_help') }}</p>
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label class="label">{{ __('messages.year') }} *</label>
-                    <select name="year" class="input @error('year') border-red-500 @enderror" required>
+                    <select name="year" class="input @error('year') border-[var(--color-danger)] @enderror" required>
                         <option value="">{{ __('messages.date_year') }}</option>
                         @for($year = $yearMax; $year >= 1950; $year--)
                             <option value="{{ $year }}" @selected((string) $selectedYear === (string) $year)>{{ $year }}</option>
                         @endfor
                     </select>
-                    @error('year')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    @error('year')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="label">{{ __('messages.mileage') }}</label>
                     <input type="number" name="mileage" class="input" min="0" max="9999999" step="1" inputmode="numeric" value="{{ old('mileage', $listing->mileage) }}">
-                    @error('mileage')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    @error('mileage')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                 </div>
             </div>
         </div>
     </section>
 
-    <section class="card p-5 sm:p-6">
+    <section class="card p-4 sm:p-5">
         <div x-data="listingPhotos(@js($existingImages))">
-            <h2 class="text-lg font-semibold">{{ __('messages.form_section_photos') }}</h2>
+            <h2 class="section-title">{{ __('messages.form_section_photos') }}</h2>
             <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.form_photos_help') }}</p>
             <input type="hidden" name="photo_order_submitted" value="1">
             <input type="hidden" name="photos_cleared" value="0" :value="items.length === 0 ? '1' : '0'">
@@ -246,14 +240,14 @@
                     <div class="overflow-hidden rounded-lg border border-[var(--color-border)]">
                         <div class="relative">
                             <img :src="item.url" :alt="item.name || ''" class="aspect-[4/3] w-full object-cover">
-                            <span x-show="index === 0" class="absolute left-2 top-2 rounded bg-green-600 px-2 py-0.5 text-[10px] font-semibold text-white">{{ __('messages.photo_cover') }}</span>
+                            <span x-show="index === 0" class="absolute left-2 top-2 rounded bg-[var(--color-good-soft)] px-2 py-0.5 text-[0.8125rem] font-bold text-[var(--color-good)]">{{ __('messages.photo_cover') }}</span>
                         </div>
                         <div class="flex gap-1 p-2">
-                            <button type="button" class="btn-secondary flex-1 px-2 py-1.5 text-xs" @click="move(index, -1)" :disabled="index === 0">{{ __('messages.photo_move_earlier') }}</button>
-                            <button type="button" class="btn-secondary flex-1 px-2 py-1.5 text-xs" @click="move(index, 1)" :disabled="index === items.length - 1">{{ __('messages.photo_move_later') }}</button>
-                            <button type="button" class="btn-secondary px-2 py-1.5 text-xs text-red-600" @click="remove(index)">{{ __('messages.remove_photo') }}</button>
+                            <button type="button" class="btn-secondary photo-button" @click="move(index, -1)" :disabled="index === 0" aria-label="{{ __('messages.photo_move_earlier') }}" title="{{ __('messages.photo_move_earlier') }}"><x-icon name="chevron-left" class="h-4 w-4 sm:hidden" /><span class="hidden sm:inline">{{ __('messages.photo_move_earlier') }}</span></button>
+                            <button type="button" class="btn-secondary photo-button" @click="move(index, 1)" :disabled="index === items.length - 1" aria-label="{{ __('messages.photo_move_later') }}" title="{{ __('messages.photo_move_later') }}"><x-icon name="chevron-right" class="h-4 w-4 sm:hidden" /><span class="hidden sm:inline">{{ __('messages.photo_move_later') }}</span></button>
+                            <button type="button" class="btn-danger photo-button" @click="remove(index)" aria-label="{{ __('messages.remove_photo') }}" title="{{ __('messages.remove_photo') }}"><x-icon name="x" class="h-4 w-4 sm:hidden" /><span class="hidden sm:inline">{{ __('messages.remove_photo') }}</span></button>
                         </div>
-                        <a x-show="item.original_url" :href="item.original_url" class="block px-2 pb-2 text-xs text-brand-600 underline">{{ __('messages.download_original') }}</a>
+                        <a x-show="item.original_url" :href="item.original_url" class="block px-2 pb-2 text-[0.8125rem] text-brand-600 underline">{{ __('messages.download_original') }}</a>
                         <input type="hidden" name="photo_order[]" :value="token(item)">
                     </div>
                 </template>
@@ -270,14 +264,14 @@
                     @change="addFiles($event)"
                 >
                 <button type="button" class="btn-secondary" @click="$refs.files.click()" :disabled="items.length >= 20">{{ __('messages.add_photos') }}</button>
-                @error('images')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
-                @error('images.*')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                @error('images')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
+                @error('images.*')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
             </div>
         </div>
     </section>
 
-    <section class="card p-5 sm:p-6">
-        <h2 class="text-lg font-semibold">{{ __('messages.form_section_description') }}</h2>
+    <section class="card p-4 sm:p-5">
+        <h2 class="section-title">{{ __('messages.form_section_description') }}</h2>
         <div class="mt-4 space-y-4">
             <div
                 class="description-editor"
@@ -293,23 +287,23 @@
                 ]))"
             >
                 <label class="label">{{ __('messages.description') }}</label>
-                <p class="mb-2 text-xs text-[var(--color-text-muted)]">{{ __('messages.form_description_help') }}</p>
+                <p class="mb-2 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.form_description_help') }}</p>
                 <div x-ref="editor"></div>
                 <textarea x-ref="input" name="description" class="hidden">{{ $descriptionInitial }}</textarea>
             </div>
             <div class="flex flex-wrap gap-4 text-sm">
-                <label class="flex items-center gap-2"><input type="checkbox" name="has_vin" value="1" @checked(old('has_vin', $listing->has_vin))> VIN</label>
+                <label class="feature-option"><input type="checkbox" name="has_vin" value="1" @checked(old('has_vin', $listing->has_vin))> <span>VIN</span></label>
             </div>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                     <label class="label">{{ __('messages.video_url') }}</label>
                     <input type="url" name="video_url" class="input" value="{{ old('video_url', $listing->video_url) }}" placeholder="https://www.youtube.com/watch?v=">
-                    @error('video_url')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    @error('video_url')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="label">{{ __('messages.vr_url') }}</label>
                     <input type="url" name="vr_url" class="input" value="{{ old('vr_url', $listing->vr_url) }}" placeholder="https://">
-                    @error('vr_url')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    @error('vr_url')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                 </div>
             </div>
         </div>
@@ -317,8 +311,8 @@
     </div>
 
     <div data-step="1" x-show="step === 1" x-cloak>
-    <section class="card p-5 sm:p-6">
-        <h2 class="text-lg font-semibold">{{ __('messages.form_section_price') }}</h2>
+    <section class="card p-4 sm:p-5">
+        <h2 class="section-title">{{ __('messages.form_section_price') }}</h2>
         <div class="mt-4 space-y-4" x-data="{ pricingType: @js($pricingType) }">
             <div>
                 <label class="label">{{ __('messages.pricing_type') }}</label>
@@ -327,14 +321,14 @@
                     <option value="negotiable" @selected($pricingType === 'negotiable')>{{ __('messages.pricing_negotiable') }}</option>
                     <option value="auction" @selected($pricingType === 'auction')>{{ __('messages.pricing_auction') }}</option>
                 </select>
-                <p class="mt-2 text-xs text-[var(--color-text-muted)]" x-show="pricingType === 'auction'" @if($pricingType !== 'auction') x-cloak @endif>{{ __('messages.auction_length_note') }}</p>
+                <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]" x-show="pricingType === 'auction'" @if($pricingType !== 'auction') x-cloak @endif>{{ __('messages.auction_length_note') }}</p>
             </div>
             <div class="sm:w-56" x-show="pricingType !== 'negotiable'" @if($pricingType === 'negotiable') x-cloak @endif>
                 <label class="label" x-text="pricingType === 'auction' ? @js(__('messages.auction_start_price')) : @js(__('messages.form_step_price'))">{{ $pricingType === 'auction' ? __('messages.auction_start_price') : __('messages.form_step_price') }}</label>
                 <input
                     type="number"
                     name="price"
-                    class="input @error('price') border-red-500 @enderror"
+                    class="input @error('price') border-[var(--color-danger)] @enderror"
                     min="1"
                     placeholder="EUR"
                     @disabled($pricingType === 'negotiable')
@@ -344,18 +338,18 @@
                     value="{{ $priceInput }}"
                     aria-label="{{ __('messages.form_step_price') }} (EUR)"
                 >
-                @error('price')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                @error('price')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
             </div>
             <div x-data="{ locationType: @js($formLocationType) }">
                 <label class="label">{{ __('messages.location') }} *</label>
-                <x-location-switch :location-type="$formLocationType" />
+                <div class="sm:w-80"><x-location-switch :location-type="$formLocationType" /></div>
 
                 <div class="mt-3">
                     <div x-show="locationType === 'bg'" @if($formLocationType !== 'bg') x-cloak @endif>
                         <label class="label">{{ __('messages.city') }} *</label>
                         <select
                             name="city"
-                            class="input @error('city') border-red-500 @enderror"
+                            class="input @error('city') border-[var(--color-danger)] @enderror"
                             @disabled($formLocationType !== 'bg')
                             @required($formLocationType === 'bg')
                             :disabled="locationType !== 'bg'"
@@ -373,15 +367,15 @@
                                 </optgroup>
                             @endforeach
                         </select>
-                        @error('city')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
-                        @error('region_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                        @error('city')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
+                        @error('region_id')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                     </div>
 
                     <div x-show="locationType === 'abroad'" @if($formLocationType !== 'abroad') x-cloak @endif>
                         <label class="label">{{ __('messages.location_country') }} *</label>
                         <select
                             name="country_code"
-                            class="input @error('country_code') border-red-500 @enderror"
+                            class="input @error('country_code') border-[var(--color-danger)] @enderror"
                             @disabled($formLocationType !== 'abroad')
                             @required($formLocationType === 'abroad')
                             :disabled="locationType !== 'abroad'"
@@ -392,7 +386,7 @@
                                 <option value="{{ $country['code'] }}" @selected((string) $selectedCountry === (string) $country['code'])>{{ $country['name'] }}</option>
                             @endforeach
                         </select>
-                        @error('country_code')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                        @error('country_code')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                     </div>
                 </div>
             </div>
@@ -401,8 +395,8 @@
     </div>
 
     <div data-step="2" x-show="step === 2" x-cloak>
-    <section class="card p-5 sm:p-6">
-        <h2 class="text-lg font-semibold">{{ __('messages.form_section_specs') }}</h2>
+    <section class="card p-4 sm:p-5">
+        <h2 class="section-title">{{ __('messages.form_section_specs') }}</h2>
         <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
                 <label class="label">{{ __('messages.fuel_type') }}</label>
@@ -513,18 +507,17 @@
     </div>
 
     <div data-step="3" x-show="step === 3" x-cloak>
-    <section class="card p-5 sm:p-6">
-        <h2 class="text-lg font-semibold">{{ __('messages.features') }}</h2>
+    <section class="card p-4 sm:p-5">
+        <h2 class="section-title">{{ __('messages.features') }}</h2>
         <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.form_features_help') }}</p>
         <div class="mt-4 space-y-4">
             @foreach($featureCategories as $category)
-                <div class="rounded-lg border border-[var(--color-border)] p-4">
-                    <h3 class="text-sm font-semibold">{{ $category->name }}</h3>
-                    <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="feature-group">
+                    <h3 class="feature-group-title">{{ $category->name }}</h3>
+                    <div class="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
                         @foreach($category->features as $feature)
-                            <label class="flex items-start gap-2 text-sm">
-                                <input type="checkbox" name="features[]" value="{{ $feature->id }}" class="mt-0.5"
-                                       @checked(in_array($feature->id, $selectedFeatures))>
+                            <label class="feature-option">
+                                <input type="checkbox" name="features[]" value="{{ $feature->id }}"                                        @checked(in_array($feature->id, $selectedFeatures))>
                                 <span>{{ $feature->name }}</span>
                             </label>
                         @endforeach
@@ -535,10 +528,10 @@
     </section>
     </div>
 
-    <div class="listing-dock sticky bottom-16 z-30 -mx-4 flex items-center justify-between gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 lg:static lg:mx-0 lg:rounded-xl lg:border lg:px-4">
+    <div class="listing-dock">
         <a href="{{ $cancelUrl }}" class="btn-secondary" x-show="step === 0">{{ __('messages.cancel') }}</a>
         <button type="button" class="btn-secondary" x-show="step > 0" x-cloak @click="back()">{{ __('messages.form_previous') }}</button>
-        <button type="button" class="btn-primary ml-auto" x-show="step < labels.length - 1" @click="next()">{{ __('messages.form_next') }}</button>
-        <button type="submit" class="btn-primary ml-auto" x-show="step === labels.length - 1" x-cloak>{{ $submitLabel }}</button>
+        <button type="button" class="btn-primary" x-show="step < labels.length - 1" @click="next()">{{ __('messages.form_next') }}</button>
+        <button type="submit" class="btn-primary" x-show="step === labels.length - 1" x-cloak>{{ $submitLabel }}</button>
     </div>
 </form>

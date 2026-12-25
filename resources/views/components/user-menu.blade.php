@@ -16,12 +16,12 @@
         type="button"
         @click="open = !open"
         @keydown.escape.window="open = false"
-        class="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--color-border)] text-[var(--color-text)] transition hover:border-brand-500"
+        class="avatar-initials relative h-9 w-9 overflow-hidden text-[0.8125rem]"
         aria-label="{{ __('messages.my_account') }}"
         aria-haspopup="true"
         :aria-expanded="open"
     >
-        <x-icon name="user" class="h-5 w-5" />
+        {{ $user->initials() }}
         @if($avatarUrl = $user->avatarUrl())
             <img src="{{ $avatarUrl }}" alt="" class="absolute inset-0 h-full w-full object-cover" referrerpolicy="no-referrer" onerror="this.remove()">
         @endif
@@ -32,7 +32,7 @@
         x-cloak
         @click.outside="open = false"
         x-transition
-        class="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] py-2 shadow-xl"
+        class="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] py-2 shadow-xl"
         role="menu"
     >
         <div class="border-b border-[var(--color-border)] px-4 py-3">
@@ -45,12 +45,12 @@
                     @endif
                 </div>
             @endif
-            <div class="truncate text-xs text-[var(--color-text-muted)]">{{ $user->email }}</div>
+            <div class="truncate text-[0.8125rem] text-[var(--color-text-muted)]">{{ $user->email }}</div>
         </div>
 
         <div class="py-1">
             @if($canSwitch)
-                <button type="button" @click="open = false; $dispatch('open-profile-switch')" class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-bold" style="background:#facc15;color:#422006" role="menuitem">
+                <button type="button" @click="open = false; $dispatch('open-profile-switch')" class="flex w-full items-center gap-2 bg-[var(--color-accent-soft)] px-4 py-2.5 text-left text-sm font-bold text-brand-600" role="menuitem">
                     <x-icon name="user" class="h-4 w-4" />
                     {{ __('messages.switch_profile') }}
                 </button>

@@ -3,9 +3,9 @@
 @section('title', __('messages.onboarding_title'))
 
 @section('content')
-<div class="mx-auto max-w-2xl px-4 py-12" x-data="{ type: @js(old('account_type', 'private')) }">
+<div class="mx-auto max-w-2xl px-4 py-5 lg:py-8" x-data="{ type: @js(old('account_type', 'private')) }">
     <div class="text-center">
-        <h1 class="text-3xl font-bold">{{ __('messages.onboarding_title') }}</h1>
+        <h1 class="page-title">{{ __('messages.onboarding_title') }}</h1>
         <p class="mt-2 text-[var(--color-text-muted)]">{{ __('messages.onboarding_subtitle') }}</p>
     </div>
 
@@ -15,12 +15,12 @@
         <div class="grid gap-4 sm:grid-cols-2">
             <label class="card cursor-pointer p-5 transition has-[:checked]:border-brand-500 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
                 <input type="radio" name="account_type" value="private" class="sr-only" x-model="type">
-                <div class="text-lg font-semibold">{{ __('messages.account_private') }}</div>
+                <div class="section-title">{{ __('messages.account_private') }}</div>
                 <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('messages.account_private_desc') }}</p>
             </label>
             <label class="card cursor-pointer p-5 transition has-[:checked]:border-brand-500 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
                 <input type="radio" name="account_type" value="company" class="sr-only" x-model="type">
-                <div class="text-lg font-semibold">{{ __('messages.account_company') }}</div>
+                <div class="section-title">{{ __('messages.account_company') }}</div>
                 <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('messages.account_company_desc') }}</p>
             </label>
         </div>
@@ -34,7 +34,7 @@
             <div>
                 <label class="label">{{ __('messages.company_name') }} *</label>
                 <input type="text" name="company_name" class="input" value="{{ old('company_name') }}" :disabled="type !== 'company'" :required="type === 'company'">
-                @error('company_name')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                @error('company_name')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
             </div>
             <div>
                 <label class="label">{{ __('messages.phone') }} *</label>
@@ -84,22 +84,22 @@
             <div>
                 <label class="label">{{ __('messages.address') }} *</label>
                 <input type="text" name="company_address" class="input" value="{{ old('company_address') }}" :disabled="type !== 'company'" :required="type === 'company'">
-                @error('company_address')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                @error('company_address')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
             </div>
             <div>
                 <label class="label">{{ __('messages.company_eik') }} *</label>
                 <input type="text" name="company_eik" class="input" value="{{ old('company_eik') }}" inputmode="numeric" maxlength="9" :disabled="type !== 'company'" :required="type === 'company'">
-                @error('company_eik')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                @error('company_eik')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
             </div>
             <div>
                 <label class="label">{{ __('messages.company_vat_number') }}</label>
                 <input type="text" name="company_vat_number" class="input" value="{{ old('company_vat_number') }}" :disabled="type !== 'company'">
-                @error('company_vat_number')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                @error('company_vat_number')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
             </div>
             <div>
                 <label class="label">{{ __('messages.company_mol') }}</label>
                 <input type="text" name="company_mol" class="input" value="{{ old('company_mol') }}" :disabled="type !== 'company'">
-                @error('company_mol')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                @error('company_mol')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
             </div>
         </div>
 

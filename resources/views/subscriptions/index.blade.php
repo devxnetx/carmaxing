@@ -3,10 +3,10 @@
 @section('title', __('messages.subscriptions'))
 
 @section('content')
-<div class="mx-auto max-w-3xl px-4 py-6 sm:py-8">
+<div class="mx-auto max-w-3xl px-4 py-5 lg:py-8">
     <div>
-        <h1 class="text-2xl font-bold">{{ __('messages.subscriptions') }}</h1>
-        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.subscriptions_subtitle') }}</p>
+        <h1 class="page-title">{{ __('messages.subscriptions') }}</h1>
+        <p class="page-lead">{{ __('messages.subscriptions_subtitle') }}</p>
     </div>
 
     <div
@@ -28,7 +28,7 @@
                 </div>
                 <label class="relative inline-flex shrink-0 cursor-pointer items-center">
                     <input type="checkbox" class="peer sr-only" :checked="settings.subscribe_price_digest" @change="toggle('subscribe_price_digest', $event.target.checked)" :disabled="saving">
-                    <span class="h-6 w-11 rounded-full bg-[var(--color-surface-3)] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-disabled:opacity-50"></span>
+                    <span class="h-6 w-11 rounded-full bg-[var(--color-control-border)] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-disabled:opacity-50"></span>
                 </label>
             </div>
         </div>
@@ -44,7 +44,7 @@
                 </div>
                 <label class="relative inline-flex shrink-0 cursor-pointer items-center">
                     <input type="checkbox" class="peer sr-only" :checked="settings.subscribe_new_listings_digest" @change="toggle('subscribe_new_listings_digest', $event.target.checked)" :disabled="saving">
-                    <span class="h-6 w-11 rounded-full bg-[var(--color-surface-3)] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-disabled:opacity-50"></span>
+                    <span class="h-6 w-11 rounded-full bg-[var(--color-control-border)] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-disabled:opacity-50"></span>
                 </label>
             </div>
         </div>
@@ -60,7 +60,7 @@
                 </div>
                 <label class="relative inline-flex shrink-0 cursor-pointer items-center">
                     <input type="checkbox" class="peer sr-only" :checked="settings.subscribe_news" @change="toggle('subscribe_news', $event.target.checked)" :disabled="saving">
-                    <span class="h-6 w-11 rounded-full bg-[var(--color-surface-3)] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-disabled:opacity-50"></span>
+                    <span class="h-6 w-11 rounded-full bg-[var(--color-control-border)] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-disabled:opacity-50"></span>
                 </label>
             </div>
         </div>

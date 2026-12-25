@@ -5,6 +5,7 @@
     'offset' => 0,
 ])
 
+@php app(\App\Services\MarketValueService::class)->preloadDeals($listings); @endphp
 @foreach($listings as $listing)
     @if($layout === 'grid')
         <x-listing-grid-card :listing="$listing" :favorited="in_array($listing->id, $favoritedIds)" />

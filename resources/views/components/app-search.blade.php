@@ -96,12 +96,13 @@
         .app-search { background: var(--color-surface); padding-bottom: 5.5rem; }
         .app-search-row { display: flex; width: 100%; align-items: center; gap: 12px; padding: 14px 16px; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--color-border); color: inherit; }
         .app-search-copy { min-width: 0; flex: 1; }
-        .app-search-label { display: block; font-size: 15px; color: var(--color-text-muted); }
-        .app-search-value { display: block; margin-top: 2px; font-size: 16px; font-weight: 600; }
+        .app-search-label { display: block; font-size: 13px; font-weight: 600; line-height: 18px; color: var(--color-text-muted); }
+        .app-search-value { display: block; margin-top: 2px; font-size: 16px; font-weight: 600; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .app-search-row { min-height: 68px; }
         .app-search-panel { padding: 0 16px 16px; border-bottom: 1px solid var(--color-border); }
-        .app-search-bar { position: fixed; left: 0; right: 0; bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--color-surface); border-top: 1px solid var(--color-border); }
-        .app-search-clear { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--color-text-muted); }
-        .app-search-clear.is-on { border-color: var(--color-brand-600); color: var(--color-brand-600); }
+        .app-search-bar { position: fixed; left: 0; right: 0; bottom: var(--phone-nav-space); z-index: 30; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--color-surface); border-top: 1px solid var(--color-border); }
+        .app-search-clear { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px; border: 1px solid var(--color-border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--color-text-muted); }
+        .app-search-clear.is-on { border-color: var(--color-brand-600); color: var(--color-link); }
         .app-search-go { flex: 1; min-height: 48px; border-radius: 10px; }
         .app-search-switch { padding: 12px 16px; border-bottom: 1px solid var(--color-border); }
         .app-search-country { padding: 0 16px 14px; border-bottom: 1px solid var(--color-border); }
@@ -116,7 +117,7 @@
     <button type="button" class="app-search-row" @click="openCounties()" x-show="locationType === 'bg'" @if($locationType !== 'bg') x-cloak @endif>
         <span class="app-search-copy">
             <span class="app-search-label">{{ __('messages.location_region') }}</span>
-            <span class="app-search-value" x-show="placeSummary" x-cloak x-text="placeSummary">@if($placeSummary !== ''){{ $placeSummary }}@endif</span>
+            <span class="app-search-value" x-text="placeSummary || labels.any">{{ $placeSummary !== '' ? $placeSummary : __('messages.any') }}</span>
         </span>
         <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
     </button>
@@ -135,7 +136,7 @@
     <button type="button" class="app-search-row" @click="openBrands()">
         <span class="app-search-copy">
             <span class="app-search-label">{{ __('messages.brand_and_model') }}</span>
-            <span class="app-search-value" x-show="brandSummary" x-cloak x-text="brandSummary">@if($make['summary'] !== ''){{ $make['summary'] }}@endif</span>
+            <span class="app-search-value" x-text="brandSummary || labels.any">{{ $make['summary'] !== '' ? $make['summary'] : __('messages.any') }}</span>
         </span>
         <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
     </button>
@@ -144,14 +145,14 @@
         <button type="button" class="app-search-row" @click="openModal('fuel')">
             <span class="app-search-copy">
                 <span class="app-search-label">{{ __('messages.fuel_type') }}</span>
-                <span class="app-search-value" x-show="fuelSummary" x-cloak x-text="fuelSummary">@if($fuelSummary !== ''){{ $fuelSummary }}@endif</span>
+                <span class="app-search-value" x-text="fuelSummary || labels.any">{{ $fuelSummary !== '' ? $fuelSummary : __('messages.any') }}</span>
             </span>
             <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
         </button>
         <button type="button" class="app-search-row" @click="openModal('transmission')">
             <span class="app-search-copy">
                 <span class="app-search-label">{{ __('messages.transmission') }}</span>
-                <span class="app-search-value" x-show="transmissionSummary" x-cloak x-text="transmissionSummary">@if($transmissionSummary !== ''){{ $transmissionSummary }}@endif</span>
+                <span class="app-search-value" x-text="transmissionSummary || labels.any">{{ $transmissionSummary !== '' ? $transmissionSummary : __('messages.any') }}</span>
             </span>
             <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
         </button>
@@ -160,12 +161,12 @@
     <button type="button" class="app-search-row" @click="togglePanel('year')">
         <span class="app-search-copy">
             <span class="app-search-label">{{ __('messages.year') }}</span>
-            @if($yearValue !== '')<span class="app-search-value">{{ $yearValue }}</span>@endif
+            <span class="app-search-value">{{ $yearValue !== '' ? $yearValue : __('messages.any') }}</span>
         </span>
         <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
     </button>
     <div class="app-search-panel" x-show="panel === 'year'" x-cloak>
-        <div class="flex gap-2">
+        <div class="range-field">
             <select name="year_from" class="input">
                 <option value="">{{ __('messages.from') }}</option>
                 @for($y = $currentYear; $y >= 1990; $y--)
@@ -188,7 +189,7 @@
                 <span class="app-search-value" x-show="pricingType === 'negotiable'" @if($pricingType !== 'negotiable') x-cloak @endif>{{ __('messages.pricing_negotiable') }}</span>
                 <span class="app-search-value" x-show="pricingType === 'priced'" @if($pricingType !== 'priced') x-cloak @endif>{{ __('messages.pricing_priced') }}@if($priceValue !== '') · {{ $priceValue }}@endif</span>
                 <span class="app-search-value" x-show="pricingType === 'auction'" @if($pricingType !== 'auction') x-cloak @endif>{{ __('messages.pricing_auction') }}@if($priceValue !== '') · {{ $priceValue }}@endif</span>
-                @if($pricingType === '' && $priceValue !== '')<span class="app-search-value" x-show="pricingType === ''">{{ $priceValue }}</span>@endif
+                <span class="app-search-value" x-show="pricingType === ''" @if($pricingType !== '') x-cloak @endif>{{ $priceValue !== '' ? $priceValue : __('messages.pricing_all') }}</span>
             </span>
             <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
         </button>
@@ -200,7 +201,7 @@
                 <option value="priced" @selected($pricingType === 'priced')>{{ __('messages.pricing_priced') }}</option>
                 <option value="auction" @selected($pricingType === 'auction')>{{ __('messages.pricing_auction') }}</option>
             </select>
-            <div class="mt-3 flex gap-2" x-show="pricingType !== 'negotiable'" @if($pricingType === 'negotiable') x-cloak @endif>
+            <div class="range-field mt-3" x-show="pricingType !== 'negotiable'" @if($pricingType === 'negotiable') x-cloak @endif>
                 <input type="number" name="price_from" value="{{ $priceFrom }}" class="input" placeholder="{{ __('messages.from') }}" @disabled($pricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
                 <input type="number" name="price_to" value="{{ $priceTo }}" class="input" placeholder="{{ __('messages.to') }}" @disabled($pricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
             </div>
@@ -223,9 +224,6 @@
         @else
             <span class="app-search-clear">{{ __('messages.clear_search') }}</span>
         @endif
-        <button class="btn-primary app-search-go" type="submit">
-            <x-icon name="search" class="h-4 w-4" />
-            {{ __('messages.search') }}
-        </button>
+        <x-search-count-button :location-type="$locationType" icon class="app-search-go" />
     </div>
 </form>

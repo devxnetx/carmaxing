@@ -105,8 +105,8 @@ class DealersDirectoryTest extends TestCase
             ->assertOk()
             ->assertSee(__('messages.newest_nav'))
             ->assertSee(__('messages.dealers_nav'))
-            ->assertSee(__('messages.search_in_bulgaria'))
-            ->assertSee(__('messages.search_outside_bulgaria'))
+            ->assertSee(__('messages.search_in_bg'))
+            ->assertSee(__('messages.location_abroad'))
             ->assertSee('location_type=abroad', false)
             ->assertSee('header.site-header', false);
     }

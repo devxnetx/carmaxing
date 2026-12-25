@@ -20,7 +20,7 @@ Alpine.data('themeToggle', (updateUrl = null) => ({
         document.documentElement.classList.toggle('dark', this.theme === 'dark');
         const themeColor = document.querySelector('meta[name="theme-color"]');
         if (themeColor) {
-            themeColor.setAttribute('content', this.theme === 'dark' ? '#0f172a' : '#2563eb');
+            themeColor.setAttribute('content', this.theme === 'dark' ? '#151b26' : '#ffffff');
         }
         persistThemeCookie(this.theme);
         if (!updateUrl) {
@@ -268,6 +268,72 @@ Alpine.data('listingBrandModel', (initialBrandId = null, initialModelId = null) 
             const data = await res.json();
             this.series = data.series || [];
             this.flatModels = data.flat_models || [];
+        } finally {
+            this.loading = false;
+        }
+    },
+}));
+
+// Keeps the number on the search button in step with the chosen filters.
+Alpine.data('searchCount', (url, label) => ({
+    label,
+    loading: false,
+    query: '',
+    timer: null,
+    request: null,
+
+    init() {
+        const form = this.$el.form;
+        const schedule = () => {
+            clearTimeout(this.timer);
+            this.timer = setTimeout(() => this.refresh(form), 350);
+        };
+
+        this.query = this.read(form);
+        form.addEventListener('input', schedule);
+        form.addEventListener('change', schedule);
+
+        // The brand, model and region pickers write to hidden fields without an event.
+        this.observer = new MutationObserver(schedule);
+        this.observer.observe(form, { subtree: true, childList: true, attributes: true, attributeFilter: ['value', 'disabled'] });
+    },
+
+    destroy() {
+        clearTimeout(this.timer);
+        this.observer?.disconnect();
+        this.request?.abort();
+    },
+
+    read(form) {
+        const params = new URLSearchParams(new FormData(form));
+        [...params.entries()].forEach(([key, value]) => value === '' && params.delete(key, value));
+
+        return params.toString();
+    },
+
+    async refresh(form) {
+        const query = this.read(form);
+
+        if (query === this.query) {
+            return;
+        }
+
+        this.query = query;
+        this.request?.abort();
+        this.request = new AbortController();
+        this.loading = true;
+
+        try {
+            const response = await fetch(`${url}?${query}`, {
+                headers: { Accept: 'application/json' },
+                signal: this.request.signal,
+            });
+
+            if (response.ok) {
+                this.label = (await response.json()).label;
+            }
+        } catch {
+            // The button still searches with the last number on it.
         } finally {
             this.loading = false;
         }

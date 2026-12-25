@@ -23,7 +23,7 @@
                 <div class="flex items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-4">
                     <div class="min-w-0">
                         <a href="{{ route('admin.home') }}" class="text-lg font-bold text-brand-600">{{ $adminHeading }}</a>
-                        <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ config('app.name') }}</p>
+                        <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ config('app.name') }}</p>
                     </div>
                     <x-theme-switch />
                 </div>
@@ -53,7 +53,7 @@
                         <span class="sm:hidden">{{ __('admin.back_to_site_short') }}</span>
                     </a>
                 </div>
-                <div class="mt-3 flex flex-wrap gap-2 text-xs lg:hidden">
+                <div class="mt-3 flex flex-wrap gap-2 text-[0.8125rem] lg:hidden">
                     <x-admin-nav :mobile="true" />
                 </div>
             </header>

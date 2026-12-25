@@ -1,7 +1,7 @@
 @props([
     'total',
     'scope',
-    'correctSearchUrl',
+    'correctSearchUrl' => null,
     'showSaveSearch' => true,
     'showViewModes' => true,
     'showSort' => true,
@@ -38,18 +38,22 @@
     };
 @endphp
 
-<div class="mt-6 flex flex-wrap items-center justify-between gap-4">
-    <p class="text-sm text-[var(--color-text-muted)]">
-        {{ number_format($total) }} {{ __('messages.results') }}
+<div class="results-toolbar">
+    <p class="results-toolbar-count">
+        <strong>{{ number_format($total) }}</strong> {{ __('messages.results') }}
     </p>
-    <div class="flex flex-wrap items-center gap-2">
-        <a href="{{ $correctSearchUrl }}" class="btn-secondary text-xs">
-            <x-icon name="cog" class="h-4 w-4" /> {{ __('messages.correct_this_search') }}
-        </a>
+    <div class="results-toolbar-actions">
+        @if($correctSearchUrl)
+            <a href="{{ $correctSearchUrl }}" class="btn-secondary">
+                <x-icon name="sliders" class="h-4 w-4" />
+                <span class="sm:hidden">{{ __('messages.filters') }}</span>
+                <span class="hidden sm:inline">{{ __('messages.correct_this_search') }}</span>
+            </a>
+        @endif
 
         @if($showSaveSearch && in_array($scope, [SearchScope::Listings, SearchScope::Imports], true))
             @auth
-                <form method="POST" action="{{ route('saved-searches.store') }}" class="inline">
+                <form method="POST" action="{{ route('saved-searches.store') }}">
                     @csrf
                     <input type="hidden" name="scope" value="{{ $scope->value }}">
                     @foreach(request()->except('page') as $key => $value)
@@ -61,7 +65,7 @@
                             <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                         @endif
                     @endforeach
-                    <button type="submit" class="btn-secondary text-xs">
+                    <button type="submit" class="btn-secondary w-full">
                         <x-icon name="bell" class="h-4 w-4" /> {{ __('messages.save_search') }}
                     </button>
                 </form>
@@ -69,18 +73,18 @@
         @endif
 
         @if($showViewModes)
-            <div class="flex rounded-lg border border-[var(--color-border)] text-xs">
-                <a href="{{ request()->fullUrlWithQuery(['view' => 'list', 'page' => null]) }}" class="hidden items-center gap-1 px-3 py-2 sm:flex {{ $viewMode === 'list' ? 'bg-brand-600 text-white rounded-lg' : '' }}">
-                    <x-icon name="list" class="h-4 w-4" /> {{ __('messages.view_list') }}
-                </a>
-                <a href="{{ request()->fullUrlWithQuery(['view' => 'grid', 'page' => null]) }}" class="flex items-center gap-1 px-3 py-2 {{ $viewMode === 'grid' ? 'bg-brand-600 text-white rounded-lg' : '' }}">
+            <div class="segmented results-toolbar-views">
+                <a href="{{ request()->fullUrlWithQuery(['view' => 'grid', 'page' => null]) }}" @class(['is-on' => $viewMode === 'grid'])>
                     <x-icon name="grid" class="h-4 w-4" /> {{ __('messages.view_grid') }}
+                </a>
+                <a href="{{ request()->fullUrlWithQuery(['view' => 'list', 'page' => null]) }}" @class(['is-on' => $viewMode === 'list'])>
+                    <x-icon name="list" class="h-4 w-4" /> {{ __('messages.view_list') }}
                 </a>
             </div>
         @endif
 
         @if($showSort)
-            <form method="GET" class="flex items-center gap-2">
+            <form method="GET" class="results-toolbar-sort">
                 @foreach(request()->except('sort', 'page') as $key => $value)
                     @if(is_array($value))
                         @foreach($value as $v)
@@ -90,7 +94,7 @@
                         <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                     @endif
                 @endforeach
-                <select name="sort" class="input w-auto" onchange="this.form.submit()">
+                <select name="sort" class="input" onchange="this.form.submit()" aria-label="{{ __('messages.sort_by') }}">
                     @foreach($sortOptions as $value => $label)
                         <option value="{{ $value }}" @selected(request('sort', array_key_first($sortOptions)) === $value)>{{ $label }}</option>
                     @endforeach

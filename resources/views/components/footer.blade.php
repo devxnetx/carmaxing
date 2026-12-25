@@ -1,5 +1,5 @@
-<footer class="mt-auto hidden bg-[var(--color-surface-2)] lg:block">
-    <div class="mx-auto max-w-7xl px-4 py-10">
+<footer class="mt-12 hidden border-t border-[var(--color-border)] bg-[var(--color-surface)] lg:block">
+    <div class="mx-auto max-w-7xl px-4 py-5 lg:py-8">
         <div class="flex flex-col items-center text-center">
             <a href="{{ route('home') }}" class="inline-block hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }}">
                 <x-logo size="md" />
@@ -9,7 +9,7 @@
                 @foreach(config('seo.social') as $network => $social)
                     @if($social['url'] ?? null)
                         <a href="{{ $social['url'] }}" rel="noopener noreferrer" target="_blank"
-                           class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--color-surface)] text-[var(--color-text-muted)] transition hover:bg-brand-600 hover:text-white"
+                           class="inline-flex h-10 w-10 items-center justify-center rounded-[0.625rem] bg-[var(--color-surface-3)] text-[var(--color-text-muted)] transition hover:bg-brand-600 hover:text-white"
                            aria-label="{{ $social['label'] ?? $network }}">
                             <x-icon :name="$social['icon']" class="h-5 w-5" />
                         </a>

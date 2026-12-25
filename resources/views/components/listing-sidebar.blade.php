@@ -14,6 +14,7 @@
     $auctionBids = collect($auctionBids ?? []);
     $shownPrice = $listing->isAuction() ? $listing->currentPriceAmount() : (int) $listing->price;
     $showLeasing = $listing->hasFixedPrice() && ! $listing->isAuction();
+    $leasing = $showLeasing ? \App\Support\LeasingEstimate::opening($shownPrice) : null;
     $auctionInterval = $listing->isAuction()
         ? \App\Support\AppApi\ListingPayload::auctionPollIntervalFor($listing)
         : null;
@@ -31,7 +32,7 @@
     @endif
 >
     @if($listing->isAuction() && $isOwner)
-        <div class="card p-6">
+        <div class="card p-4 sm:p-5">
             <div class="flex items-start justify-between gap-3">
                 <h2 class="text-sm font-semibold">{{ __('messages.auction_bids') }}</h2>
                 <x-auction-countdown :listing="$listing" size="plain" />
@@ -43,22 +44,22 @@
                         @if($bid->user?->avatarUrl())
                             <img src="{{ $bid->user->avatarUrl() }}" alt="" class="h-9 w-9 rounded-full" style="object-fit:cover">
                         @else
-                            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{{ mb_strtoupper(mb_substr($bid->user?->name ?: '?', 0, 1)) }}</span>
+                            <span class="avatar-initials h-9 w-9 text-sm">{{ mb_strtoupper(mb_substr($bid->user?->name ?: '?', 0, 1)) }}</span>
                         @endif
                         <div class="min-w-0">
                             <div class="flex min-w-0 items-center gap-2">
                                 <span class="truncate text-sm font-medium">{{ $bid->user?->name }}</span>
                                 @if($bid->created_at)
-                                    <span class="shrink-0 text-xs text-[var(--color-text-muted)]" data-offer-ago="{{ $bid->id }}">{{ $bid->created_at->locale(app()->getLocale())->diffForHumans() }}</span>
+                                    <span class="shrink-0 text-[0.8125rem] text-[var(--color-text-muted)]" data-offer-ago="{{ $bid->id }}">{{ $bid->created_at->locale(app()->getLocale())->diffForHumans() }}</span>
                                 @endif
                             </div>
-                            <div class="text-xs text-[var(--color-text-muted)]">{{ $bid->user?->phone }}</div>
+                            <div class="text-[0.8125rem] text-[var(--color-text-muted)]">{{ $bid->user?->phone }}</div>
                         </div>
                     </div>
                     <div class="shrink-0 text-right">
                         <div class="text-sm font-semibold">{{ number_format($bid->amount) }} {{ __('messages.eur') }}</div>
                         @if((int) $listing->accepted_bid_id === (int) $bid->id)
-                            <div class="mt-1 text-xs font-medium text-brand-600">{{ __('messages.auction_accepted') }}</div>
+                            <div class="mt-1 text-[0.8125rem] font-semibold text-[var(--color-good)]">{{ __('messages.auction_accepted') }}</div>
                         @else
                             <form method="POST" action="{{ route('listings.bids.accept', [$listing, $bid]) }}">
                                 @csrf
@@ -78,18 +79,18 @@
                 <div class="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
                     <div class="flex min-w-0 items-center gap-3">
                         <img data-avatar alt="" class="h-9 w-9 rounded-full" style="object-fit:cover" hidden>
-                        <span data-initial class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white"></span>
+                        <span data-initial class="avatar-initials h-9 w-9 text-sm"></span>
                         <div class="min-w-0">
                             <div class="flex min-w-0 items-center gap-2">
                                 <span data-name class="truncate text-sm font-medium"></span>
-                                <span data-offer-ago class="shrink-0 text-xs text-[var(--color-text-muted)]"></span>
+                                <span data-offer-ago class="shrink-0 text-[0.8125rem] text-[var(--color-text-muted)]"></span>
                             </div>
-                            <div data-phone class="text-xs text-[var(--color-text-muted)]"></div>
+                            <div data-phone class="text-[0.8125rem] text-[var(--color-text-muted)]"></div>
                         </div>
                     </div>
                     <div class="shrink-0 text-right">
                         <div data-amount class="text-sm font-semibold"></div>
-                        <div data-accepted class="mt-1 text-xs font-medium text-brand-600">{{ __('messages.auction_accepted') }}</div>
+                        <div data-accepted class="mt-1 text-[0.8125rem] font-semibold text-[var(--color-good)]">{{ __('messages.auction_accepted') }}</div>
                         <form data-accept method="POST">
                             @csrf
                             <button type="submit" class="btn-secondary auction-accept mt-1">
@@ -102,63 +103,45 @@
             </template>
         </div>
     @endif
-    <div class="card p-6">
-        <h1 class="text-xl font-bold leading-tight">
-            {{ $listing->vehicleName() }}
-        </h1>
+    <div class="card p-4 sm:p-5">
+        <h1 class="listing-title">{{ $listing->vehicleName() }}</h1>
         @if($listing->ad_name)
-            <p class="mt-1 text-base text-[var(--color-text-muted)]">{{ $listing->ad_name }}</p>
+            <p class="mt-1 text-[0.9375rem] text-[var(--color-text-muted)]">{{ $listing->ad_name }}</p>
         @endif
         @if($listing->locationLabel())
-            <p class="mt-2 text-sm text-[var(--color-text-muted)]">
-                <x-icon name="map-pin" class="mr-1 inline h-4 w-4" />{{ $listing->locationLabel() }}
+            <p class="mt-2 flex items-center gap-1.5 text-sm text-[var(--color-text-muted)]">
+                <x-icon name="map-pin" class="h-4 w-4" />{{ $listing->locationLabel() }}
             </p>
         @endif
 
-        <div class="mt-4" @if($listing->hasFixedPrice()) x-data="{ priceHistoryOpen: false{{ $showLeasing ? ', leasingOpen: false' : '' }} }" @endif>
+        <div class="mt-4" @if($listing->hasFixedPrice()) x-data="{ priceHistoryOpen: false{{ $showLeasing ? ', leasingOpen: false' : '' }} }" @if($showLeasing) @open-leasing.window="leasingOpen = true" @endif @endif>
             @unless($isOwner)
                 <x-auction-countdown :listing="$listing" size="view" />
             @endunless
             @if($listing->showsNegotiablePrice())
-                <div class="text-2xl font-bold text-brand-600">{{ __('messages.pricing_negotiable') }}</div>
+                <div class="listing-price is-text">{{ __('messages.pricing_negotiable') }}</div>
             @else
-                <div class="flex items-center justify-between gap-3">
-                    <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <div class="text-3xl font-bold text-brand-600" @if($listing->isAuction()) data-auction-price @endif>
-                                {{ number_format($shownPrice) }} {{ __('messages.eur') }}
-                            </div>
-                            @if($listing->priceChanges->isNotEmpty())
-                                <button
-                                    type="button"
-                                    @click="priceHistoryOpen = true"
-                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-border)] text-[var(--color-text-muted)] transition hover:border-brand-500 hover:bg-[var(--color-surface-3)] hover:text-brand-600"
-                                    title="{{ __('messages.price_history_title') }}"
-                                    aria-label="{{ __('messages.price_history_title') }}"
-                                >
-                                    <x-icon name="arrows-up-down" class="h-4 w-4" />
-                                </button>
-                            @endif
-                        </div>
-                        <div class="text-sm text-[var(--color-text-muted)]" @if($listing->isAuction()) data-auction-bgn @endif>{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
-                    </div>
-                    @if($showLeasing)
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <div class="listing-price" @if($listing->isAuction()) data-auction-price @endif>{{ number_format($shownPrice) }} {{ __('messages.eur') }}</div>
+                    @if($listing->priceChanges->isNotEmpty())
                         <button
                             type="button"
-                            @click="leasingOpen = true"
-                            class="btn-secondary shrink-0 text-sm text-brand-600"
+                            @click="priceHistoryOpen = true"
+                            class="inline-flex h-9 w-9 items-center justify-center rounded-[0.625rem] border border-[var(--color-control-border)] transition hover:bg-[var(--color-surface-3)]"
+                            title="{{ __('messages.price_history_title') }}"
+                            aria-label="{{ __('messages.price_history_title') }}"
                         >
-                            <x-icon name="calculator" class="h-4 w-4" />
-                            {{ __('messages.leasing') }}
+                            <x-icon name="arrows-up-down" class="h-4 w-4" />
                         </button>
                     @endif
+                    @if($listing->price_negotiable && $listing->hasFixedPrice() && ! $listing->isAuction())
+                        <span class="pill-muted">{{ __('messages.negotiable') }}</span>
+                    @endif
                 </div>
-            @endif
-            @if($listing->price_negotiable && $listing->hasFixedPrice() && ! $listing->isAuction() && ! $listing->showsNegotiablePrice())
-                <span class="badge mt-2 bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">{{ __('messages.negotiable') }}</span>
+                <div class="mt-0.5 text-[0.9375rem] text-[var(--color-text-muted)]" @if($listing->isAuction()) data-auction-bgn @endif>{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
             @endif
             @if($listing->isAuction())
-                <p class="mt-2 text-sm font-medium text-brand-600" data-auction-accepted @unless($listing->accepted_bid_id) hidden @endunless>{{ __('messages.auction_accepted') }}</p>
+                <p class="pill-good mt-3" data-auction-accepted @unless($listing->accepted_bid_id) hidden @endunless>{{ __('messages.auction_accepted') }}</p>
                 @if(! $isOwner && $listing->auctionIsOpen())
                     <form method="POST" action="{{ route('listings.bids.store', $listing) }}" class="mt-4" data-auction-bid>
                         @csrf
@@ -174,10 +157,26 @@
                                 <input id="bid-amount" type="number" name="amount" min="{{ $listing->nextBidMinimum() }}" class="input" required placeholder="{{ number_format($listing->nextBidMinimum()) }}" data-auction-amount>
                                 <button type="submit" class="btn-primary">{{ __('messages.bid_submit') }}</button>
                             </div>
-                            @error('amount')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                            @error('amount')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                         @endguest
                     </form>
                 @endif
+            @endif
+            <div class="listing-buy-actions listing-desktop-only mt-4">
+                <x-listing-seller-actions :listing="$listing" wide />
+            </div>
+            @if($leasing)
+                <button type="button" class="leasing-row" @click="leasingOpen = true">
+                    <x-icon name="calculator" class="h-5 w-5 text-brand-600" />
+                    <span class="min-w-0 flex-1">
+                        <strong>{{ __('messages.leasing_about', ['amount' => number_format($leasing['monthly'])]) }}</strong>
+                        <small>{{ __('messages.leasing_about_terms', ['months' => $leasing['months'], 'percent' => $leasing['percent']]) }}</small>
+                    </span>
+                    <span class="leasing-row-open">{{ __('messages.leasing_open') }}<x-icon name="chevron-right" class="h-4 w-4" /></span>
+                </button>
+            @endif
+            @if($marketEstimate && ! $listing->isAuction())
+                <x-market-gauge :price="$shownPrice" :estimate="$marketEstimate" />
             @endif
             @if($listing->hasFixedPrice() && $listing->priceChanges->isNotEmpty())
                 <x-listing-price-history-modal :listing="$listing" />
@@ -194,7 +193,7 @@
                 >
                     <div class="absolute inset-0 bg-black/50" @click="leasingOpen = false"></div>
                     <div
-                        class="relative w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl"
+                        class="relative w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl"
                         style="max-height:90vh;overflow:auto"
                     >
                         <button
@@ -206,7 +205,7 @@
                             <x-icon name="x" class="h-5 w-5" />
                         </button>
                         <h2 class="pr-8 text-lg font-semibold">{{ __('messages.leasing_calculator') }}</h2>
-                        <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('messages.leasing_disclaimer') }}</p>
+                        <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.leasing_disclaimer') }}</p>
                         <div class="mt-4 space-y-3" x-data="leasingCalculator(@js($shownPrice), @js($banks), @js(config('leasing')))">
                             <div>
                                 <label class="label">{{ __('messages.leasing_bank') }}</label>
@@ -219,7 +218,7 @@
                             <div>
                                 <label class="label">{{ __('messages.leasing_down_payment') }} (<span x-text="downPaymentPercent"></span>%)</label>
                                 <input type="range" min="0" max="50" step="5" x-model.number="downPaymentPercent" class="w-full">
-                                <p class="mt-1 text-xs text-[var(--color-text-muted)]">
+                                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">
                                     <span x-text="formatMoney(downPaymentAmount)"></span> {{ __('messages.eur') }}
                                 </p>
                             </div>
@@ -228,18 +227,18 @@
                                 <input type="range" :min="12" :max="maxMonths" step="6" x-model.number="months" class="w-full">
                             </div>
                         <div class="mt-5 rounded-lg bg-[var(--color-surface-3)] p-4">
-                            <div class="text-xs text-[var(--color-text-muted)]">{{ __('messages.leasing_monthly') }}</div>
-                            <div class="text-2xl font-bold text-brand-600">
+                            <div class="text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.leasing_monthly') }}</div>
+                            <div class="text-2xl font-extrabold">
                                 <span x-text="formatMoney(monthlyPayment)"></span> {{ __('messages.eur') }}
                             </div>
-                            <div class="mt-1 text-xs text-[var(--color-text-muted)]">
+                            <div class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">
                                 ≈ <span x-text="formatMoney(monthlyPaymentBgn)"></span> {{ __('messages.bgn') }} / {{ __('messages.leasing_months') }}
                             </div>
-                            <div class="mt-3 grid grid-cols-2 gap-2 text-xs text-[var(--color-text-muted)]">
+                            <div class="mt-3 grid grid-cols-2 gap-2 text-[0.8125rem] text-[var(--color-text-muted)]">
                                 <div>{{ __('messages.leasing_total') }}: <strong class="text-[var(--color-text)]" x-text="formatMoney(totalPaid)"></strong> €</div>
                                 <div>{{ __('messages.leasing_interest') }}: <strong class="text-[var(--color-text)]" x-text="formatMoney(totalInterest)"></strong> €</div>
                             </div>
-                            <p class="mt-2 text-[10px] text-[var(--color-text-muted)]">
+                            <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]">
                                 {{ __('messages.leasing_rate_note') }} <span x-text="selectedBank?.annual_rate"></span>%
                             </p>
                         </div>
@@ -247,109 +246,84 @@
                     </div>
                 </div>
             @endif
-            @isset($marketEstimate)
-                @if($marketEstimate['delta'] > 0)
-                    <p class="mt-2 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-950 dark:text-green-200">
-                        {{ __('messages.market_value_below', ['amount' => number_format($marketEstimate['delta'])]) }}
-                    </p>
-                @elseif($marketEstimate['delta'] < 0)
-                    <p class="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-                        {{ __('messages.market_value_above', ['amount' => number_format(abs($marketEstimate['delta']))]) }}
-                    </p>
-                @else
-                    <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('messages.market_value_fair') }}</p>
-                @endif
-            @endisset
         </div>
 
-        <div class="mt-5 flex flex-wrap items-center justify-between gap-2" x-data="listingActions(@js($shareUrl), @js($shareText))">
-            <div class="flex flex-wrap gap-2">
-                <div x-data="compareButton('{{ $listing->slug }}', '{{ route('compare.add', $listing) }}')">
-                    <button type="button" @click="add()" class="btn-secondary text-xs" :disabled="loading">
-                        <x-icon name="compare" class="h-4 w-4" /> {{ __('messages.compare_add') }}
-                    </button>
-                </div>
-                <div x-data="favoriteButton('{{ route('listings.favorite', $listing) }}', {{ $isFavorited ? 'true' : 'false' }}, {{ auth()->check() ? 'true' : 'false' }}, '{{ route('login') }}')">
-                    <button type="button" @click="toggle()" class="btn-secondary text-xs" :class="favorited ? 'text-red-500' : ''">
-                        <x-icon name="heart" variant="solid" class="h-4 w-4" x-show="favorited" x-cloak />
-                        <x-icon name="heart" class="h-4 w-4" x-show="!favorited" />
-                        <span x-text="favorited ? '{{ __('messages.saved') }}' : '{{ __('messages.save_ad') }}'"></span>
-                    </button>
-                </div>
-                <button type="button" onclick="window.print()" class="btn-secondary text-xs">
-                    <x-icon name="print" class="h-4 w-4" /> {{ __('messages.print') }}
+        <div class="listing-links" x-data="listingActions(@js($shareUrl), @js($shareText))">
+            @if($showLeasing)
+                <button type="button" class="link-action" @click="$dispatch('open-leasing')">
+                    <x-icon name="calculator" class="h-4 w-4" /> {{ __('messages.leasing') }}
+                </button>
+            @endif
+            <div x-data="compareButton('{{ $listing->slug }}', '{{ route('compare.add', $listing) }}')">
+                <button type="button" @click="add()" class="link-action" :disabled="loading">
+                    <x-icon name="compare" class="h-4 w-4" /> {{ __('messages.compare_add') }}
                 </button>
             </div>
-
-            <div class="flex flex-wrap gap-2">
-                <div class="relative">
-                    <button type="button" @click="reportOpen = false; shareOpen = !shareOpen" class="btn-secondary text-xs">
-                        <x-icon name="share" class="h-4 w-4" /> {{ __('messages.share') }}
+            <div x-data="favoriteButton('{{ route('listings.favorite', $listing) }}', {{ $isFavorited ? 'true' : 'false' }}, {{ auth()->check() ? 'true' : 'false' }}, '{{ route('login') }}')">
+                <button type="button" @click="toggle()" class="link-action" :aria-pressed="favorited">
+                    <x-icon name="heart" variant="solid" class="h-4 w-4" x-show="favorited" x-cloak />
+                    <x-icon name="heart" class="h-4 w-4" x-show="!favorited" />
+                    <span x-text="favorited ? '{{ __('messages.saved') }}' : '{{ __('messages.save_ad') }}'">{{ $isFavorited ? __('messages.saved') : __('messages.save_ad') }}</span>
+                </button>
+            </div>
+            <button type="button" onclick="window.print()" class="link-action">
+                <x-icon name="print" class="h-4 w-4" /> {{ __('messages.print') }}
+            </button>
+            <div class="relative">
+                <button type="button" @click="reportOpen = false; shareOpen = !shareOpen" class="link-action" :aria-expanded="shareOpen">
+                    <x-icon name="share" class="h-4 w-4" /> {{ __('messages.share') }}
+                </button>
+                <div x-show="shareOpen" x-cloak @click.outside="shareOpen = false" class="absolute left-0 z-20 mt-1 w-52 rounded-[0.625rem] border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg">
+                    <button type="button" @click="copyLink()" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-[var(--color-surface-3)]">
+                        <x-icon name="link" class="h-4 w-4" /> {{ __('messages.copy_link') }}
                     </button>
-                    <div x-show="shareOpen" x-cloak @click.outside="shareOpen = false" class="absolute right-0 z-10 mt-2 w-48 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg">
-                        <button type="button" @click="copyLink()" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs hover:bg-[var(--color-surface-3)]">
-                            <x-icon name="link" class="h-4 w-4" /> {{ __('messages.copy_link') }}
-                        </button>
-                        <a :href="facebookUrl" target="_blank" rel="noopener" class="flex items-center gap-2 rounded-md px-3 py-2 text-xs hover:bg-[var(--color-surface-3)]">
-                            <x-icon name="facebook" class="h-4 w-4" /> Facebook
-                        </a>
-                        <a :href="whatsappUrl" target="_blank" rel="noopener" class="flex items-center gap-2 rounded-md px-3 py-2 text-xs hover:bg-[var(--color-surface-3)]">
-                            <x-icon name="whatsapp" class="h-4 w-4" /> WhatsApp
-                        </a>
-                        <a :href="viberUrl" target="_blank" rel="noopener" class="flex items-center gap-2 rounded-md px-3 py-2 text-xs hover:bg-[var(--color-surface-3)]">
-                            <x-icon name="viber" class="h-4 w-4" /> Viber
-                        </a>
-                    </div>
+                    <a :href="facebookUrl" target="_blank" rel="noopener" class="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-[var(--color-surface-3)]">
+                        <x-icon name="facebook" class="h-4 w-4" /> Facebook
+                    </a>
+                    <a :href="whatsappUrl" target="_blank" rel="noopener" class="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-[var(--color-surface-3)]">
+                        <x-icon name="whatsapp" class="h-4 w-4" /> WhatsApp
+                    </a>
+                    <a :href="viberUrl" target="_blank" rel="noopener" class="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-[var(--color-surface-3)]">
+                        <x-icon name="viber" class="h-4 w-4" /> Viber
+                    </a>
                 </div>
-                <div class="relative">
-                    <button type="button" @click="shareOpen = false; reportOpen = !reportOpen" class="btn-secondary text-xs">
-                        <x-icon name="flag" class="h-4 w-4" /> {{ __('messages.report_problem') }}
-                    </button>
-                    <div x-show="reportOpen" x-cloak @click.outside="reportOpen = false" class="absolute right-0 z-10 mt-2 w-72 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-lg">
-                        <form method="POST" action="{{ route('listings.report', $listing) }}" class="space-y-3">
-                            @csrf
-                            <div>
-                                <label class="label">{{ __('messages.report_reason') }}</label>
-                                <select name="reason" class="input" required>
-                                    <option value="scam">{{ __('messages.report_scam') }}</option>
-                                    <option value="wrong_info">{{ __('messages.report_wrong_info') }}</option>
-                                    <option value="duplicate">{{ __('messages.report_duplicate') }}</option>
-                                    <option value="other">{{ __('messages.report_other') }}</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="label">{{ __('messages.report_details') }}</label>
-                                <textarea name="details" rows="3" class="input" placeholder="{{ __('messages.report_details_placeholder') }}"></textarea>
-                            </div>
-                            <button type="submit" class="btn-secondary w-full text-xs">{{ __('messages.report_submit') }}</button>
-                        </form>
-                    </div>
+            </div>
+            <div class="relative">
+                <button type="button" @click="shareOpen = false; reportOpen = !reportOpen" class="link-action" :aria-expanded="reportOpen" title="{{ __('messages.report_problem') }}">
+                    <x-icon name="flag" class="h-4 w-4" /> {{ __('messages.report_short') }}
+                </button>
+                <div x-show="reportOpen" x-cloak @click.outside="reportOpen = false" class="absolute right-0 z-20 mt-1 w-72 rounded-[0.625rem] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-lg">
+                    <form method="POST" action="{{ route('listings.report', $listing) }}" class="space-y-3">
+                        @csrf
+                        <div>
+                            <label class="label">{{ __('messages.report_reason') }}</label>
+                            <select name="reason" class="input" required>
+                                <option value="scam">{{ __('messages.report_scam') }}</option>
+                                <option value="wrong_info">{{ __('messages.report_wrong_info') }}</option>
+                                <option value="duplicate">{{ __('messages.report_duplicate') }}</option>
+                                <option value="other">{{ __('messages.report_other') }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="label">{{ __('messages.report_details') }}</label>
+                            <textarea name="details" rows="3" class="input" placeholder="{{ __('messages.report_details_placeholder') }}"></textarea>
+                        </div>
+                        <button type="submit" class="btn-primary w-full">{{ __('messages.report_submit') }}</button>
+                    </form>
                 </div>
             </div>
         </div>
 
-        <div class="mt-6 space-y-2 border-t border-[var(--color-border)] pt-6 text-sm text-[var(--color-text-muted)]">
+        <dl class="listing-facts">
             @if($listing->displayAdNumber())
-                <div class="flex justify-between gap-4">
-                    <span>{{ __('messages.ad_number') }}</span>
-                    <strong class="text-[var(--color-text)]">#{{ $listing->displayAdNumber() }}</strong>
-                </div>
+                <div><dt>{{ __('messages.ad_number') }}</dt><dd>#{{ $listing->displayAdNumber() }}</dd></div>
             @endif
-            <div class="flex justify-between gap-4">
-                <span>{{ __('messages.views') }}</span>
-                <strong class="text-[var(--color-text)]">{{ number_format($listing->views_count) }}</strong>
-            </div>
-            <div class="flex justify-between gap-4">
-                <span>{{ __('messages.last_updated') }}</span>
-                <strong class="text-[var(--color-text)]">{{ $listing->updated_at->format('d.m.Y H:i') }}</strong>
-            </div>
+            <div><dt>{{ __('messages.views') }}</dt><dd>{{ number_format($listing->views_count) }}</dd></div>
+            <div><dt>{{ __('messages.last_updated') }}</dt><dd>{{ $listing->updated_at->format('d.m.Y H:i') }}</dd></div>
             @if($listing->published_at)
-                <div class="flex justify-between gap-4">
-                    <span>{{ __('messages.published_at') }}</span>
-                    <strong class="text-[var(--color-text)]">{{ $listing->published_at->format('d.m.Y') }}</strong>
-                </div>
+                <div><dt>{{ __('messages.published_at') }}</dt><dd>{{ $listing->published_at->format('d.m.Y') }}</dd></div>
             @endif
-        </div>
+        </dl>
 
         @auth
             @if($isOwner)
@@ -357,13 +331,13 @@
                     @if($listing->status->isInactive())
                         <form method="POST" action="{{ route('listings.unarchive', $listing) }}" class="flex-1">
                             @csrf
-                            <button type="submit" class="btn-secondary w-full text-brand-600">{{ __('messages.unarchive') }}</button>
+                            <button type="submit" class="btn-primary w-full">{{ __('messages.unarchive') }}</button>
                         </form>
                     @else
                         <a href="{{ route('listings.edit', $listing) }}" class="btn-secondary flex-1">{{ __('messages.edit') }}</a>
                         <form method="POST" action="{{ route('listings.archive', $listing) }}" class="flex-1">
                             @csrf
-                            <button type="submit" class="btn-secondary w-full text-red-600">{{ __('messages.archive') }}</button>
+                            <button type="submit" class="btn-danger w-full">{{ __('messages.archive') }}</button>
                         </form>
                     @endif
                 </div>
@@ -412,16 +386,9 @@
                     var inner = document.createElement('div');
                     inner.className = 'rounded-lg border px-4 py-3 text-sm';
                     inner.setAttribute('role', 'status');
-                    var dark = document.documentElement.classList.contains('dark');
-                    if (tone === 'win') {
-                        inner.style.cssText = dark
-                            ? 'border-color:#166534;background:#052e16;color:#bbf7d0;'
-                            : 'border-color:#bbf7d0;background:#f0fdf4;color:#166534;';
-                    } else {
-                        inner.style.cssText = dark
-                            ? 'border-color:#92400e;background:#451a03;color:#fde68a;'
-                            : 'border-color:#fde68a;background:#fffbeb;color:#92400e;';
-                    }
+                    inner.style.cssText = tone === 'win'
+                        ? 'border-color:var(--color-good);background:var(--color-good-soft);color:var(--color-good);'
+                        : 'border-color:var(--color-warn);background:var(--color-warn-soft);color:var(--color-warn);';
                     inner.textContent = text;
                     box.appendChild(inner);
                     stack.appendChild(box);

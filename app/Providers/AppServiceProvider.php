@@ -9,6 +9,7 @@ use App\Observers\ListingPriceChangeObserver;
 use App\Services\Ads\AdCampaignCheckoutGateway;
 use App\Services\Ads\AdCampaignSelector;
 use App\Services\Ads\StripeAdCampaignCheckoutGateway;
+use App\Services\MarketValueService;
 use App\Services\Promotions\PromotionCheckoutGateway;
 use App\Services\Promotions\StripePromotionCheckoutGateway;
 use App\Services\Wallet\StripeWalletCheckoutGateway;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AdCampaignCheckoutGateway::class, StripeAdCampaignCheckoutGateway::class);
         $this->app->bind(WalletCheckoutGateway::class, StripeWalletCheckoutGateway::class);
         $this->app->singleton(AdCampaignSelector::class);
+        $this->app->scoped(MarketValueService::class);
     }
 
     public function boot(): void

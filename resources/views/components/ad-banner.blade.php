@@ -45,6 +45,6 @@
                 style="width:{{ $adsense['width'] }}px;max-width:100%;height:{{ $adsense['height'] }}px;margin-inline:auto"
             ></div>
         @endif
-        <p class="mt-1 text-center text-xs text-[var(--color-text-muted)]">{{ __('ads.sponsored') }}</p>
+        <p class="mt-1 text-center text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('ads.sponsored') }}</p>
     </div>
 @endif

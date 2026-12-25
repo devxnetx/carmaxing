@@ -23,14 +23,14 @@
 @endif
 
 <div
-    class="card no-print overflow-hidden"
+    class="listing-gallery card no-print overflow-hidden"
     x-data="listingGallery(@js($imageUrls))"
     @keydown.escape.window="closeLightbox()"
     @keydown.arrow-left.window="lightboxOpen && prev()"
     @keydown.arrow-right.window="lightboxOpen && next()"
 >
     <div
-        class="relative aspect-[16/10] bg-[var(--color-surface-3)]"
+        class="relative aspect-[4/3] sm:aspect-[16/10] bg-[var(--color-surface-3)]"
         @touchstart="onTouchStart($event)"
         @touchend="onTouchEnd($event)"
     >
@@ -52,7 +52,10 @@
             <div class="flex h-full items-center justify-center text-[var(--color-text-muted)]">{{ __('messages.no_photo') }}</div>
         </template>
 
-        <x-new-ad-badge :listing="$listing" class="pointer-events-none absolute left-3 top-3 z-10" />
+        <x-photo-labels :listing="$listing" class="listing-gallery-labels" />
+        <button type="button" class="listing-card-action-btn listing-gallery-back lg:hidden" onclick="history.length > 1 ? history.back() : window.location.assign('{{ route('search') }}')" aria-label="{{ __('messages.back_to_results') }}">
+            <x-icon name="chevron-left" class="h-5 w-5" />
+        </button>
 
         <template x-if="count > 1">
             <div class="pointer-events-none absolute inset-0 z-10">
@@ -60,7 +63,7 @@
                     <button
                         type="button"
                         @click.stop="prev()"
-                        class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70"
+                        class="listing-card-action-btn pointer-events-auto"
                         aria-label="{{ __('messages.gallery_prev') }}"
                     >
                         <x-icon name="chevron-left" class="h-5 w-5" />
@@ -68,14 +71,14 @@
                     <button
                         type="button"
                         @click.stop="next()"
-                        class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70"
+                        class="listing-card-action-btn pointer-events-auto"
                         aria-label="{{ __('messages.gallery_next') }}"
                     >
                         <x-icon name="chevron-right" class="h-5 w-5" />
                     </button>
                 </div>
                 <span
-                    class="absolute bottom-3 right-3 rounded-md bg-black/60 px-2.5 py-1 text-xs font-medium text-white"
+                    class="photo-label photo-label-count"
                     x-text="`${active + 1} / ${count}`"
                 ></span>
             </div>

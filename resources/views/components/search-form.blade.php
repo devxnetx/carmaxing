@@ -87,13 +87,17 @@
 
 <x-search-filter-runtime />
 
+@if($scope === SearchScope::Listings && $showScopeTabs)
+    <x-market-scopes :active="$searchPricingType === 'auction' ? 'auction' : ($locationType === 'abroad' ? 'abroad' : 'bg')" />
+@endif
+
 <form
     method="GET"
     action="{{ route($scope->resultsRouteName()) }}"
     @if($picker)
         x-data="catalogFilters(@js($picker))"
     @endif
-    class="card p-5"
+    class="search-form card p-5"
 >
     @if($scope === SearchScope::Auctions)
         <div class="grid gap-6 sm:grid-cols-2">
@@ -130,186 +134,93 @@
             </div>
         </div>
     @else
-        <div @class([
-            'search-form-main-grid',
-            'search-form-main-grid--two' => $scope === SearchScope::Imports,
-        ])>
+        <div
+            @class([
+                'search-form-main-grid',
+                'search-form-main-grid--two' => $scope === SearchScope::Imports,
+            ])
+            x-data="{ pricingType: @js($searchPricingType) }"
+        >
             <div class="search-make-field min-w-0">
-                <label class="label">{{ __('messages.brand') }}</label>
-                <button type="button" class="input search-picker-trigger" @click="openBrands()">
+                <span class="label">{{ __('messages.brand_and_model') }}</span>
+                <button type="button" class="input search-picker-trigger" @click="openBrands()" aria-label="{{ __('messages.brand_and_model') }}">
                     <span class="search-make-summary" x-text="brandSummary || labels.any">{{ $make['summary'] !== '' ? $make['summary'] : __('messages.any') }}</span>
-                    <x-icon name="chevron-right" class="h-4 w-4" />
+                    <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
                 </button>
-
-                @if($scope === SearchScope::Listings)
-                    <div class="search-engine-pair">
-                        <div>
-                            <label class="label" for="search-fuel">{{ __('messages.fuel_type') }}</label>
-                            <select id="search-fuel" name="fuel_type[]" class="search-engine-select" multiple data-placeholder="{{ __('messages.any') }}">
-                                @foreach($fuelTypes as $value => $label)
-                                    <option value="{{ $value }}" @selected(in_array($value, (array) ($filters['fuel_type'] ?? []), true))>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div>
-                            <label class="label" for="search-transmission">{{ __('messages.transmission') }}</label>
-                            <select id="search-transmission" name="transmission[]" class="search-engine-select" multiple data-placeholder="{{ __('messages.any') }}">
-                                @foreach($transmissions as $value => $label)
-                                    <option value="{{ $value }}" @selected(in_array($value, (array) ($filters['transmission'] ?? []), true))>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    @once
-                        <link rel="stylesheet" href="{{ asset('vendor/select2/select2.min.css') }}">
-                        <style>
-                            .search-engine-pair .select2-container { width: 100% !important; }
-                            .search-engine-pair .select2-container--default .select2-selection--multiple {
-                                background: var(--color-surface);
-                                border: 1px solid var(--color-border);
-                                border-radius: 0.5rem;
-                                min-height: 2.5rem;
-                                padding: 2px 28px 2px 6px;
-                            }
-                            .search-engine-pair .select2-container--default.select2-container--focus .select2-selection--multiple {
-                                border-color: #2563eb;
-                                box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
-                                outline: none;
-                            }
-                            .search-engine-pair .select2-container--default .select2-selection--multiple .select2-selection__choice {
-                                background: var(--color-surface-3);
-                                border: 1px solid var(--color-border);
-                                border-radius: 999px;
-                                color: var(--color-text);
-                                margin-top: 4px;
-                                padding: 1px 8px 1px 2px;
-                            }
-                            .search-engine-pair .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
-                                border: 0;
-                                background: transparent;
-                                color: var(--color-text-muted);
-                                padding: 0 4px;
-                            }
-                            .search-engine-pair .select2-container--default .select2-selection--multiple .select2-selection__choice__display { padding-left: 2px; }
-                            .search-engine-pair .select2-container--default .select2-selection--multiple .select2-search__field {
-                                color: var(--color-text);
-                                font-family: inherit;
-                                font-size: 14px;
-                                margin-top: 6px;
-                            }
-                            .search-engine-pair .select2-container--default .select2-selection--multiple .select2-selection__clear {
-                                color: var(--color-text-muted);
-                                height: 2.25rem;
-                                margin-right: 6px;
-                            }
-                            .select2-container--open { z-index: 60; }
-                            .select2-container--default .select2-dropdown {
-                                background: var(--color-surface);
-                                border-color: var(--color-border);
-                                color: var(--color-text);
-                                border-radius: 0.5rem;
-                                overflow: hidden;
-                                z-index: 60;
-                            }
-                            .select2-container--default .select2-results__option { color: var(--color-text); padding: 8px 12px; }
-                            .select2-container--default .select2-results__option--selected { background: var(--color-surface-3); }
-                            .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable { background: #1d4ed8; color: #fff; }
-                            .select2-container--default .select2-search--dropdown .select2-search__field {
-                                background: var(--color-surface);
-                                color: var(--color-text);
-                                border-color: var(--color-border);
-                                border-radius: 0.375rem;
-                            }
-                        </style>
-                        @push('scripts')
-                            <script src="{{ asset('vendor/select2/jquery.min.js') }}"></script>
-                            <script src="{{ asset('vendor/select2/select2.min.js') }}"></script>
-                            <script>
-                                (function () {
-                                    if (!window.jQuery || !jQuery.fn.select2) return;
-                                    jQuery('select.search-engine-select').each(function () {
-                                        var field = jQuery(this);
-                                        if (field.data('select2')) return;
-                                        field.select2({
-                                            width: '100%',
-                                            placeholder: field.attr('data-placeholder') || '',
-                                            closeOnSelect: false,
-                                            allowClear: true
-                                        });
-                                    });
-                                })();
-                            </script>
-                        @endpush
-                    @endonce
-                @endif
             </div>
 
-            <div class="min-w-0 space-y-4">
-                <div>
-                    <label class="label">{{ __('messages.year_from') }} / {{ __('messages.year_to') }}</label>
-                    <div class="flex gap-2">
-                        <select name="year_from" class="input">
-                            <option value="">{{ __('messages.from') }}</option>
-                            @for($y = $currentYear; $y >= 1990; $y--)
-                                <option value="{{ $y }}" @selected(($filters['year_from'] ?? '') == $y)>{{ $y }}</option>
-                            @endfor
+            @if($scope === SearchScope::Listings)
+                <div class="search-engine-pair">
+                    <div class="min-w-0">
+                        <label class="label" for="search-fuel">{{ __('messages.fuel_type') }}</label>
+                        <select id="search-fuel" name="fuel_type[]" class="search-engine-select" multiple data-placeholder="{{ __('messages.any') }}">
+                            @foreach($fuelTypes as $value => $label)
+                                <option value="{{ $value }}" @selected(in_array($value, (array) ($filters['fuel_type'] ?? []), true))>{{ $label }}</option>
+                            @endforeach
                         </select>
-                        <select name="year_to" class="input">
-                            <option value="">{{ __('messages.to') }}</option>
-                            @for($y = $currentYear; $y >= 1990; $y--)
-                                <option value="{{ $y }}" @selected(($filters['year_to'] ?? '') == $y)>{{ $y }}</option>
-                            @endfor
+                    </div>
+                    <div class="min-w-0">
+                        <label class="label" for="search-transmission">{{ __('messages.transmission') }}</label>
+                        <select id="search-transmission" name="transmission[]" class="search-engine-select" multiple data-placeholder="{{ __('messages.any') }}">
+                            @foreach($transmissions as $value => $label)
+                                <option value="{{ $value }}" @selected(in_array($value, (array) ($filters['transmission'] ?? []), true))>{{ $label }}</option>
+                            @endforeach
                         </select>
                     </div>
                 </div>
+                <div class="min-w-0">
+                    <label class="label" for="search-pricing">{{ __('messages.pricing_type') }}</label>
+                    <select id="search-pricing" name="pricing_type" class="input" x-model="pricingType">
+                        <option value="" @selected($searchPricingType === '')>{{ __('messages.pricing_all') }}</option>
+                        <option value="negotiable" @selected($searchPricingType === 'negotiable')>{{ __('messages.pricing_negotiable') }}</option>
+                        <option value="priced" @selected($searchPricingType === 'priced')>{{ __('messages.pricing_priced') }}</option>
+                        <option value="auction" @selected($searchPricingType === 'auction')>{{ __('messages.pricing_auction') }}</option>
+                    </select>
+                </div>
+            @endif
 
-                @if($scope === SearchScope::Listings)
-                    <div x-data="{ pricingType: @js($searchPricingType) }">
-                        <label class="label">{{ __('messages.pricing_type') }}</label>
-                        <select name="pricing_type" class="input" x-model="pricingType">
-                            <option value="" @selected($searchPricingType === '')>{{ __('messages.pricing_all') }}</option>
-                            <option value="negotiable" @selected($searchPricingType === 'negotiable')>{{ __('messages.pricing_negotiable') }}</option>
-                            <option value="priced" @selected($searchPricingType === 'priced')>{{ __('messages.pricing_priced') }}</option>
-                            <option value="auction" @selected($searchPricingType === 'auction')>{{ __('messages.pricing_auction') }}</option>
-                        </select>
-                        <div class="mt-4" x-show="pricingType !== 'negotiable'" @if($searchPricingType === 'negotiable') x-cloak @endif>
-                            <label class="label">
-                                {{ __('messages.price_from') }} / {{ __('messages.price_to') }}
-                                ({{ $priceCurrency }})
-                            </label>
-                            <div class="flex gap-2">
-                                <input type="number" name="price_from" value="{{ $filters['price_from'] ?? '' }}" class="input" placeholder="{{ __('messages.from') }}" @disabled($searchPricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
-                                <input type="number" name="price_to" value="{{ $filters['price_to'] ?? '' }}" class="input" placeholder="{{ __('messages.to') }}" @disabled($searchPricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
-                            </div>
-                        </div>
-                    </div>
-                @else
-                    <div>
-                        <label class="label">
-                            {{ __('messages.price_from') }} / {{ __('messages.price_to') }}
-                            ({{ $priceCurrency }})
-                        </label>
-                        <div class="flex gap-2">
-                            <input type="number" name="price_from" value="{{ $filters['price_from'] ?? '' }}" class="input" placeholder="{{ __('messages.from') }}">
-                            <input type="number" name="price_to" value="{{ $filters['price_to'] ?? '' }}" class="input" placeholder="{{ __('messages.to') }}">
-                        </div>
-                    </div>
-                @endif
+            <div class="min-w-0" role="group" aria-label="{{ __('messages.year') }}">
+                <span class="label">{{ __('messages.year') }}</span>
+                <div class="range-field">
+                    <select name="year_from" class="input" aria-label="{{ __('messages.year_from') }}">
+                        <option value="">{{ __('messages.from') }}</option>
+                        @for($y = $currentYear; $y >= 1990; $y--)
+                            <option value="{{ $y }}" @selected(($filters['year_from'] ?? '') == $y)>{{ $y }}</option>
+                        @endfor
+                    </select>
+                    <select name="year_to" class="input" aria-label="{{ __('messages.year_to') }}">
+                        <option value="">{{ __('messages.to') }}</option>
+                        @for($y = $currentYear; $y >= 1990; $y--)
+                            <option value="{{ $y }}" @selected(($filters['year_to'] ?? '') == $y)>{{ $y }}</option>
+                        @endfor
+                    </select>
+                </div>
+            </div>
+
+            <div class="min-w-0" role="group" aria-label="{{ __('messages.price') }}">
+                <span class="label">{{ __('messages.price') }} ({{ $priceCurrency }})</span>
+                <div class="range-field" :class="{ 'is-off': pricingType === 'negotiable' }">
+                    <input type="number" name="price_from" min="0" inputmode="numeric" value="{{ $filters['price_from'] ?? '' }}" class="input" placeholder="{{ __('messages.from') }}" aria-label="{{ __('messages.price_from') }}" @disabled($searchPricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
+                    <input type="number" name="price_to" min="0" inputmode="numeric" value="{{ $filters['price_to'] ?? '' }}" class="input" placeholder="{{ __('messages.to') }}" aria-label="{{ __('messages.price_to') }}" @disabled($searchPricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
+                </div>
             </div>
 
             @if($scope === SearchScope::Listings)
                 <div class="min-w-0">
+                    <span class="label">{{ __('messages.place_where') }}</span>
                     <x-location-switch :location-type="$locationType" />
-                    <div class="mt-3" x-show="locationType === 'bg'" @if($locationType !== 'bg') x-cloak @endif>
-                        <label class="label">{{ __('messages.location_region') }}</label>
-                        <button type="button" class="input search-picker-trigger" @click="openCounties()">
+                </div>
+                <div class="min-w-0">
+                    <div x-show="locationType === 'bg'" @if($locationType !== 'bg') x-cloak @endif>
+                        <span class="label">{{ __('messages.location_region') }}</span>
+                        <button type="button" class="input search-picker-trigger" @click="openCounties()" aria-label="{{ __('messages.location_region') }}">
                             <span x-text="placeSummary || labels.any">{{ $placeSummary !== '' ? $placeSummary : __('messages.any') }}</span>
-                            <x-icon name="chevron-right" class="h-4 w-4" />
+                            <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
                         </button>
                     </div>
-                    <div class="mt-3" x-show="locationType === 'abroad'" @if($locationType !== 'abroad') x-cloak @endif>
-                        <label class="label">{{ __('messages.location_country') }}</label>
-                        <select name="country_code" class="input" x-model="countryCode" @disabled($locationType !== 'abroad') :disabled="locationType !== 'abroad'">
+                    <div x-show="locationType === 'abroad'" @if($locationType !== 'abroad') x-cloak @endif>
+                        <label class="label" for="search-country">{{ __('messages.location_country') }}</label>
+                        <select id="search-country" name="country_code" class="input" x-model="countryCode" @disabled($locationType !== 'abroad') :disabled="locationType !== 'abroad'">
                             <option value="">{{ __('messages.any') }}</option>
                             @foreach($countries as $country)
                                 <option value="{{ $country['code'] }}" @selected($countryCode === $country['code'])>{{ $country['name'] }}</option>
@@ -321,26 +232,59 @@
                 </div>
             @endif
         </div>
+
+        @if($scope === SearchScope::Listings)
+        @once
+            <link rel="stylesheet" href="{{ asset('vendor/select2/select2.min.css') }}">
+            @push('scripts')
+                <script src="{{ asset('vendor/select2/jquery.min.js') }}"></script>
+                <script src="{{ asset('vendor/select2/select2.min.js') }}"></script>
+                <script>
+                    (function () {
+                        if (!window.jQuery || !jQuery.fn.select2) return;
+                        jQuery('select.search-engine-select').each(function () {
+                            var field = jQuery(this);
+                            if (field.data('select2')) return;
+                            field.select2({
+                                width: '100%',
+                                placeholder: field.attr('data-placeholder') || '',
+                                closeOnSelect: false,
+                                allowClear: true
+                            });
+                            // select2 changes the field without a browser event.
+                            field.on('select2:select select2:unselect select2:clear', function () {
+                                this.dispatchEvent(new Event('change', { bubbles: true }));
+                            });
+                        });
+                    })();
+                </script>
+            @endpush
+        @endonce
+        @endif
     @endif
 
-    <div class="mt-4 flex flex-wrap items-center gap-3">
-        <button type="submit" class="btn-primary">{{ __('messages.search') }}</button>
+    <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
+        @if($scope === SearchScope::Listings)
+            <x-search-count-button :location-type="$locationType" />
+        @else
+            <button type="submit" class="btn-primary">{{ __('messages.search') }}</button>
+        @endif
         @if($showExtendedToggle && $scope === SearchScope::Listings)
-            <button type="button" @click="extended = !extended" class="btn-secondary">
-                <span x-text="extended ? '−' : '+'"></span> {{ __('messages.search_extended') }}
+            <button type="button" @click="extended = !extended" class="link-action" :aria-expanded="extended">
+                <x-icon name="cog" class="h-4 w-4" /> {{ __('messages.search_extended') }}
             </button>
         @endif
         @unless(auth()->check() && \App\Support\ActingProfile::companyMenu())
             <a
                 href="{{ auth()->check() ? route('saved-searches.index') : route('login', ['redirect' => route('saved-searches.index')]) }}"
-                class="btn-secondary"
+                class="link-action"
                 title="{{ __('messages.saved_searches_subtitle') }}"
             >
                 <x-icon name="bell" class="h-4 w-4" /> {{ __('messages.saved_searches') }}
             </a>
             <a
                 href="{{ auth()->check() ? route('search-history.index') : route('login', ['redirect' => route('search-history.index')]) }}"
-                class="btn-secondary"
+                class="link-action"
                 title="{{ __('messages.search_history_subtitle') }}"
             >
                 <x-icon name="clock" class="h-4 w-4" /> {{ __('messages.search_history') }}
@@ -379,29 +323,41 @@
             </div>
 
             <div class="mt-6">
-                <label class="label">{{ __('messages.features') }}</label>
-                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <h3 class="section-title">{{ __('messages.features') }}</h3>
+                <div class="mt-3 grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    @php $selectedFeatures = array_map('intval', (array) ($filters['features'] ?? [])); @endphp
                     @foreach($featureCategories as $category)
-                        <div class="rounded-lg border border-[var(--color-border)] p-3">
-                            <h4 class="mb-2 text-sm font-semibold">{{ $category->name }}</h4>
-                            <div class="max-h-36 space-y-1 overflow-y-auto text-sm">
-                                @foreach($category->features as $feature)
-                                    <label class="flex items-start gap-2">
-                                        <input type="checkbox" name="features[]" value="{{ $feature->id }}"
-                                               @checked(in_array($feature->id, array_map('intval', (array)($filters['features'] ?? []))))>
-                                        <span>{{ $feature->name }}</span>
-                                    </label>
-                                @endforeach
-                            </div>
+                        @php
+                            $visible = 6;
+                            $total = $category->features->count();
+                            $openGroup = $category->features->slice($visible)->pluck('id')->intersect($selectedFeatures)->isNotEmpty();
+                        @endphp
+                        <div class="feature-group" x-data="{ open: @js($openGroup) }" :class="{ 'is-open': open }">
+                            <h4 class="feature-group-title">{{ $category->name }}</h4>
+                            @foreach($category->features as $feature)
+                                <label @class(['feature-option', 'is-extra' => $loop->index >= $visible])>
+                                    <input type="checkbox" name="features[]" value="{{ $feature->id }}" @checked(in_array($feature->id, $selectedFeatures, true))>
+                                    <span>{{ $feature->name }}</span>
+                                </label>
+                            @endforeach
+                            @if($total > $visible)
+                                <button
+                                    type="button"
+                                    class="feature-more"
+                                    @click="open = !open"
+                                    :aria-expanded="open"
+                                    x-text="open ? @js(__('messages.show_less')) : @js(__('messages.show_all_count', ['count' => $total]))"
+                                >{{ __('messages.show_all_count', ['count' => $total]) }}</button>
+                            @endif
                         </div>
                     @endforeach
                 </div>
             </div>
 
-            <div class="mt-4 flex flex-wrap gap-4 text-sm">
-                <label class="flex items-center gap-2"><input type="checkbox" name="price_negotiable" value="1" @checked($filters['price_negotiable'] ?? false)> {{ __('messages.negotiable') }}</label>
-                <label class="flex items-center gap-2"><input type="checkbox" name="has_vin" value="1" @checked($filters['has_vin'] ?? false)> VIN</label>
-                <label class="flex items-center gap-2"><input type="checkbox" name="has_video" value="1" @checked($filters['has_video'] ?? false)> Video</label>
+            <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+                <label class="feature-option"><input type="checkbox" name="price_negotiable" value="1" @checked($filters['price_negotiable'] ?? false)> <span>{{ __('messages.negotiable') }}</span></label>
+                <label class="feature-option"><input type="checkbox" name="has_vin" value="1" @checked($filters['has_vin'] ?? false)> <span>{{ __('messages.has_vin_label') }}</span></label>
+                <label class="feature-option"><input type="checkbox" name="has_video" value="1" @checked($filters['has_video'] ?? false)> <span>{{ __('messages.has_video_label') }}</span></label>
             </div>
         </div>
     @endif

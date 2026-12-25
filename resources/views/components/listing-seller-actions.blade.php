@@ -60,7 +60,7 @@
                 aria-label="{{ __('messages.message_to', ['name' => $sellerName]) }}"
             >
                 <div class="absolute inset-0 bg-black/50" @click="chatOpen = false"></div>
-                <div class="relative w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl" style="max-height:90vh;overflow:auto">
+                <div class="relative w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl" style="max-height:90vh;overflow:auto">
                     <button type="button" @click="chatOpen = false" class="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-text-muted)]" aria-label="{{ __('messages.close') }}">
                         <x-icon name="x" class="h-4 w-4" />
                     </button>

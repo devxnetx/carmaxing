@@ -10,13 +10,10 @@
 <div class="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 py-12">
     <div class="mb-4 flex items-center gap-2 lg:hidden">
         <x-theme-switch />
-        <div class="flex h-7 items-stretch overflow-hidden rounded-full border border-[var(--color-border)] text-xs font-semibold">
-            <a href="{{ route('locale.switch', 'bg') }}" class="flex items-center px-2 {{ app()->getLocale() === 'bg' ? 'bg-brand-600 text-white' : '' }}">BG</a>
-            <a href="{{ route('locale.switch', 'en') }}" class="flex items-center px-2 {{ app()->getLocale() === 'en' ? 'bg-brand-600 text-white' : '' }}">EN</a>
-        </div>
+        <x-locale-switch />
     </div>
-    <div class="card w-full p-8">
-        <h1 class="text-2xl font-bold text-center">{{ __('messages.login') }}</h1>
+    <div class="card w-full p-5 sm:p-8">
+        <h1 class="page-title text-center">{{ __('messages.login') }}</h1>
         <p class="mt-2 text-center text-sm text-[var(--color-text-muted)]">{{ __('messages.login_email_subtitle') }}</p>
 
         <form method="POST" action="{{ route('login.store') }}" class="mt-8 space-y-4">
@@ -24,7 +21,7 @@
             <div>
                 <label class="label" for="email">{{ __('messages.email') }}</label>
                 <input id="email" type="email" name="email" value="{{ old('email') }}" class="input" required autofocus autocomplete="email" placeholder="name@email.com">
-                @error('email')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                @error('email')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
             </div>
             <button type="submit" class="btn-primary w-full">{{ __('messages.login_code_send') }}</button>
         </form>

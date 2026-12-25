@@ -5,8 +5,8 @@
     $loginReturn = url()->current();
 @endphp
 
-<div class="card p-6">
-    <h2 class="text-lg font-semibold">{{ __('messages.contact_seller') }}</h2>
+<div class="card p-4 sm:p-6">
+    <h2 class="section-title">{{ __('messages.contact_seller') }}</h2>
 
     @if($isOwner)
         <p class="mt-3 text-sm text-[var(--color-text-muted)]">{{ __('messages.inquiry_own_listing') }}</p>
@@ -36,11 +36,11 @@
                 required
                 minlength="10"
                 maxlength="2000"
-                class="input @error('message') border-red-500 @enderror"
+                class="input @error('message') border-[var(--color-danger)] @enderror"
                 placeholder="{{ __('messages.inquiry_placeholder') }}"
             >{{ old('message') }}</textarea>
             @error('message')
-                <p class="text-xs text-red-600">{{ $message }}</p>
+                <p class="text-[0.8125rem] text-red-600">{{ $message }}</p>
             @enderror
             <button type="submit" class="btn-primary w-full sm:w-auto">
                 <x-icon name="send" class="mr-1 inline h-4 w-4" />{{ __('messages.send_message') }}

@@ -3,8 +3,8 @@
 @section('title', __('messages.payment_history'))
 
 @section('content')
-<div class="mx-auto max-w-3xl px-4 py-6 sm:py-8">
-    <h1 class="text-2xl font-bold">{{ __('messages.payment_history') }}</h1>
+<div class="mx-auto max-w-3xl px-4 py-5 lg:py-8">
+    <h1 class="page-title">{{ __('messages.payment_history') }}</h1>
     <a href="{{ route('spending.index') }}" class="mt-2 inline-block text-sm font-semibold text-brand-600">{{ __('messages.spending_history') }}</a>
 
     @if($invoices->isNotEmpty())
@@ -16,7 +16,7 @@
                             <h2 class="font-semibold">{{ __('messages.wallet_topup_title') }}</h2>
                             <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ $invoice->number }}</p>
                         </div>
-                        <p class="shrink-0 font-semibold text-brand-600">{{ \App\Support\Money::euros((int) $invoice->gross_cents) }}</p>
+                        <p class="shrink-0 font-bold">{{ \App\Support\Money::euros((int) $invoice->gross_cents) }}</p>
                     </div>
                     <p class="mt-3 text-sm">{{ __('messages.payment_paid_on', ['date' => $invoice->issued_at?->timezone('Europe/Sofia')->format('d.m.Y')]) }}</p>
                     <a href="{{ route('payments.topups.invoice', $invoice) }}" class="btn-secondary mt-4">{{ __('messages.payment_invoice') }}</a>

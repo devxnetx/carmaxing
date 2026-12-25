@@ -3,9 +3,9 @@
 @section('title', __('messages.my_favorites'))
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-6 sm:py-8">
-    <h1 class="text-2xl font-bold">{{ __('messages.my_favorites') }}</h1>
-    <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ $listings->total() }} {{ __('messages.results') }}</p>
+<div class="mx-auto max-w-7xl px-4 py-5 lg:py-8">
+    <h1 class="page-title">{{ __('messages.my_favorites') }}</h1>
+    <p class="page-lead">{{ $listings->total() }} {{ __('messages.results') }}</p>
 
     @if($listings->isEmpty())
         <div class="card mt-6 p-12 text-center text-[var(--color-text-muted)]">

@@ -60,7 +60,7 @@
                     </button>
                 </div>
                 <span
-                    class="absolute bottom-3 right-3 rounded-md bg-black/60 px-2.5 py-1 text-xs font-medium text-white"
+                    class="absolute bottom-3 right-3 rounded-md bg-black/60 px-2.5 py-1 text-[0.8125rem] font-medium text-white"
                     x-text="`${active + 1} / ${count}`"
                 ></span>
             </div>

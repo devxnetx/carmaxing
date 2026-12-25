@@ -4,11 +4,11 @@
 @section('meta_description', $searchDescription)
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-8">
+<div class="mx-auto max-w-7xl px-4 py-5 lg:py-8">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-xl font-bold sm:text-2xl">{{ $searchHeading }}</h1>
-            <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.search_auctions_subtitle') }}</p>
+            <h1 class="page-title">{{ $searchHeading }}</h1>
+            <p class="page-lead">{{ __('messages.search_auctions_subtitle') }}</p>
         </div>
     </div>
 

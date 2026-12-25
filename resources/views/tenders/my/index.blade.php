@@ -3,11 +3,11 @@
 @section('title', __('tenders.my_tenders'))
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-6">
+<div class="mx-auto max-w-7xl px-4 py-5 lg:py-8">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold">{{ __('tenders.my_tenders') }}</h1>
-            <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('tenders.create_subtitle') }}</p>
+            <h1 class="page-title">{{ __('tenders.my_tenders') }}</h1>
+            <p class="page-lead">{{ __('tenders.create_subtitle') }}</p>
         </div>
         <a href="{{ route('my.tenders.create') }}" class="btn-primary">{{ __('tenders.start_tender') }}</a>
     </div>
@@ -20,7 +20,7 @@
         <div class="mt-8 overflow-x-auto">
             <table class="w-full min-w-[720px] text-left text-sm">
                 <thead>
-                    <tr class="border-b border-[var(--color-border)] text-xs uppercase tracking-wide text-[var(--color-text-muted)]">
+                    <tr class="border-b border-[var(--color-border)] text-[0.8125rem] uppercase tracking-wide text-[var(--color-text-muted)]">
                         <th class="px-3 py-2">{{ __('tenders.vehicle_details') }}</th>
                         <th class="px-3 py-2">{{ __('tenders.status') }}</th>
                         <th class="px-3 py-2">{{ __('tenders.current_high_bid') }}</th>
@@ -33,7 +33,7 @@
                         <tr class="border-b border-[var(--color-border)]">
                             <td class="px-3 py-3">
                                 <div class="font-medium">{{ $tender->vehicleName() }}</div>
-                                <div class="text-xs text-[var(--color-text-muted)]">{{ $tender->reference_number }}</div>
+                                <div class="text-[0.8125rem] text-[var(--color-text-muted)]">{{ $tender->reference_number }}</div>
                             </td>
                             <td class="px-3 py-3">
                                 @if($tender->status === \App\Enums\TenderStatus::Active)

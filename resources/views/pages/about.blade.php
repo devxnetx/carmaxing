@@ -5,13 +5,13 @@
 @section('canonical', route('pages.about'))
 
 @section('content')
-<div class="mx-auto max-w-3xl px-4 py-8 sm:py-10">
-    <h1 class="text-3xl font-bold">{{ $title }}</h1>
+<div class="mx-auto max-w-3xl px-4 py-5 lg:py-8">
+    <h1 class="page-title">{{ $title }}</h1>
 
     <div class="mt-8 space-y-6">
         @foreach($sections as $section)
-            <section class="card p-6">
-                <h2 class="text-lg font-semibold">{{ $section['heading'] }}</h2>
+            <section class="card p-4 sm:p-6">
+                <h2 class="section-title">{{ $section['heading'] }}</h2>
                 <p class="mt-3 text-sm leading-relaxed text-[var(--color-text-muted)]">{{ $section['body'] }}</p>
             </section>
         @endforeach

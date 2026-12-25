@@ -13,14 +13,14 @@
 
 <div {{ $attributes->only('class') }}>
     <div class="flex">
-        <span class="inline-flex shrink-0 items-center rounded-l-lg border border-r-0 border-[var(--color-border)] bg-[var(--color-surface-3)] px-3 text-sm font-medium text-[var(--color-text-muted)]">
+        <span class="inline-flex shrink-0 items-center rounded-l-[0.625rem] border border-r-0 border-[var(--color-field-border)] bg-[var(--color-surface-3)] px-3 text-[0.9375rem] font-semibold text-[var(--color-text-muted)]">
             +359
         </span>
         <input
             type="tel"
             name="{{ $name }}"
             value="{{ $localValue }}"
-            class="input min-w-0 flex-1 rounded-l-none @error($name) border-red-500 @enderror"
+            class="input min-w-0 flex-1 rounded-l-none @error($name) border-[var(--color-danger)] @enderror"
             inputmode="numeric"
             autocomplete="tel-national"
             maxlength="9"
@@ -32,9 +32,9 @@
         >
     </div>
     @if($showHint)
-        <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('messages.phone_format_hint') }}</p>
+        <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.phone_format_hint') }}</p>
     @endif
     @error($name)
-        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+        <p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>
     @enderror
 </div>

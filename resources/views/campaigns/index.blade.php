@@ -3,11 +3,11 @@
 @section('title', __('ads.nav'))
 
 @section('content')
-<div class="mx-auto max-w-3xl px-4 py-6 sm:py-8">
+<div class="mx-auto max-w-3xl px-4 py-5 lg:py-8">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold">{{ __('ads.nav') }}</h1>
-            <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('ads.company_hint') }}</p>
+            <h1 class="page-title">{{ __('ads.nav') }}</h1>
+            <p class="page-lead">{{ __('ads.company_hint') }}</p>
         </div>
         <a href="{{ route('campaigns.create') }}" class="btn-primary">{{ __('ads.create') }}</a>
     </div>
@@ -38,7 +38,7 @@
                     @if($campaign->status === \App\Models\AdCampaign::ACTIVE)
                         <p class="mt-3 text-sm">{{ __('ads.impressions_progress', ['served' => number_format($campaign->impressions_served), 'limit' => number_format($campaign->impression_limit)]) }}</p>
                         <p class="mt-1 text-sm">{{ __('ads.clicks_progress', ['clicks' => number_format((int) $campaign->clicks), 'rate' => $campaign->clickRate() === null ? '—' : $campaign->clickRate().'%']) }}</p>
-                        <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('ads.clicks_exclude_owner') }}</p>
+                        <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('ads.clicks_exclude_owner') }}</p>
                         <div class="mt-4 flex flex-wrap gap-2">
                             <form method="POST" action="{{ route('campaigns.pause', $campaign) }}">
                                 @csrf

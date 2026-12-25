@@ -65,6 +65,7 @@ Route::get('/marka/{brand}/{model}', [CatalogPageController::class, 'model'])->n
 Route::get('/marka/{brand}', [CatalogPageController::class, 'brand'])->name('catalog.brand');
 Route::get('/search/form', [SearchController::class, 'form'])->name('search.form');
 Route::get('/search', [SearchController::class, 'index'])->name('search');
+Route::get('/search/count', [SearchController::class, 'count'])->middleware('throttle:120,1')->name('search.count');
 Route::get('/search-imports', [SearchController::class, 'imports'])->name('search.imports');
 Route::get('/search-auctions', [SearchController::class, 'auctions'])->name('search.auctions');
 

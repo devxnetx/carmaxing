@@ -3,8 +3,8 @@
 @section('title', __('messages.spending_history'))
 
 @section('content')
-<div class="mx-auto max-w-3xl px-4 py-6 sm:py-8">
-    <h1 class="text-2xl font-bold">{{ __('messages.spending_history') }}</h1>
+<div class="mx-auto max-w-3xl px-4 py-5 lg:py-8">
+    <h1 class="page-title">{{ __('messages.spending_history') }}</h1>
 
     @if($rows->isEmpty())
         <div class="card mt-6 p-8 text-center text-[var(--color-text-muted)]">{{ __('messages.spending_empty') }}</div>
@@ -22,7 +22,7 @@
                                 <p class="mt-1 text-sm">{{ $row['detail'] }}</p>
                             @endif
                         </div>
-                        <p class="shrink-0 font-semibold text-brand-600">{{ $row['amount_label'] }}</p>
+                        <p class="shrink-0 font-bold">{{ $row['amount_label'] }}</p>
                     </div>
                     <p class="mt-3 text-sm text-[var(--color-text-muted)]">{{ $row['spent_at']?->timezone('Europe/Sofia')->format('d.m.Y H:i') }}</p>
                 </article>

@@ -5,10 +5,10 @@
 @section('canonical', route('listings.newest'))
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-8">
+<div class="mx-auto max-w-7xl px-4 py-5 lg:py-8">
     <div class="mb-6">
-        <h1 class="text-2xl font-bold tracking-tight">{{ __('messages.newest_cars') }}</h1>
-        <p class="mt-1 text-sm text-[var(--color-text-muted)]">
+        <h1 class="page-title">{{ __('messages.newest_cars') }}</h1>
+        <p class="page-lead">
             @if($usesRecentWindow)
                 {{ __('messages.newest_cars_recent_subtitle', ['days' => $recentWindowDays]) }}
             @else

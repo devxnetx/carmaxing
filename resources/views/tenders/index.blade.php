@@ -3,12 +3,12 @@
 @section('title', __('tenders.title'))
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-6">
+<div class="mx-auto max-w-7xl px-4 py-5 lg:py-8">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <div class="flex items-center gap-2">
-                <h1 class="text-2xl font-bold">{{ __('tenders.title') }}</h1>
-                <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                <h1 class="page-title">{{ __('tenders.title') }}</h1>
+                <span class="pill-warn">
                     {{ __('tenders.experimental') }}
                 </span>
             </div>

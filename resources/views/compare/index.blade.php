@@ -3,14 +3,14 @@
 @section('title', __('messages.compare'))
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-6 sm:py-8">
+<div class="mx-auto max-w-7xl px-4 py-5 lg:py-8">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold">{{ __('messages.compare') }}</h1>
-            <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.compare_subtitle') }}</p>
+            <h1 class="page-title">{{ __('messages.compare') }}</h1>
+            <p class="page-lead">{{ __('messages.compare_subtitle') }}</p>
         </div>
         @if($listings->isNotEmpty())
-            <button type="button" x-data @click="fetch('{{ route('compare.clear') }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content } }).then(() => location.reload())" class="btn-secondary text-sm">
+            <button type="button" x-data @click="fetch('{{ route('compare.clear') }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content } }).then(() => location.reload())" class="btn-secondary">
                 {{ __('messages.compare_clear') }}
             </button>
         @endif
@@ -31,7 +31,7 @@
                             <th class="min-w-[11rem] border-l border-[var(--color-border)] p-3 text-left align-top">
                                 <a href="{{ route('listings.show', $listing) }}" class="font-semibold hover:text-brand-600">{{ $listing->vehicleName() }}</a>
                                 @if($listing->ad_name)
-                                    <div class="mt-0.5 line-clamp-2 text-xs text-[var(--color-text-muted)]">{{ $listing->ad_name }}</div>
+                                    <div class="mt-0.5 line-clamp-2 text-[0.8125rem] text-[var(--color-text-muted)]">{{ $listing->ad_name }}</div>
                                 @endif
                                 @if($listing->images->first())
                                     <x-listing-image :image="$listing->images->first()" size="medium" alt="" class="mt-2 h-24 w-full rounded-lg object-cover" :width="160" :height="120" />
@@ -43,7 +43,7 @@
                 <tbody class="divide-y divide-[var(--color-border)]">
                     @foreach($specSections as $section)
                         <tr class="bg-[var(--color-surface-3)]">
-                            <td colspan="{{ $listings->count() + 1 }}" class="sticky left-0 p-3 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+                            <td colspan="{{ $listings->count() + 1 }}" class="sticky left-0 p-3 text-[0.8125rem] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
                                 {{ $section['label'] }}
                             </td>
                         </tr>
@@ -62,7 +62,7 @@
 
                     @if($featureSections !== [])
                         <tr class="bg-[var(--color-surface-3)]">
-                            <td colspan="{{ $listings->count() + 1 }}" class="sticky left-0 p-3 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+                            <td colspan="{{ $listings->count() + 1 }}" class="sticky left-0 p-3 text-[0.8125rem] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
                                 {{ __('messages.features') }}
                             </td>
                         </tr>

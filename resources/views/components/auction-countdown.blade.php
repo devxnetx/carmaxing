@@ -17,7 +17,21 @@
             'minutes' => __('messages.auction_minutes'),
             'seconds' => __('messages.auction_seconds'),
         ];
-        $sizeClass = $size === 'view' ? 'auction-clock--view' : 'auction-clock--card';
+        $shortLabels = [
+            'days' => __('messages.auction_days'),
+            'hours' => __('messages.auction_hours_short'),
+            'minutes' => __('messages.auction_minutes_short'),
+            'seconds' => __('messages.auction_seconds_short'),
+        ];
+        // The two biggest units are enough on a card.
+        $shortUnits = match (true) {
+            $secondsLeft >= 86400 => ['days', 'hours'],
+            $secondsLeft >= 3600 => ['hours', 'minutes'],
+            default => ['minutes', 'seconds'],
+        };
+        $shortCountdown = collect($shortUnits)
+            ->map(fn ($unit) => ((int) $parts[$unit]).' '.$shortLabels[$unit])
+            ->implode(' ');
         $plainCountdown = $secondsLeft > 0
             ? $parts['days'].' '.$labels['days'].' '.((int) $parts['hours']).' '.$labels['hours'].' '.((int) $parts['minutes']).' '.$labels['minutes'].' '.((int) $parts['seconds']).' '.$labels['seconds']
             : __('messages.auction_countdown_ended');
@@ -33,9 +47,17 @@
         @else
             <span class="auction-clock-plain">{{ $plainCountdown }}</span>
         @endif
+    @elseif($size === 'card')
+        <span
+            class="auction-clock auction-clock--card"
+            title="{{ $plainCountdown }}"
+            data-auction-clock
+            x-data="auctionCountdown(@js($listing->auction_ends_at->toIso8601String()))"
+            x-text="ended ? @js(__('messages.auction_countdown_ended')) : @js(__('messages.auction_badge')) + ': ' + short(@js($shortLabels))"
+        >{{ $secondsLeft > 0 ? __('messages.auction_badge').': '.$shortCountdown : $plainCountdown }}</span>
     @elseif($secondsLeft > 0)
         <div
-            class="auction-clock {{ $sizeClass }}"
+            class="auction-clock auction-clock--view"
             data-auction-clock
             x-data="auctionCountdown(@js($listing->auction_ends_at->toIso8601String()))"
         >
@@ -56,49 +78,34 @@
 @once
     <style>
         .auction-clock-units {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: flex-start;
-            gap: 4px;
-        }
-        .auction-clock--view .auction-clock-units {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 8px;
-        }
-        @media (min-width: 1024px) {
-            .auction-clock-units {
-                justify-content: center;
-            }
         }
         .auction-clock--view {
             margin-bottom: 12px;
         }
         .auction-clock-unit {
             display: flex;
+            min-width: 0;
             flex-direction: column;
-            align-items: center;
+            align-items: stretch;
         }
         .auction-clock-num {
-            color: #ffffff;
-            background: #111827;
-            border: 1px solid #d4af37;
-            border-radius: 6px;
+            color: var(--color-text);
+            background: var(--color-surface-3);
+            border: 1px solid var(--color-border);
+            border-radius: 10px;
             font-weight: 700;
             font-variant-numeric: tabular-nums;
             line-height: 1;
             text-align: center;
             box-sizing: border-box;
         }
-        .auction-clock--card .auction-clock-num {
-            min-width: 1.75rem;
-            padding: 4px 3px;
-            font-size: 12px;
-        }
         .auction-clock--view .auction-clock-num {
-            min-width: 3.25rem;
+            width: 100%;
             padding: 10px 8px;
             font-size: 24px;
-            border-width: 2px;
-            border-radius: 8px;
         }
         .auction-clock-label {
             margin-top: 2px;
@@ -106,9 +113,6 @@
             line-height: 1.1;
             text-align: center;
             white-space: nowrap;
-        }
-        .auction-clock--card .auction-clock-label {
-            font-size: 9px;
         }
         .auction-clock--view .auction-clock-label {
             margin-top: 4px;
@@ -172,6 +176,13 @@
                     if (!this.timer) {
                         this.timer = setInterval(() => this.tick(), 1000);
                     }
+                },
+                short(labels) {
+                    const units = Number(this.days) > 0
+                        ? ['days', 'hours']
+                        : Number(this.hours) > 0 ? ['hours', 'minutes'] : ['minutes', 'seconds'];
+
+                    return units.map((unit) => `${Number(this[unit])} ${labels[unit]}`).join(' ');
                 },
                 init() {
                     this.$el.addEventListener('auction-ends', (event) => {

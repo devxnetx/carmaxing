@@ -47,19 +47,19 @@
 @endphp
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-6">
+<div class="mx-auto max-w-7xl px-4 py-5 lg:py-8">
     <div class="grid gap-8 lg:grid-cols-12">
         <div class="space-y-6 lg:col-span-7">
             <x-tender-gallery :tender="$tender" />
 
             <div>
-                <h1 class="text-xl font-semibold lg:text-2xl">{{ $tender->vehicleName() }}</h1>
+                <h1 class="page-title">{{ $tender->vehicleName() }}</h1>
                 <div class="mt-2 flex flex-wrap gap-2">
-                    <span class="badge bg-[var(--color-surface-3)]">{{ $tender->reference_number }}</span>
-                    <span class="badge bg-[var(--color-surface-3)]">{{ __('tenders.seller_type_'.$tender->sellerTypeKey()) }}</span>
-                    <span class="badge bg-[var(--color-surface-3)]">{{ __('tenders.seller_hidden') }}</span>
+                    <span class="pill-muted">{{ $tender->reference_number }}</span>
+                    <span class="pill-muted">{{ __('tenders.seller_type_'.$tender->sellerTypeKey()) }}</span>
+                    <span class="pill-muted">{{ __('tenders.seller_hidden') }}</span>
                     @if($tender->publicLocationLabel())
-                        <span class="badge bg-[var(--color-surface-3)]">{{ $tender->publicLocationLabel() }}</span>
+                        <span class="pill-muted">{{ $tender->publicLocationLabel() }}</span>
                     @endif
                 </div>
             </div>
@@ -69,7 +69,7 @@
                     <div class="tender-spec-grid gap-px bg-[var(--color-border)]">
                         @foreach($highlightSpecs as $spec)
                             <div class="flex flex-col bg-[var(--color-surface)] px-4 py-3 text-sm">
-                                <span class="text-xs text-[var(--color-text-muted)]">{{ $spec['label'] }}</span>
+                                <span class="text-[0.8125rem] text-[var(--color-text-muted)]">{{ $spec['label'] }}</span>
                                 <span class="mt-0.5 font-semibold">{{ $spec['value'] }}</span>
                             </div>
                         @endforeach
@@ -78,8 +78,8 @@
             @endif
 
             @if($descriptionText)
-                <div class="card p-6">
-                    <h2 class="text-lg font-semibold">{{ __('messages.description') }}</h2>
+                <div class="card p-4 sm:p-6">
+                    <h2 class="section-title">{{ __('messages.description') }}</h2>
                     <div class="prose prose-sm mt-4 max-w-none whitespace-pre-line text-[var(--color-text-muted)] dark:prose-invert">{{ $descriptionText }}</div>
                 </div>
             @endif
@@ -135,19 +135,19 @@
                     <a href="{{ route('my.tenders.manage', $tender) }}" class="block text-right text-sm text-brand-600 hover:underline">{{ __('tenders.seller_panel') }}</a>
                 @endif
                 <div class="text-center">
-                    <div class="text-xs uppercase tracking-wide text-[var(--color-text-muted)]" x-text="countdownLabel">{{ __('tenders.ends_in') }}</div>
+                    <div class="text-[0.8125rem] uppercase tracking-wide text-[var(--color-text-muted)]" x-text="countdownLabel">{{ __('tenders.ends_in') }}</div>
                     <div class="mt-1 font-mono text-3xl font-bold tabular-nums text-brand-600" x-text="countdownDisplay">{{ $countdownInitial }}</div>
                 </div>
 
                 <div class="rounded-lg bg-[var(--color-surface-3)] p-4 text-center">
-                    <div class="text-xs text-[var(--color-text-muted)]" x-text="state.current_high_bid ? labels.currentHigh : labels.starting">{{ $priceLabel }}</div>
+                    <div class="text-[0.8125rem] text-[var(--color-text-muted)]" x-text="state.current_high_bid ? labels.currentHigh : labels.starting">{{ $priceLabel }}</div>
                     <div class="mt-1 text-2xl font-bold" x-text="formatMoney(displayAmount)">{{ number_format($displayAmount) }} €</div>
                     <div class="mt-0.5 text-sm text-[var(--color-text-muted)]" x-text="formatMoneyBgn(displayAmount)">{{ number_format($displayAmountBgn) }} {{ __('messages.bgn') }}</div>
-                    <div class="mt-1 text-xs text-[var(--color-text-muted)]" x-text="bidCountLabel">{{ trans_choice('tenders.bid_count', $state['bid_count']) }}</div>
+                    <div class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]" x-text="bidCountLabel">{{ trans_choice('tenders.bid_count', $state['bid_count']) }}</div>
                 </div>
 
                 <div>
-                    <h3 class="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]" x-text="labels.bidRanking">{{ __('tenders.bid_ranking') }}</h3>
+                    <h3 class="text-[0.8125rem] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]" x-text="labels.bidRanking">{{ __('tenders.bid_ranking') }}</h3>
                     <template x-if="!state.bid_ranking?.length">
                         <p class="mt-2 text-sm text-[var(--color-text-muted)]" x-text="labels.bidRankingEmpty">{{ __('tenders.bid_ranking_empty') }}</p>
                     </template>
@@ -156,7 +156,7 @@
                             <div
                                 role="listitem"
                                 class="inline-flex shrink-0 flex-row items-center gap-1.5 rounded-lg border-2 px-2 py-1.5"
-                                :class="entry.is_leader ? 'border-amber-400 bg-amber-50 dark:border-amber-500 dark:bg-amber-950/30' : 'border-[var(--color-border)] bg-[var(--color-surface-3)]'"
+                                :class="entry.is_leader ? 'border-[var(--color-link)] bg-[var(--color-accent-soft)]' : 'border-[var(--color-border)] bg-[var(--color-surface-3)]'"
                             >
                                 <div
                                     class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white"
@@ -167,8 +167,8 @@
                                     </svg>
                                 </div>
                                 <div class="min-w-0 leading-tight">
-                                    <div class="truncate text-[10px] font-medium" x-text="entry.anonymous_label"></div>
-                                    <div class="text-[11px] font-bold tabular-nums" x-text="formatMoney(entry.amount)"></div>
+                                    <div class="truncate text-xs font-medium" x-text="entry.anonymous_label"></div>
+                                    <div class="text-xs font-bold tabular-nums" x-text="formatMoney(entry.amount)"></div>
                                 </div>
                             </div>
                         </template>
@@ -176,7 +176,7 @@
                 </div>
 
                 <div>
-                    <h3 class="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]" x-text="labels.bidHistory">{{ __('tenders.bid_history') }}</h3>
+                    <h3 class="text-[0.8125rem] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]" x-text="labels.bidHistory">{{ __('tenders.bid_history') }}</h3>
                     <template x-if="!state.bid_history?.length">
                         <p class="mt-3 text-sm text-[var(--color-text-muted)]" x-text="labels.bidHistoryEmpty">{{ __('tenders.bid_history_empty') }}</p>
                     </template>
@@ -184,7 +184,7 @@
                         <template x-for="entry in state.bid_history || []" :key="'hist-' + entry.id">
                             <li
                                 class="flex items-center gap-3 rounded-lg border-2 p-2 transition-colors"
-                                :class="entry.is_leader ? 'border-amber-400 bg-amber-50 dark:border-amber-500 dark:bg-amber-950/30' : 'border-transparent'"
+                                :class="entry.is_leader ? 'border-[var(--color-link)] bg-[var(--color-accent-soft)]' : 'border-transparent'"
                             >
                                 <div
                                     class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
@@ -198,9 +198,9 @@
                                     <div class="flex items-center gap-2">
                                         <span class="truncate text-sm font-medium" x-text="entry.anonymous_label"></span>
                                         <span
-                                            class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide"
+                                            class="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide"
                                             :class="{
-                                                'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200': entry.is_leader,
+                                                'bg-[var(--color-accent-soft)] text-[var(--color-link)]': entry.is_leader,
                                                 'bg-[var(--color-surface-3)] text-[var(--color-text-muted)]': !entry.is_leader,
                                             }"
                                             x-text="bidStatusLabel(entry)"
@@ -230,7 +230,7 @@
                         <template x-if="!isSeller && state.my_bid">
                             <div class="space-y-3">
                                 <div class="text-center">
-                                    <div class="text-xs text-[var(--color-text-muted)]" x-text="labels.yourBid">{{ __('tenders.your_bid') }}</div>
+                                    <div class="text-[0.8125rem] text-[var(--color-text-muted)]" x-text="labels.yourBid">{{ __('tenders.your_bid') }}</div>
                                     <div class="text-xl font-bold" x-text="formatMoney(state.my_bid.amount)"></div>
                                 </div>
                                 <button
@@ -277,7 +277,7 @@
 
                                 <div class="space-y-3">
                                     <div>
-                                        <label class="text-xs text-[var(--color-text-muted)]" x-text="labels.minNext">{{ __('tenders.minimum_next_bid') }}</label>
+                                        <label class="text-[0.8125rem] text-[var(--color-text-muted)]" x-text="labels.minNext">{{ __('tenders.minimum_next_bid') }}</label>
                                         <div class="mt-1 flex items-stretch gap-2">
                                             <button type="button" class="btn-secondary px-3" :disabled="loading || bidAmount <= state.minimum_next_bid" @click="decreaseBid()" aria-label="-">−</button>
                                             <div class="input flex flex-1 items-center justify-center font-semibold tabular-nums" x-text="formatMoney(bidAmount)"></div>

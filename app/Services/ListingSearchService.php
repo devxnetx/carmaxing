@@ -18,6 +18,7 @@ class ListingSearchService
     {
         $query = Listing::query()
             ->with($this->gridRelations())
+            ->withCount('images')
             ->inMarket();
 
         $this->applyFilters($query, $request);
@@ -51,6 +52,7 @@ class ListingSearchService
 
         $query = Listing::query()
             ->with($this->gridRelations())
+            ->withCount('images')
             ->inMarket()
             ->whereHas('promotions', fn ($query) => $query->active());
 
@@ -166,13 +168,20 @@ class ListingSearchService
         }
 
         if ($request->filled('q')) {
-            $term = '%'.$request->input('q').'%';
-            $query->where(function ($q) use ($term) {
-                $q->where('title', 'like', $term)
-                    ->orWhere('car_variant', 'like', $term)
-                    ->orWhere('ad_name', 'like', $term)
-                    ->orWhere('description', 'like', $term);
-            });
+            $words = preg_split('/\s+/u', trim((string) $request->input('q')), 6, PREG_SPLIT_NO_EMPTY) ?: [];
+
+            foreach ($words as $word) {
+                $term = '%'.$word.'%';
+                $query->where(function ($q) use ($term) {
+                    $q->where('title', 'like', $term)
+                        ->orWhere('car_variant', 'like', $term)
+                        ->orWhere('ad_name', 'like', $term)
+                        ->orWhere('description', 'like', $term)
+                        ->orWhereHas('brand', fn ($brand) => $brand->where('name', 'like', $term))
+                        ->orWhereHas('model', fn ($model) => $model->where('name', 'like', $term)
+                            ->orWhereHas('parent', fn ($parent) => $parent->where('name', 'like', $term)));
+                });
+            }
         }
     }
 

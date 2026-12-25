@@ -12,9 +12,9 @@
     .search-picker-trigger span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .search-picker-trigger svg { flex-shrink: 0; }
     .search-engine-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .search-make-field .search-engine-pair { margin-top: 12px; }
+    .search-form-main-grid > .search-engine-pair { display: contents; }
     .search-picker { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; }
-    .search-picker-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.45); }
+    .search-picker-backdrop { position: absolute; inset: 0; background: rgb(11 18 32 / 0.55); }
     .search-picker-panel {
         position: relative;
         display: flex;
@@ -59,10 +59,8 @@
     .search-picker-body { overflow: auto; flex: 1; }
     .search-picker-section {
         padding: 14px 16px 4px;
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
         color: var(--color-text-muted);
     }
     .search-picker-row {
@@ -98,7 +96,7 @@
         font-size: 13px;
         cursor: pointer;
     }
-    .app-search-split { display: grid; grid-template-columns: 1fr 1fr; }
+    .app-search-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
     .app-search-split .app-search-row + .app-search-row { border-left: 1px solid var(--color-border); }
 </style>
 <script>

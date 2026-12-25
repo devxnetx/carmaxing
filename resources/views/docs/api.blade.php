@@ -4,7 +4,7 @@
 
 @section('content')
 <div
-    class="mx-auto max-w-4xl px-4 py-8"
+    class="mx-auto max-w-4xl px-4 py-5 lg:py-8"
     @if($canTryApi)
         x-data="apiDocsTester(@js([
             'endpoints' => $endpoints,
@@ -22,7 +22,7 @@
         x-init="init()"
     @endif
 >
-    <h1 class="text-3xl font-bold">{{ config('app.name', 'CARMAXING') }} API v1</h1>
+    <h1 class="page-title">{{ config('app.name', 'CARMAXING') }} API v1</h1>
     <p class="mt-2 text-[var(--color-text-muted)]">{{ __('api_docs.intro') }}</p>
     <p class="mt-2 text-sm"><strong>{{ __('api_docs.base_url') }}:</strong> <code class="rounded bg-[var(--color-surface-3)] px-2 py-0.5">{{ $baseUrl }}</code></p>
 
@@ -40,13 +40,13 @@
             </p>
             <a href="{{ route('settings') }}" class="btn-primary mt-3 inline-flex text-sm">{{ __('messages.api_keys') }} →</a>
         @else
-            <p class="mt-4 text-sm text-green-700 dark:text-green-300">{{ __('api_docs.playground_enabled') }}</p>
+            <p class="mt-4 text-sm text-[var(--color-good)]">{{ __('api_docs.playground_enabled') }}</p>
             <a href="{{ route('settings') }}" class="btn-secondary mt-3 inline-flex text-sm">{{ __('messages.api_keys') }} →</a>
         @endif
     @endguest
 
-    <section class="card mt-8 space-y-4 p-6">
-        <h2 class="text-lg font-semibold">{{ __('api_docs.auth_title') }}</h2>
+    <section class="card mt-8 space-y-4 p-4 sm:p-6">
+        <h2 class="section-title">{{ __('api_docs.auth_title') }}</h2>
         <p class="text-sm text-[var(--color-text-muted)]">{{ __('api_docs.auth_text') }}</p>
         <p class="text-sm text-[var(--color-text-muted)]">{{ __('api_docs.auth_header') }}</p>
         <pre class="overflow-x-auto rounded-lg bg-[var(--color-surface-3)] p-4 text-sm">Authorization: Bearer ac_xxxxxxxxxxxxxxxxxxxxxxxx
@@ -54,7 +54,7 @@
 X-API-Key: ac_xxxxxxxxxxxxxxxxxxxxxxxx</pre>
     </section>
 
-    <section class="card mt-6 p-6">
+    <section class="card mt-6 p-4 sm:p-6">
         <h2 class="text-lg font-semibold mb-4">{{ __('api_docs.limits_title') }}</h2>
         <p class="mb-4 text-sm text-[var(--color-text-muted)]">{{ __('api_docs.limits_intro') }}</p>
         <table class="w-full text-sm">
@@ -66,27 +66,27 @@ X-API-Key: ac_xxxxxxxxxxxxxxxxxxxxxxxx</pre>
         </table>
     </section>
 
-    <section class="card mt-6 p-6">
-        <h2 class="text-lg font-semibold">{{ __('api_docs.php_client_title') }}</h2>
+    <section class="card mt-6 p-4 sm:p-6">
+        <h2 class="section-title">{{ __('api_docs.php_client_title') }}</h2>
         <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('api_docs.php_client_help') }}</p>
         <pre class="mt-3 overflow-x-auto rounded-lg bg-[var(--color-surface-3)] p-4 text-sm">{{ \App\Support\ApiDocsPhpExample::build('GET', $baseUrl.'/catalog') }}</pre>
     </section>
 
-    <section class="card mt-6 p-6">
+    <section class="card mt-6 p-4 sm:p-6">
         <h2 class="text-lg font-semibold mb-2">{{ __('api_docs.identifiers_title') }}</h2>
         <p class="text-sm text-[var(--color-text-muted)]">{{ __('api_docs.identifiers_text') }}</p>
         <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('api_docs.fields_note') }}</p>
     </section>
 
     @foreach($endpoints as $endpoint)
-        <section class="card mt-6 p-6">
+        <section class="card mt-6 p-4 sm:p-6">
             <div class="flex flex-wrap items-center gap-3">
-                <span class="rounded bg-brand-600 px-2 py-0.5 text-xs font-bold text-white">{{ $endpoint['method'] }}</span>
+                <span class="rounded bg-brand-600 px-2 py-0.5 text-[0.8125rem] font-bold text-white">{{ $endpoint['method'] }}</span>
                 <code class="text-sm font-semibold text-brand-600">{{ $endpoint['path'] }}</code>
                 @if($canTryApi && ! empty($endpoint['runnable']))
                     <button
                         type="button"
-                        class="btn-primary ml-auto text-xs"
+                        class="btn-primary ml-auto text-[0.8125rem]"
                         @click="openDrawer(@js($endpoint))"
                     >
                         {{ __('api_docs.playground_run_test') }}
@@ -100,22 +100,22 @@ X-API-Key: ac_xxxxxxxxxxxxxxxxxxxxxxxx</pre>
             @endif
 
             @if($endpoint['request'])
-                <h4 class="mt-4 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Request body</h4>
+                <h4 class="mt-4 text-[0.8125rem] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Request body</h4>
                 <pre class="mt-2 overflow-x-auto rounded-lg bg-[var(--color-surface-3)] p-4 text-sm">{{ $endpoint['request'] }}</pre>
             @endif
 
-            <h4 class="mt-4 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{{ __('api_docs.playground_example_response') }}</h4>
+            <h4 class="mt-4 text-[0.8125rem] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{{ __('api_docs.playground_example_response') }}</h4>
             <pre class="mt-2 overflow-x-auto rounded-lg bg-[var(--color-surface-3)] p-4 text-sm">{{ $endpoint['response'] }}</pre>
 
             @if(! empty($endpoint['php']))
-                <h4 class="mt-4 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{{ __('api_docs.playground_php_request') }}</h4>
+                <h4 class="mt-4 text-[0.8125rem] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{{ __('api_docs.playground_php_request') }}</h4>
                 <pre class="mt-2 overflow-x-auto rounded-lg bg-[var(--color-surface-3)] p-4 text-sm">{{ $endpoint['php'] }}</pre>
             @endif
         </section>
     @endforeach
 
-    <section class="card mt-6 p-6">
-        <h2 class="text-lg font-semibold">{{ __('api_docs.errors_title') }}</h2>
+    <section class="card mt-6 p-4 sm:p-6">
+        <h2 class="section-title">{{ __('api_docs.errors_title') }}</h2>
         <div class="mt-4 space-y-3 text-sm">
             <div><code class="text-brand-600">401</code> — Invalid or missing API key</div>
             <div><code class="text-brand-600">404</code> — Listing not found (wrong id / ad_number / external_id)</div>
@@ -129,8 +129,8 @@ X-API-Key: ac_xxxxxxxxxxxxxxxxxxxxxxxx</pre>
 }</pre>
     </section>
 
-    <section class="card mt-6 p-6">
-        <h2 class="text-lg font-semibold">OpenAPI</h2>
+    <section class="card mt-6 p-4 sm:p-6">
+        <h2 class="section-title">OpenAPI</h2>
         <a href="{{ url('/docs/openapi.yaml') }}" class="btn-secondary mt-3 inline-flex">openapi.yaml</a>
     </section>
 
@@ -151,15 +151,15 @@ X-API-Key: ac_xxxxxxxxxxxxxxxxxxxxxxxx</pre>
             x-transition:leave="transition ease-in duration-150"
             x-transition:leave-start="translate-x-0"
             x-transition:leave-end="translate-x-full"
-            class="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl"
+            class="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-[var(--color-border)] bg-[var(--color-surface)] shadow-xl"
             @keydown.escape.window="closeDrawer()"
         >
             <div class="flex items-center justify-between border-b border-[var(--color-border)] px-5 py-4">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{{ __('api_docs.playground_run_test') }}</p>
+                    <p class="text-[0.8125rem] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{{ __('api_docs.playground_run_test') }}</p>
                     <p class="mt-1 font-semibold" x-text="active ? `${active.method} ${active.path}` : ''"></p>
                 </div>
-                <button type="button" class="btn-secondary px-3 py-1.5 text-xs" @click="closeDrawer()">×</button>
+                <button type="button" class="btn-secondary btn-sm" @click="closeDrawer()">×</button>
             </div>
 
             <div class="flex-1 space-y-5 overflow-y-auto p-5">
@@ -174,12 +174,12 @@ X-API-Key: ac_xxxxxxxxxxxxxxxxxxxxxxxx</pre>
                         placeholder="ac_..."
                         autocomplete="off"
                     >
-                    <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('api_docs.playground_api_key_help') }}</p>
+                    <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('api_docs.playground_api_key_help') }}</p>
                 </div>
 
                 <div>
                     <h3 class="text-sm font-semibold">{{ __('api_docs.playground_php_request') }}</h3>
-                    <pre class="mt-2 overflow-x-auto rounded-lg bg-[var(--color-surface-3)] p-4 text-xs leading-relaxed" x-text="phpExample"></pre>
+                    <pre class="mt-2 overflow-x-auto rounded-lg bg-[var(--color-surface-3)] p-4 text-[0.8125rem] leading-relaxed" x-text="phpExample"></pre>
                 </div>
 
                 <div>
@@ -201,12 +201,12 @@ X-API-Key: ac_xxxxxxxxxxxxxxxxxxxxxxxx</pre>
                         <span
                             x-show="responseStatus"
                             x-cloak
-                            class="rounded bg-[var(--color-surface-3)] px-2 py-0.5 text-xs font-medium"
+                            class="rounded bg-[var(--color-surface-3)] px-2 py-0.5 text-[0.8125rem] font-medium"
                             x-text="`${@js(__('api_docs.playground_status'))}: ${responseStatus}`"
                         ></span>
                     </div>
                     <pre
-                        class="mt-2 min-h-32 overflow-x-auto rounded-lg bg-[var(--color-surface-3)] p-4 text-xs leading-relaxed"
+                        class="mt-2 min-h-32 overflow-x-auto rounded-lg bg-[var(--color-surface-3)] p-4 text-[0.8125rem] leading-relaxed"
                         x-text="responseOutput || @js(__('api_docs.playground_waiting'))"
                     ></pre>
                 </div>

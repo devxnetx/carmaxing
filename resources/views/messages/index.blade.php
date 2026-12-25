@@ -3,38 +3,40 @@
 @section('title', 'Съобщения')
 
 @section('content')
-<div class="chat-page mx-auto max-w-6xl px-4 py-6">
+<div class="chat-page mx-auto max-w-6xl px-4 py-5 lg:py-8">
     <style>
-        .chat-shell { display: flex; min-height: 70vh; overflow: hidden; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); }
+        .chat-shell { display: flex; min-height: 70vh; overflow: hidden; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); }
         .chat-list { width: 22rem; max-width: 100%; overflow: auto; border-right: 1px solid var(--color-border); }
         .chat-row { display: flex; gap: 12px; padding: 12px 14px; text-decoration: none; color: inherit; border-bottom: 1px solid var(--color-border); }
-        .chat-row.active, .chat-row:hover { background: var(--color-surface-3); }
+        .chat-row:hover { background: var(--color-surface-3); }
+        .chat-row.active { background: var(--color-accent-soft); }
         .chat-photo, .chat-fallback { width: 48px; height: 48px; border-radius: 999px; object-fit: cover; background: var(--color-surface-3); flex: none; }
-        .chat-fallback { display: flex; align-items: center; justify-content: center; font-weight: 700; }
+        .chat-fallback { display: flex; align-items: center; justify-content: center; background: var(--color-accent-soft); color: var(--color-link); font-weight: 800; }
         .chat-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
         .chat-log { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 16px; }
-        .bubble { max-width: 78%; padding: 10px 12px; border-radius: 18px; white-space: normal; overflow-wrap: anywhere; }
-        .bubble.mine { margin-left: auto; background: #1d4ed8; color: #fff; }
+        .bubble { width: fit-content; max-width: 78%; padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 22px; white-space: normal; overflow-wrap: anywhere; }
+        .bubble.mine { margin-left: auto; background: var(--color-brand-600); color: #fff; }
         .bubble.theirs { background: var(--color-surface-3); }
         .bubble img { display: block; max-width: 220px; border-radius: 12px; margin-top: 6px; }
         .chat-compose { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-top: 1px solid var(--color-border); }
         .chat-compose-row { display: flex; align-items: center; gap: 8px; }
-        .chat-compose-row input[type="text"] { flex: 1; border-radius: 999px; }
+        .chat-compose-row input[type="text"] { flex: 1; }
         .chat-file { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-        .chat-attach { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; border: 1px solid var(--color-border); border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
+        .chat-attach { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border: 1px solid var(--color-control-border); border-radius: 999px; background: var(--color-surface); color: inherit; cursor: pointer; }
         .chat-attach svg { width: 20px; height: 20px; }
         .chat-pending { display: flex; flex-wrap: wrap; gap: 8px; }
         .chat-pending[hidden] { display: none; }
         .chat-pending-item { position: relative; width: 64px; height: 64px; }
         .chat-pending-item img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; border: 1px solid var(--color-border); margin: 0; }
-        .chat-pending-name { display: flex; align-items: center; width: 64px; height: 64px; padding: 6px; overflow: hidden; border: 1px solid var(--color-border); border-radius: 12px; font-size: 11px; line-height: 1.2; word-break: break-word; }
-        .chat-pending-remove { position: absolute; top: -6px; right: -6px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 1px solid #18181b; border-radius: 999px; background: #fff; color: #18181b; cursor: pointer; }
+        .chat-pending-name { display: flex; align-items: center; width: 64px; height: 64px; padding: 6px; overflow: hidden; border: 1px solid var(--color-border); border-radius: 12px; font-size: 12px; line-height: 1.2; word-break: break-word; }
+        .chat-pending-remove { position: absolute; top: -6px; right: -6px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 1px solid var(--color-control-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text); cursor: pointer; }
         .chat-pending-remove svg { width: 12px; height: 12px; }
         .unread-name { font-weight: 700; }
-        .chat-dot { width: 8px; height: 8px; border-radius: 999px; background: #1d4ed8; display: inline-block; }
+        .chat-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--color-link); display: inline-block; }
         @media (max-width: 767px) {
-            .chat-shell { flex-direction: column; }
-            .chat-list { width: auto; border-right: 0; border-bottom: 1px solid var(--color-border); max-height: 42vh; }
+            .chat-page { padding: 12px 16px; }
+            .chat-shell { flex-direction: column; min-height: 0; height: calc(100dvh - var(--phone-nav-space, 67px) - 24px); }
+            .chat-list { width: auto; border-right: 0; border-bottom: 1px solid var(--color-border); flex: 1; }
             .chat-shell[data-open="1"] .chat-list { display: none; }
             .chat-shell[data-open="0"] .chat-pane { display: none; }
         }
@@ -58,10 +60,10 @@
                     @endif
                     <span style="min-width:0;flex:1">
                         <span style="display:flex;justify-content:space-between;gap:8px">
-                            <span class="{{ $row['unread'] ? 'unread-name' : '' }}">{{ $row['name'] }}</span>
-                            <span class="text-xs text-[var(--color-text-muted)]">{{ $row['ago'] }}</span>
+                            <span class="min-w-0 truncate {{ $row['unread'] ? 'unread-name' : 'font-semibold' }}">{{ $row['name'] }}</span>
+                            <span class="shrink-0 text-[0.8125rem] text-[var(--color-text-muted)]">{{ $row['ago'] }}</span>
                         </span>
-                        <span class="block truncate text-xs text-[var(--color-text-muted)]">{{ $row['listing_title'] }}</span>
+                        <span class="block truncate text-[0.8125rem] text-[var(--color-text-muted)]">{{ $row['listing_title'] }}</span>
                         <span class="block truncate text-sm">
                             @if($row['unread'])<span class="chat-dot"></span>@endif
                             {{ $row['preview'] }}
@@ -76,8 +78,8 @@
         <section class="chat-pane">
             @if($thread)
                 <header class="border-b border-[var(--color-border)] px-4 py-3">
-                    <a href="{{ route('messages.index') }}" class="text-sm text-brand-600 md:hidden">Обратно</a>
-                    <div class="font-semibold">{{ $thread['name'] }}</div>
+                    <a href="{{ route('messages.index') }}" class="link-action md:hidden"><x-icon name="chevron-left" class="h-4 w-4" />Обратно</a>
+                    <div class="text-base font-bold">{{ $thread['name'] }}</div>
                     @if(!empty($thread['listing_slug']))
                         <a href="{{ route('listings.show', $thread['listing_slug']) }}" class="text-sm text-[var(--color-text-muted)]">{{ $thread['listing_title'] }}</a>
                     @endif
@@ -92,7 +94,7 @@
                         </div>
                     @endforeach
                     @if($thread['seen'])
-                        <p class="text-right text-xs text-[var(--color-text-muted)]">{{ $thread['seen'] }}</p>
+                        <p class="text-right text-[0.8125rem] text-[var(--color-text-muted)]">{{ $thread['seen'] }}</p>
                     @endif
                 </div>
                 @if($thread['closed'])

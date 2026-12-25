@@ -47,8 +47,8 @@
     <style>
         .phone-nav { display: none; }
         :root {
-            /* 6 + 4 + 22 + 2 + 16 + 4 + 12, kept in step with the padding and label below */
-            --phone-nav-space: calc(66px + env(safe-area-inset-bottom, 0px));
+            /* 1 + 6 + 4 + 22 + 2 + 16 + 4 + 12, kept in step with the padding and label below */
+            --phone-nav-space: calc(67px + env(safe-area-inset-bottom, 0px));
         }
         @media (max-width: 1023px) {
             .phone-nav {
@@ -58,6 +58,7 @@
                 right: 0;
                 bottom: 0;
                 z-index: 40;
+                border-top: 1px solid var(--color-border);
                 background: var(--color-surface);
                 padding-top: 6px;
                 padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
@@ -76,13 +77,13 @@
             gap: 2px;
             padding: 4px 0;
             color: var(--color-text-muted);
-            font-size: 13px;
+            font-size: 12px;
             font-weight: 600;
             line-height: 16px;
             text-decoration: none;
         }
         .phone-nav-item.is-on,
-        .phone-nav-item.is-create { color: var(--color-brand-600); }
+        .phone-nav-item.is-create { color: var(--color-link); }
         .phone-nav-glyph { position: relative; display: flex; align-items: center; justify-content: center; height: 22px; }
         .phone-nav-ico { width: 20px; height: 20px; display: block; }
         .phone-nav-create {
@@ -108,7 +109,7 @@
             border-radius: 8px;
             background: var(--color-brand-600);
             color: #fff;
-            font-size: 9px;
+            font-size: 10px;
             font-weight: 800;
             line-height: 16px;
             text-align: center;
@@ -118,13 +119,16 @@
             height: 22px;
             border-radius: 11px;
             overflow: hidden;
-            border: 1px solid var(--color-border);
             display: flex;
             align-items: center;
             justify-content: center;
-            background: var(--color-surface-3);
+            background: var(--color-accent-soft);
+            color: var(--color-link);
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 1;
         }
-        .phone-nav-item.is-on .phone-nav-avatar { border-color: var(--color-brand-600); }
+        .phone-nav-item.is-on .phone-nav-avatar { box-shadow: 0 0 0 2px var(--color-link); }
         .phone-nav-avatar img { width: 100%; height: 100%; object-fit: cover; }
         .phone-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     </style>
@@ -143,7 +147,7 @@
                         @if($avatar = $user->avatarUrl())
                             <img src="{{ $avatar }}" alt="" referrerpolicy="no-referrer">
                         @else
-                            <svg class="phone-nav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="3.2" /><path d="M5.2 19.5c1.3-3.2 3.7-4.8 6.8-4.8s5.5 1.6 6.8 4.8z" /></svg>
+                            {{ $user->initials() }}
                         @endif
                     </span>
                 @else

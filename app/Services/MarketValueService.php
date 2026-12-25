@@ -3,9 +3,86 @@
 namespace App\Services;
 
 use App\Models\Listing;
+use Illuminate\Support\Facades\Cache;
 
 class MarketValueService
 {
+    private const DEAL_CACHE_SECONDS = 3600;
+
+    private const MIN_DEAL = 100;
+
+    /** A bigger gap usually means a damaged car or a typing mistake, not a deal. */
+    private const MAX_DEAL_SHARE = 0.4;
+
+    /** @var array<string, int> */
+    private array $deals = [];
+
+    /** How many euro the asking price is below similar cars, or null when it is not a clear deal. */
+    public function deal(Listing $listing): ?int
+    {
+        if (! $this->canBeDeal($listing)) {
+            return null;
+        }
+
+        $key = $this->dealKey($listing);
+        $this->deals[$key] ??= (int) Cache::remember($key, self::DEAL_CACHE_SECONDS, fn () => $this->calculateDeal($listing));
+
+        return $this->deals[$key] ?: null;
+    }
+
+    /**
+     * Read the saved deals of a whole page of cards at once.
+     *
+     * @param  iterable<int, Listing>  $listings
+     */
+    public function preloadDeals(iterable $listings): void
+    {
+        $keys = [];
+
+        foreach ($listings as $listing) {
+            if ($this->canBeDeal($listing)) {
+                $keys[] = $this->dealKey($listing);
+            }
+        }
+
+        if ($keys === []) {
+            return;
+        }
+
+        foreach (Cache::many($keys) as $key => $deal) {
+            if ($deal !== null) {
+                $this->deals[$key] = (int) $deal;
+            }
+        }
+    }
+
+    private function canBeDeal(Listing $listing): bool
+    {
+        return ! $listing->isAuction()
+            && $listing->hasFixedPrice()
+            && $listing->price > 0
+            && $listing->year
+            && $listing->currency === 'EUR';
+    }
+
+    private function dealKey(Listing $listing): string
+    {
+        return "listing-deal:{$listing->id}:{$listing->price}";
+    }
+
+    private function calculateDeal(Listing $listing): int
+    {
+        $estimate = $this->estimate($listing);
+
+        if (! $estimate
+            || $estimate['delta'] < self::MIN_DEAL
+            || $estimate['delta'] > $estimate['average'] * self::MAX_DEAL_SHARE) {
+            return 0;
+        }
+
+        return $estimate['delta'];
+    }
+
     /** @return array{average: ?int, delta: ?int, sample_size: int}|null */
     public function estimate(Listing $listing): ?array
     {

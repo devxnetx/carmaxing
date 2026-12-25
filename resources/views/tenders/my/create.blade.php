@@ -3,10 +3,10 @@
 @section('title', __('tenders.create_heading'))
 
 @section('content')
-<div class="mx-auto max-w-3xl px-4 py-6">
+<div class="mx-auto max-w-3xl px-4 py-5 lg:py-8">
     <div class="mb-8">
-        <h1 class="text-2xl font-bold">{{ __('tenders.create_heading') }}</h1>
-        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('tenders.create_subtitle') }}</p>
+        <h1 class="page-title">{{ __('tenders.create_heading') }}</h1>
+        <p class="page-lead">{{ __('tenders.create_subtitle') }}</p>
     </div>
 
     <form method="POST" action="{{ route('my.tenders.store') }}" enctype="multipart/form-data" class="space-y-6">
@@ -106,14 +106,14 @@
                             <option value="{{ $increment }}" @selected(old('bid_increment', $defaultBidIncrement) == $increment)>{{ number_format($increment) }} €</option>
                         @endforeach
                     </select>
-                    <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('tenders.bid_increment_help') }}</p>
+                    <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('tenders.bid_increment_help') }}</p>
                 </div>
             </div>
 
             <div>
                 <label class="text-sm">{{ __('tenders.minimum_price') }} (€)</label>
                 <input type="number" name="minimum_price" value="{{ old('minimum_price') }}" min="0" step="1" class="input mt-1 w-full">
-                <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('tenders.minimum_price_help') }}</p>
+                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('tenders.minimum_price_help') }}</p>
             </div>
 
             <div>
@@ -123,7 +123,7 @@
                         <option value="{{ $option['value'] }}" @selected(old('duration_days', 7) == $option['value'])>{{ $option['label'] }}</option>
                     @endforeach
                 </select>
-                <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('tenders.duration_help', ['max' => $maxDurationDays]) }}</p>
+                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('tenders.duration_help', ['max' => $maxDurationDays]) }}</p>
             </div>
 
             <div x-data="listingPhotoUpload">
@@ -138,7 +138,7 @@
         </div>
 
         @if($errors->any())
-            <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
+            <div class="notice-danger">
                 <ul class="list-disc pl-5">
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>

@@ -16,7 +16,7 @@
         >
             <div class="absolute inset-0 bg-black/50" @click="dismiss()"></div>
 
-            <div class="relative w-full max-w-lg rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl">
+            <div class="relative w-full max-w-lg rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl">
                 <button
                     type="button"
                     @click="dismiss()"
@@ -27,7 +27,7 @@
                 </button>
 
                 <div class="pr-8">
-                    <h2 class="text-lg font-semibold">{{ __('messages.subscription_prompt_title') }}</h2>
+                    <h2 class="section-title">{{ __('messages.subscription_prompt_title') }}</h2>
                     <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('messages.subscription_prompt_subtitle') }}</p>
                 </div>
 
@@ -36,11 +36,11 @@
                         <div class="flex items-start justify-between gap-4">
                             <div>
                                 <div class="text-sm font-medium">{{ __('messages.subscription_price_digest_title') }}</div>
-                                <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('messages.subscription_price_digest_desc') }}</p>
+                                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.subscription_price_digest_desc') }}</p>
                             </div>
                             <label class="relative inline-flex shrink-0 cursor-pointer items-center">
                                 <input type="checkbox" class="peer sr-only" :checked="settings.subscribe_price_digest" @change="toggle('subscribe_price_digest', $event.target.checked)" :disabled="isSaving('subscribe_price_digest')">
-                                <span class="h-6 w-11 rounded-full bg-[var(--color-surface-3)] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-disabled:opacity-50"></span>
+                                <span class="h-6 w-11 rounded-full bg-[var(--color-control-border)] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-disabled:opacity-50"></span>
                             </label>
                         </div>
                     </div>
@@ -49,11 +49,11 @@
                         <div class="flex items-start justify-between gap-4">
                             <div>
                                 <div class="text-sm font-medium">{{ __('messages.subscription_new_listings_title') }}</div>
-                                <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('messages.subscription_new_listings_desc') }}</p>
+                                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.subscription_new_listings_desc') }}</p>
                             </div>
                             <label class="relative inline-flex shrink-0 cursor-pointer items-center">
                                 <input type="checkbox" class="peer sr-only" :checked="settings.subscribe_new_listings_digest" @change="toggle('subscribe_new_listings_digest', $event.target.checked)" :disabled="isSaving('subscribe_new_listings_digest')">
-                                <span class="h-6 w-11 rounded-full bg-[var(--color-surface-3)] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-disabled:opacity-50"></span>
+                                <span class="h-6 w-11 rounded-full bg-[var(--color-control-border)] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-disabled:opacity-50"></span>
                             </label>
                         </div>
                     </div>
@@ -62,11 +62,11 @@
                         <div class="flex items-start justify-between gap-4">
                             <div>
                                 <div class="text-sm font-medium">{{ __('messages.subscription_news_title') }}</div>
-                                <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('messages.subscription_news_desc') }}</p>
+                                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.subscription_news_desc') }}</p>
                             </div>
                             <label class="relative inline-flex shrink-0 cursor-pointer items-center">
                                 <input type="checkbox" class="peer sr-only" :checked="settings.subscribe_news" @change="toggle('subscribe_news', $event.target.checked)" :disabled="isSaving('subscribe_news')">
-                                <span class="h-6 w-11 rounded-full bg-[var(--color-surface-3)] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-disabled:opacity-50"></span>
+                                <span class="h-6 w-11 rounded-full bg-[var(--color-control-border)] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-disabled:opacity-50"></span>
                             </label>
                         </div>
                     </div>
@@ -74,7 +74,7 @@
 
                 <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
                     <a href="{{ route('subscriptions.index') }}" class="text-sm text-brand-600 hover:underline">{{ __('messages.subscription_prompt_manage') }}</a>
-                    <button type="button" @click="dismiss()" class="btn-primary text-sm">{{ __('messages.subscription_prompt_ready') }}</button>
+                    <button type="button" @click="dismiss()" class="btn-primary">{{ __('messages.subscription_prompt_ready') }}</button>
                 </div>
             </div>
         </div>
