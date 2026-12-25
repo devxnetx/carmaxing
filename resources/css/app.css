@@ -1714,7 +1714,7 @@
     .listing-card-title {
         overflow: hidden;
         font-size: 0.9375rem;
-        font-weight: 700;
+        font-weight: 600;
         line-height: 1.375rem;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -1722,23 +1722,24 @@
 
     .listing-card-price-row {
         display: flex;
-        min-height: 1.875rem;
+        min-height: 2.125rem;
         align-items: baseline;
         justify-content: space-between;
         gap: 0.5rem;
         margin-top: 0.125rem;
     }
 
+    /* The most visible text on a card. */
     .listing-card-price {
-        font-size: 1.375rem;
+        font-size: 1.625rem;
         font-weight: 800;
-        letter-spacing: -0.01em;
-        line-height: 1.875rem;
+        letter-spacing: -0.02em;
+        line-height: 2.125rem;
         white-space: nowrap;
     }
 
     .listing-card-price.is-text {
-        font-size: 1.1875rem;
+        font-size: 1.375rem;
     }
 
     /* The arrow next to a price that has changed. */

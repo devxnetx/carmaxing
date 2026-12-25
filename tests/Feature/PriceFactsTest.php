@@ -58,6 +58,25 @@ class PriceFactsTest extends TestCase
     }
 
     #[Test]
+    public function test_the_car_page_shows_each_fact_once(): void
+    {
+        $car = $this->car([
+            'year' => 2017, 'mileage' => 123456, 'fuel_type' => 'diesel', 'transmission' => 'automatic', 'engine_power_hp' => 187,
+            'engine_displacement_cc' => 1995, 'euro_standard' => 'euro6', 'color_exterior' => 'Тъмнозелен', 'drivetrain' => 'awd',
+            'body_type' => 'wagon', 'doors' => 5,
+        ]);
+
+        $page = $this->get(route('listings.show', $car))->assertOk()->getContent();
+
+        preg_match_all('~<dt>(.*?)</dt>~', $page, $labels);
+        $this->assertSame([], array_diff_assoc($labels[1], array_unique($labels[1])));
+        foreach (['year', 'mileage', 'color', 'euro_standard', 'drivetrain', 'body_type', 'doors'] as $label) {
+            $this->assertContains(__('messages.'.$label), $labels[1]);
+        }
+        $this->assertNotContains(__('messages.location'), $labels[1]);
+    }
+
+    #[Test]
     public function test_an_auction_shows_no_price_history(): void
     {
         $car = $this->car(['price' => 9000, 'pricing_type' => 'auction', 'auction_start_price' => 9000, 'auction_ends_at' => now()->addDays(3)]);

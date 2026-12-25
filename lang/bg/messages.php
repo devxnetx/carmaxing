@@ -501,7 +501,6 @@ return [
     'no_photo' => 'Няма снимка',
     'more_from_dealer' => 'Още от този дилър',
     'all_listings' => 'Всички обяви',
-    'basic_data' => 'Основни данни',
     'technical_data' => 'Технически данни',
     'condition' => 'Състояние',
     'condition_new' => 'Нов',

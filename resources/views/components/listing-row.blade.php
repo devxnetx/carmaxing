@@ -4,9 +4,6 @@
     $mainImage = $listing->images->first();
     $photoCount = (int) ($listing->images_count ?? $listing->images->count());
     $title = $listing->composeDisplayTitle();
-    $featureExcerpt = $listing->relationLoaded('features')
-        ? $listing->features->take(6)->pluck('name')->join(' · ')
-        : null;
     $auctionLive = $listing->openAuction() && $listing->auction_ends_at && $listing->auction_ends_at->lte(now()->addHour());
 @endphp
 
@@ -35,9 +32,6 @@
             <h3 class="listing-card-title listing-row-title group-hover:text-brand-600" title="{{ $title }}">{{ $title }}</h3>
             <x-listing-card-price :listing="$listing" :live="$auctionLive" class="listing-row-price" />
             <x-listing-card-facts :listing="$listing" />
-            @if($featureExcerpt)
-                <p class="listing-row-features">{{ $featureExcerpt }}</p>
-            @endif
             <x-listing-card-trust :listing="$listing" />
             <x-listing-card-foot :listing="$listing" />
         </div>

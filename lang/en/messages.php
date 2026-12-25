@@ -501,7 +501,6 @@ return [
     'no_photo' => 'No photo',
     'more_from_dealer' => 'More from this dealer',
     'all_listings' => 'All listings',
-    'basic_data' => 'Basic info',
     'technical_data' => 'Technical details',
     'condition' => 'Condition',
     'condition_new' => 'New',
