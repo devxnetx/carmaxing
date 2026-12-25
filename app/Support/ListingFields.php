@@ -112,11 +112,27 @@ class ListingFields
     public static function customNameMessages(): array
     {
         return [
-            'custom_brand.required' => __('messages.custom_brand_required'),
-            'custom_model.required' => __('messages.custom_model_required'),
+            'custom_brand.required' => __('messages.form_required.custom_brand'),
+            'custom_model.required' => __('messages.form_required.custom_model'),
             'custom_brand.regex' => __('messages.custom_name_invalid'),
             'custom_model.regex' => __('messages.custom_name_invalid'),
         ];
+    }
+
+    /**
+     * What to do about an empty field. The website form shows the same text before sending.
+     *
+     * @return array<string, string>
+     */
+    public static function requiredMessages(): array
+    {
+        $messages = [];
+
+        foreach ((array) __('messages.form_required') as $field => $text) {
+            $messages[$field.'.required'] = $text;
+        }
+
+        return $messages;
     }
 
     /**

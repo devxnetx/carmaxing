@@ -14,6 +14,6 @@
             :required="{{ $part }}IsOther"
             :disabled="!{{ $part }}IsOther"
         >
-        @error('custom_'.$part)<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
+        @error('custom_'.$part)<p class="field-error" data-field-error>{{ $message }}</p>@enderror
     </div>
 @endforeach

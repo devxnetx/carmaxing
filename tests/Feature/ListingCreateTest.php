@@ -110,6 +110,39 @@ class ListingCreateTest extends TestCase
         $this->assertStringNotContainsString('onclick', (string) $listing->description);
     }
 
+    public function test_the_form_says_what_to_do_about_an_empty_field_and_the_vin_sets_its_own_mark(): void
+    {
+        $this->seed(CatalogSeeder::class);
+
+        $user = User::factory()->create(['locale' => 'bg']);
+        $model = VehicleModel::query()->firstOrFail();
+        $region = Region::query()->where('slug', 'sofia-grad')->firstOrFail();
+
+        $this->actingAs($user)->get('/listings/create')
+            ->assertOk()
+            ->assertSee('Изберете марка')
+            ->assertDontSee('name="has_vin"', false);
+
+        $this->actingAs($user)->from('/listings/create')->post('/listings', ['location_type' => 'bg'])
+            ->assertSessionHasErrors(['brand_id' => 'Изберете марка.', 'model_id' => 'Изберете модел.', 'price' => 'Въведете цена.', 'city' => 'Изберете град.']);
+
+        $payload = [
+            'brand_id' => $model->brand_id,
+            'model_id' => $model->id,
+            'price' => 15000,
+            'currency' => 'EUR',
+            'year' => 2018,
+            'location_type' => 'bg',
+            'city' => $region->id.'::София',
+        ];
+        $this->actingAs($user)->post('/listings', [...$payload, 'vin' => 'WVWZZZ1JZ3W386752'])->assertSessionHasNoErrors();
+        $listing = Listing::query()->sole();
+        $this->assertTrue($listing->has_vin);
+
+        $this->actingAs($user)->put(route('listings.update', $listing), [...$payload, 'vin' => ''])->assertSessionHasNoErrors();
+        $this->assertFalse($listing->refresh()->has_vin);
+    }
+
     public function test_mileage_accepts_grouped_thousands_and_rejects_values_past_the_column(): void
     {
         $this->seed(CatalogSeeder::class);

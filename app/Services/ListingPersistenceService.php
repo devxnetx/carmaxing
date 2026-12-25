@@ -34,6 +34,7 @@ class ListingPersistenceService
         $this->prepareVin($request);
         $data = $request->validate($this->rules($request), [
             ...ListingFields::customNameMessages(),
+            ...ListingFields::requiredMessages(),
             'mileage.max' => __('messages.mileage_max'),
             'price.max' => __('messages.price_max'),
             'engine_power_hp.max' => __('messages.engine_power_max'),
@@ -52,7 +53,7 @@ class ListingPersistenceService
         $data['vin'] = VinDuplicate::normalize($data['vin'] ?? null);
         AuctionIdentity::assertUnchanged($listing, $data, priceMeansStart: true);
         $data = $this->applyPricingType($listing, $request, $data);
-        $data['has_vin'] = $request->boolean('has_vin');
+        $data['has_vin'] = $data['vin'] !== null;
         $data['video_url'] = VideoLink::normalize($data['video_url'] ?? null);
         $data['vr_url'] = VideoLink::cleanPageUrl($data['vr_url'] ?? null);
         $data['has_video'] = $data['video_url'] !== null;
@@ -148,7 +149,6 @@ class ListingPersistenceService
             'first_registration_date' => ['nullable', 'date'],
             'wltp_consumption' => ['nullable', 'numeric'],
             'battery_capacity_kwh' => ['nullable', 'numeric'],
-            'has_vin' => ['boolean'],
             'video_url' => ['nullable', 'string', 'max:255', function (string $attribute, mixed $value, \Closure $fail) {
                 if (filled($value) && VideoLink::normalize(is_string($value) ? $value : null) === null) {
                     $fail(__('messages.video_url_invalid'));

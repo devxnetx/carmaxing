@@ -378,6 +378,32 @@ Alpine.data('listingFormWizard', (config) => ({
     labels: config.labels,
     done: config.existing ? config.labels.map(() => true) : config.labels.map(() => false),
 
+    init() {
+        const clear = (event) => this.clearError(event.target);
+        this.$root.addEventListener('input', clear);
+        this.$root.addEventListener('change', clear);
+
+        this.$nextTick(() => this.showServerErrors());
+    },
+
+    showServerErrors() {
+        const failed = Object.entries(config.errors || {})
+            .map(([name, message]) => [this.fieldNamed(name === 'region_id' ? 'city' : name), message])
+            .filter(([field]) => field);
+
+        failed.forEach(([field, message]) => this.showError(field, message));
+
+        const first = failed.map(([field]) => field).find((field) => field.closest('[data-step]')?.dataset.step === String(this.step));
+
+        if (first) {
+            this.focusField(first);
+        }
+    },
+
+    fieldNamed(name) {
+        return this.$root.querySelector(`[name="${name}"], [name="${name}[]"]`);
+    },
+
     next() {
         if (!this.validateStep(this.step, true)) {
             return;
@@ -404,8 +430,9 @@ Alpine.data('listingFormWizard', (config) => ({
 
         if (index > this.step) {
             for (let current = this.step; current < index; current += 1) {
-                if (!this.validateStep(current, true)) {
+                if (!this.validateStep(current, false)) {
                     this.step = current;
+                    this.$nextTick(() => this.validateStep(current, true));
                     return;
                 }
 
@@ -423,7 +450,6 @@ Alpine.data('listingFormWizard', (config) => ({
                 event.preventDefault();
                 this.step = current;
                 this.$nextTick(() => this.validateStep(current, true));
-                this.scrollUp();
                 return;
             }
 
@@ -442,31 +468,68 @@ Alpine.data('listingFormWizard', (config) => ({
             return field.type !== 'hidden' && !field.closest('[data-skip-validation]');
         });
 
-        for (const field of fields) {
-            if (field.disabled) {
-                if (field.required && field.value === '') {
-                    if (report) {
-                        field.disabled = false;
-                        field.reportValidity();
-                        field.disabled = true;
-                    }
+        const failed = fields.filter((field) => {
+            // The model waits for a brand, so it is switched off and still needed.
+            return field.disabled ? field.name === 'model_id' && field.value === '' : !field.checkValidity();
+        });
 
-                    return false;
-                }
-
-                continue;
-            }
-
-            if (!field.checkValidity()) {
-                if (report) {
-                    field.reportValidity();
-                }
-
-                return false;
-            }
+        if (report && failed.length > 0) {
+            failed.forEach((field) => this.showError(field, this.errorText(field)));
+            this.focusField(failed[0]);
         }
 
-        return true;
+        return failed.length === 0;
+    },
+
+    errorText(field) {
+        const texts = config.messages;
+        const state = field.validity;
+
+        if (field.disabled || state.valueMissing) {
+            return texts.required[field.name] || texts.fill;
+        }
+
+        if (state.rangeUnderflow) {
+            return texts.min.replace(':min', field.min);
+        }
+
+        if (state.rangeOverflow) {
+            return texts.max.replace(':max', Number(field.max).toLocaleString('en-US'));
+        }
+
+        return field.type === 'url' ? texts.url : texts.number;
+    },
+
+    showError(field, message) {
+        this.clearError(field);
+
+        const note = document.createElement('p');
+        note.className = 'field-error';
+        note.dataset.fieldError = '';
+        note.id = `error-${field.name.replace(/\W/g, '')}`;
+        note.textContent = message;
+
+        field.after(note);
+        field.setAttribute('aria-invalid', 'true');
+        field.setAttribute('aria-describedby', note.id);
+    },
+
+    clearError(field) {
+        if (!field.name) {
+            return;
+        }
+
+        field.parentElement.querySelectorAll(':scope > [data-field-error]').forEach((note) => note.remove());
+        field.removeAttribute('aria-invalid');
+        field.removeAttribute('aria-describedby');
+    },
+
+    /** The middle of the screen is free of the header and of the buttons at the bottom. */
+    focusField(field) {
+        this.$nextTick(() => {
+            field.parentElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            field.focus({ preventScroll: true });
+        });
     },
 
     scrollUp() {

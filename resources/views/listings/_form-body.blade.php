@@ -69,7 +69,7 @@
         ])->all()
         : [];
     $stepFields = [
-        0 => ['brand_id', 'model_id', 'custom_brand', 'custom_model', 'car_variant', 'title', 'year', 'mileage', 'images', 'photo_order', 'remove_images', 'description', 'has_vin', 'video_url', 'vr_url'],
+        0 => ['brand_id', 'model_id', 'custom_brand', 'custom_model', 'car_variant', 'title', 'year', 'mileage', 'images', 'photo_order', 'remove_images', 'description', 'video_url', 'vr_url'],
         1 => ['price', 'pricing_type', 'currency', 'location_type', 'region_id', 'city', 'country_code'],
         2 => ['fuel_type', 'engine_power_hp', 'engine_displacement_cc', 'transmission', 'drivetrain', 'body_type', 'color_exterior', 'color_interior', 'doors', 'seats', 'euro_standard', 'registration_type', 'vin', 'condition', 'warranty_until', 'first_registration_date', 'wltp_consumption', 'battery_capacity_kwh'],
         3 => ['features'],
@@ -97,6 +97,18 @@
             __('messages.form_step_price'),
             __('messages.form_step_specs'),
             __('messages.form_step_features'),
+        ],
+        'errors' => collect($errors->getMessages())
+            ->mapWithKeys(fn (array $messages, string $key) => [explode('.', $key)[0] => $messages[0]])
+            ->except('images')
+            ->all(),
+        'messages' => [
+            'required' => __('messages.form_required'),
+            'fill' => __('messages.form_fill'),
+            'min' => __('messages.form_min'),
+            'max' => __('messages.form_max'),
+            'number' => __('messages.form_number'),
+            'url' => __('messages.form_url'),
         ],
     ];
 @endphp
@@ -162,28 +174,27 @@
                         <label class="label">{{ __('messages.brand') }} *</label>
                         <select
                             name="brand_id"
-                            class="input @error('brand_id') border-[var(--color-danger)] @enderror"
+                            class="input"
                             required
                             x-model="brandId"
                             @change="loadModels($event.target.value)"
                         >
-                            <option value="">{{ __('messages.any') }}</option>
+                            <option value="">{{ __('messages.choose_brand') }}</option>
                             @foreach($brands as $brand)
                                 <option value="{{ $brand->id }}" @selected((string) old('brand_id', $listing->brand_id) === (string) $brand->id)>{{ $brand->name }}</option>
                             @endforeach
                         </select>
-                        @error('brand_id')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="label">{{ __('messages.model') }} *</label>
                         <select
                             name="model_id"
-                            class="input @error('model_id') border-[var(--color-danger)] @enderror"
+                            class="input"
                             required
                             x-model="modelId"
                             :disabled="loading || !brandId"
                         >
-                            <option value="">{{ __('messages.any') }}</option>
+                            <option value="">{{ __('messages.choose_model') }}</option>
                             @if($selectedModelLabel)
                                 <option value="{{ $selectedModelId }}" selected>{{ $selectedModelLabel }}</option>
                             @endif
@@ -199,7 +210,6 @@
                             </template>
                         </select>
                         <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]" x-show="loading" x-cloak>{{ __('messages.loading_models') }}</p>
-                        @error('model_id')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                     </div>
                     <x-custom-vehicle-name :brand="old('custom_brand', $listing->custom_brand)" :model="old('custom_model', $listing->custom_model)" />
                 </div>
@@ -212,18 +222,16 @@
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label class="label">{{ __('messages.year') }} *</label>
-                    <select name="year" class="input @error('year') border-[var(--color-danger)] @enderror" required>
+                    <select name="year" class="input" required>
                         <option value="">{{ __('messages.date_year') }}</option>
                         @for($year = $yearMax; $year >= 1950; $year--)
                             <option value="{{ $year }}" @selected((string) $selectedYear === (string) $year)>{{ $year }}</option>
                         @endfor
                     </select>
-                    @error('year')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="label">{{ __('messages.mileage') }}</label>
                     <input type="number" name="mileage" class="input" min="0" max="9999999" step="1" inputmode="numeric" value="{{ old('mileage', $listing->mileage) }}">
-                    @error('mileage')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                 </div>
             </div>
         </div>
@@ -265,8 +273,8 @@
                     @change="addFiles($event)"
                 >
                 <button type="button" class="btn-secondary" @click="$refs.files.click()" :disabled="items.length >= 20">{{ __('messages.add_photos') }}</button>
-                @error('images')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
-                @error('images.*')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
+                @error('images')<p class="field-error" data-field-error>{{ $message }}</p>@enderror
+                @error('images.*')<p class="field-error" data-field-error>{{ $message }}</p>@enderror
             </div>
         </div>
     </section>
@@ -292,19 +300,14 @@
                 <div x-ref="editor"></div>
                 <textarea x-ref="input" name="description" class="hidden">{{ $descriptionInitial }}</textarea>
             </div>
-            <div class="flex flex-wrap gap-4 text-sm">
-                <label class="feature-option"><input type="checkbox" name="has_vin" value="1" @checked(old('has_vin', $listing->has_vin))> <span>VIN</span></label>
-            </div>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                     <label class="label">{{ __('messages.video_url') }}</label>
                     <input type="url" name="video_url" class="input" value="{{ old('video_url', $listing->video_url) }}" placeholder="https://www.youtube.com/watch?v=">
-                    @error('video_url')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="label">{{ __('messages.vr_url') }}</label>
                     <input type="url" name="vr_url" class="input" value="{{ old('vr_url', $listing->vr_url) }}" placeholder="https://">
-                    @error('vr_url')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                 </div>
             </div>
         </div>
@@ -332,7 +335,7 @@
                 <input
                     type="number"
                     name="price"
-                    class="input @error('price') border-[var(--color-danger)] @enderror"
+                    class="input"
                     min="1"
                     placeholder="EUR"
                     @disabled($pricingType === 'negotiable')
@@ -342,7 +345,6 @@
                     value="{{ $priceInput }}"
                     aria-label="{{ __('messages.form_step_price') }} (EUR)"
                 >
-                @error('price')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
             </div>
             <div x-data="{ locationType: @js($formLocationType) }">
                 <label class="label">{{ __('messages.location') }} *</label>
@@ -353,7 +355,7 @@
                         <label class="label">{{ __('messages.city') }} *</label>
                         <select
                             name="city"
-                            class="input @error('city') border-[var(--color-danger)] @enderror"
+                            class="input"
                             @disabled($formLocationType !== 'bg')
                             @required($formLocationType === 'bg')
                             :disabled="locationType !== 'bg'"
@@ -371,15 +373,13 @@
                                 </optgroup>
                             @endforeach
                         </select>
-                        @error('city')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
-                        @error('region_id')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                     </div>
 
                     <div x-show="locationType === 'abroad'" @if($formLocationType !== 'abroad') x-cloak @endif>
                         <label class="label">{{ __('messages.location_country') }} *</label>
                         <select
                             name="country_code"
-                            class="input @error('country_code') border-[var(--color-danger)] @enderror"
+                            class="input"
                             @disabled($formLocationType !== 'abroad')
                             @required($formLocationType === 'abroad')
                             :disabled="locationType !== 'abroad'"
@@ -390,7 +390,6 @@
                                 <option value="{{ $country['code'] }}" @selected((string) $selectedCountry === (string) $country['code'])>{{ $country['name'] }}</option>
                             @endforeach
                         </select>
-                        @error('country_code')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                     </div>
                 </div>
             </div>
@@ -489,6 +488,7 @@
             <div>
                 <label class="label">{{ __('messages.vin') }}</label>
                 <input type="text" name="vin" class="input" maxlength="17" value="{{ old('vin', $listing->vin) }}">
+                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.vin_help') }}</p>
             </div>
             <div>
                 <label class="label">{{ __('messages.wltp_consumption') }}</label>
