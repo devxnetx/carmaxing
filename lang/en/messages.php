@@ -315,6 +315,7 @@ return [
     'mileage' => 'Mileage',
     'mileage_max' => 'Mileage cannot be higher than 9,999,999 km.',
     'price_max' => 'Price cannot be higher than 4,294,967,295.',
+    'currency_euro_only' => 'The price must be in euro.',
     'engine_power_max' => 'Power cannot be higher than 65,535 hp.',
     'engine_displacement_max' => 'Engine size cannot be higher than 65,535 cc.',
     'doors_max' => 'Doors cannot be higher than 255.',

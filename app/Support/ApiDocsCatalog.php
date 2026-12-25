@@ -57,7 +57,7 @@ class ApiDocsCatalog
                 'method' => 'POST',
                 'path' => '/listings',
                 'api_path' => '/listings',
-                'desc' => 'Create and publish a listing. ad_number is assigned automatically.',
+                'desc' => 'Create and publish a listing. ad_number is assigned automatically. Prices are in euro: currency can only be EUR.',
                 'runnable' => true,
                 'request' => self::createRequestBody(),
                 'try_body' => [

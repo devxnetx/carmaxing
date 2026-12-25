@@ -256,6 +256,9 @@ class ListingCreateTest extends TestCase
                 ->assertJsonPath('data.mileage', 180000);
         }
 
+        $this->postJson('/api/v1/listings', [...$ad, 'currency' => 'BGN'], $key)
+            ->assertStatus(422)->assertJsonValidationErrors(['currency' => __('messages.currency_euro_only')]);
+
         $saved = Listing::query()->where('company_id', $company->id)->latest('id')->firstOrFail();
         $this->putJson('/api/v1/listings/'.$saved->id, ['mileage' => '195.500'], $key)->assertOk();
         $this->assertSame(195500, (int) $saved->fresh()->mileage);

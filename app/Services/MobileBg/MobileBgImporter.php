@@ -11,6 +11,7 @@ use App\Services\ImageProcessor;
 use App\Services\ListingLifecycle;
 use App\Services\ListingShowService;
 use App\Support\HtmlToPlainText;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -94,7 +95,10 @@ class MobileBgImporter
 
     private function upsertListing(Company $company, MobileBgAdData $ad, bool $syncImages): string
     {
-        return DB::transaction(function () use ($company, $ad, $syncImages) {
+        // Ads are in euro only. A price in another currency is shown as "on request".
+        $price = $ad->priceOnRequest ? null : Money::wholeEuros((int) $ad->price, $ad->currency);
+
+        return DB::transaction(function () use ($company, $ad, $syncImages, $price) {
             $brand = $this->catalog->resolveBrand($ad->brandName);
             $model = $this->catalog->resolveModel($brand, $ad->modelName);
 
@@ -119,9 +123,9 @@ class MobileBgImporter
                 'model_id' => $model->id,
                 'car_variant' => $ad->variant,
                 'description' => HtmlToPlainText::sanitize($ad->description),
-                'price_on_request' => $ad->priceOnRequest,
-                'price' => $ad->priceOnRequest ? 0 : ($ad->price ?? 0),
-                'currency' => $ad->currency,
+                'price_on_request' => $price === null,
+                'price' => $price ?? 0,
+                'currency' => 'EUR',
                 'year' => $ad->year > 0 ? $ad->year : (int) date('Y'),
                 'month' => $ad->month,
                 'mileage' => $ad->mileage,

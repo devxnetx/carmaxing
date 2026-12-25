@@ -150,7 +150,7 @@ class ListingApiController extends Controller
             'description' => ['nullable', 'string'],
             'price' => ['integer', 'min:0', 'max:4294967295'],
             'price_on_request' => ['boolean'],
-            'currency' => ['in:EUR,BGN,USD'],
+            'currency' => ['in:EUR'],
             'year' => ['integer', 'min:1950'],
             'mileage' => ['nullable', 'integer', 'min:0', 'max:9999999'],
             'fuel_type' => ListingFields::rule(ListingFields::FUELS),
@@ -177,6 +177,7 @@ class ListingApiController extends Controller
         $data = $request->validate($rules, [
             ...ListingFields::customNameMessages(),
             'mileage.max' => __('messages.mileage_max'),
+            'currency.in' => __('messages.currency_euro_only'),
             'price.max' => __('messages.price_max'),
             'engine_power_hp.max' => __('messages.engine_power_max'),
             'fuel_type.in' => __('messages.value_not_allowed'),

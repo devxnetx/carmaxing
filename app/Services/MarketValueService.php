@@ -90,12 +90,14 @@ class MarketValueService
             return null;
         }
 
+        // An auction shows its last bid or its start price, which says little about what the car is worth.
         $query = Listing::query()
             ->inMarket()
+            ->withPrice()
+            ->where('currency', 'EUR')
+            ->where(fn ($type) => $type->whereNull('pricing_type')->orWhere('pricing_type', '!=', 'auction'))
             ->where('id', '!=', $listing->id)
             ->where('brand_id', $listing->brand_id)
-            ->where('price_on_request', false)
-            ->where('price', '>', 0)
             ->whereBetween('year', [max(1990, $listing->year - 2), $listing->year + 2]);
 
         if ($listing->model_id) {

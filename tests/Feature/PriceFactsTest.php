@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Models\VehicleBrand;
 use App\Models\VehicleFeature;
 use App\Models\VehicleModel;
+use App\Services\MarketValueService;
+use App\Support\Money;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
@@ -137,6 +139,50 @@ class PriceFactsTest extends TestCase
         $car->update(['price' => 11000]);
         ListingPriceChange::record($car, $before);
         $this->assertSame([[12000, 11000]], $car->priceChanges()->get()->map(fn ($change) => [$change->old_price, $change->new_price])->all());
+    }
+
+    #[Test]
+    public function test_old_prices_in_other_currencies_become_euro(): void
+    {
+        $leva = $this->car(['price' => 19558, 'currency' => 'BGN']);
+        $this->change($leva, 39117, 19558, 1);
+        $dollars = $this->car(['price' => 21408, 'currency' => 'USD', 'pricing_type' => 'auction', 'auction_start_price' => 10704]);
+        $unknown = $this->car(['price' => 9000, 'currency' => 'CHF']);
+        $euro = $this->car(['price' => 15000]);
+        $touched = $leva->fresh()->updated_at;
+
+        (require database_path('migrations/2026_12_26_140000_keep_ad_prices_in_euro.php'))->up();
+
+        $this->assertSame(10000, $leva->refresh()->price);
+        $this->assertEquals($touched, $leva->updated_at);
+        $this->assertSame([20000, 10000], [$leva->priceChanges()->first()->old_price, $leva->priceChanges()->first()->new_price]);
+        $this->assertSame([20000, 10000], [$dollars->refresh()->price, $dollars->auction_start_price]);
+        $this->assertTrue($unknown->refresh()->price_on_request);
+        $this->assertSame(15000, $euro->refresh()->price);
+        $this->assertSame(0, Listing::query()->where('currency', '!=', 'EUR')->count());
+        $this->getJson('/api/app/listings?sort=price_asc')->assertJsonPath('data.0.id', $leva->id)->assertJsonPath('data.1.id', $euro->id);
+    }
+
+    #[Test]
+    public function test_auctions_and_cars_without_a_price_stay_out_of_the_estimate(): void
+    {
+        foreach ([10000, 11000, 12000] as $price) {
+            $this->car(['price' => $price]);
+        }
+        $this->car(['price' => 100, 'pricing_type' => 'auction', 'auction_ends_at' => now()->addDay()]);
+        $this->car(['price' => 500, 'pricing_type' => 'negotiable']);
+
+        $estimate = app(MarketValueService::class)->estimate($this->car(['price' => 9000]));
+
+        $this->assertSame(['average' => 11000, 'delta' => 2000, 'sample_size' => 3], $estimate);
+    }
+
+    #[Test]
+    public function test_an_imported_price_is_kept_in_euro(): void
+    {
+        $this->assertSame(10000, Money::wholeEuros(19558, 'BGN'));
+        $this->assertSame(10000, Money::wholeEuros(10000, 'EUR'));
+        $this->assertNull(Money::wholeEuros(10000, 'USD'));
     }
 
     private function change(Listing $car, int $old, int $new, int $daysAgo): void
