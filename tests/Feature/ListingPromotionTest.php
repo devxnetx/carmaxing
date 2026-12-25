@@ -80,13 +80,6 @@ class ListingPromotionTest extends TestCase
         ]);
 
         $this->actingAs($owner)
-            ->post(route('listings.promote', $listing), ['plan_id' => $plan->id])
-            ->assertRedirect()
-            ->assertSessionHas('error', __('messages.boost_company_only'));
-
-        $owner->forceFill(['account_type' => AccountType::Company])->save();
-
-        $this->actingAs($owner)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Спонсорирай')
@@ -433,8 +426,8 @@ class ListingPromotionTest extends TestCase
             ->assertSee($owner->email)
             ->assertSee(__('admin.sales_status_paid'))
             ->assertSee(__('admin.sales_status_canceled'))
-            ->assertSee(route('payments.invoice', $active), false)
-            ->assertSee(now()->year.'-0001')
+            ->assertSee(__('admin.sales_from_balance'))
+            ->assertDontSee(route('payments.invoice', $active), false)
             ->assertDontSee(route('payments.invoice', $canceled), false);
 
         $this->actingAs($admin)

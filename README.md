@@ -12,6 +12,8 @@ Bulgarian car classifieds platform built with Laravel 13. Inspired by mobile.bg 
 - **Listing detail** — specs, features, gallery, contact, similar ads
 - **Day / night mode** — light default, persisted per user
 - **BG / EN** — Bulgarian default, switchable
+- **Prepaid balance** — companies and private sellers top up by card or bank transfer and pay for sponsored ads, bumps, renewals and banners (banners are for companies)
+- **Invoices and accounting** — invoices, credit notes, pro formas, refunds, VAT switch and a monthly package for the accountant
 - **Dealer API** — API keys in settings, CRUD + archive (no hard delete), OpenAPI docs at `/docs/api`
 
 ## Requirements
@@ -71,6 +73,38 @@ Redirect URIs: `{APP_URL}/auth/{provider}/callback`
 2. Settings → Generate API key
 3. Use `Authorization: Bearer ac_...` or `X-API-Key: ac_...`
 4. Docs: `/docs/api` and `/docs/openapi.yaml`
+
+## Payments, invoices and VAT
+
+Money enters the site in one place: a balance top-up. That is when the invoice is issued. Spending the balance never makes another invoice.
+
+| Step | What happens |
+| --- | --- |
+| Card | Stripe Checkout → balance credited → numbered invoice by email |
+| Bank transfer | Pro forma with transfer details → money arrives → balance credited → invoice by email |
+| Refund | Admin → Packages → Invoices and payments → open the invoice. Only unspent money, all or part. The credit note is automatic |
+| Withdrawal | Private sellers have 14 days and an online button under Payment history. An admin sends the money with one click |
+
+**Before the first real payment**
+
+1. Admin → Packages → Company and VAT: fill in the company details, the e-shop number from the NRA (RF…) and the virtual POS number. With a live Stripe key, card top-ups stay closed until these are filled in.
+2. Stripe → Payment methods: turn on *Bank transfers*. Or choose *To our own bank account* in the same admin page and confirm transfers by hand.
+3. Stripe → Webhooks → `{APP_URL}/api/stripe/webhook` with these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `payment_intent.succeeded`, `payment_intent.partially_funded`, `cash_balance.funds_available`, `charge.refunded`, `refund.failed`, `charge.dispute.created`, `charge.dispute.closed`, `payout.paid`.
+4. The scheduler must run: it sends the monthly package and closes unpaid pro formas.
+
+**VAT** is off by default (invoices carry чл. 113, ал. 9 ЗДДС). The switch has a start date. The page shows the year's turnover against the legal limit, which is in `config/invoicing.php` and has to be checked every January.
+
+**Test payments** (Stripe test keys) get numbers that start with `T`, a stamp on the PDF, and never enter the real package or the turnover.
+
+**Monthly package**: PDFs, sales journal (CSV for Bulgarian Excel), balances by customer, Stripe payouts, and the NRA audit file (Annex 38 of Ordinance N-18). The accountant uploads the audit file by the 15th. It follows the published field list but has not been checked against the NRA's own schema yet.
+
+| Setting in `.env` | Meaning |
+| --- | --- |
+| `STRIPE_BANK_TRANSFER_COUNTRY` | Country of the IBAN Stripe gives: DE, FR, IE or NL (default IE) |
+| `NRA_CARD_PAYMENT_CODE` | Payment code for card sales in the audit file (default 4) |
+| `NRA_PAYMENT_PROCESSOR` | Name of the payment processor in the audit file |
+
+Code: `app/Services/Wallet` (top-ups, refunds, Stripe), `app/Services/Accounting` (documents, export, VAT turnover), tests in `BillingTest` and `WalletAccountingTest`.
 
 ## Catalog data
 

@@ -6,8 +6,10 @@ use App\Models\CompanySetting;
 use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\ListingPromotion;
+use App\Models\WalletTopup;
 use App\Services\Accounting\FiscalDocument;
 use App\Services\Promotions\PromotionInvoice;
+use App\Services\Wallet\WalletRefundDesk;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,6 +20,7 @@ class PaymentHistoryController extends Controller
     public function __construct(
         private PromotionInvoice $invoices,
         private FiscalDocument $documents,
+        private WalletRefundDesk $desk,
     ) {}
 
     public function index(): View
@@ -28,9 +31,16 @@ class PaymentHistoryController extends Controller
             'invoices' => Invoice::query()
                 ->where('user_id', $user->id)
                 ->where('is_sample', false)
-                ->with('creditNotes')
+                ->with(['creditNotes', 'refunds', 'user'])
                 ->orderByDesc('issued_at')
                 ->get(),
+            'proformas' => WalletTopup::query()
+                ->where('user_id', $user->id)
+                ->where('payment_method', WalletTopup::BANK_TRANSFER)
+                ->where('status', WalletTopup::PENDING)
+                ->latest('id')
+                ->get(),
+            'desk' => $this->desk,
         ]);
     }
 
@@ -59,7 +69,7 @@ class PaymentHistoryController extends Controller
 
         return response($this->documents->invoicePdf($invoice), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.$invoice->issued_at?->timezone('Europe/Sofia')->format('Y-m-d').'_INV-'.$invoice->number.'.pdf"',
+            'Content-Disposition' => 'attachment; filename="'.$this->documents->invoiceName($invoice).'"',
         ]);
     }
 
@@ -70,7 +80,7 @@ class PaymentHistoryController extends Controller
 
         return response($this->documents->creditNotePdf($creditNote), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.$creditNote->issued_at?->timezone('Europe/Sofia')->format('Y-m-d').'_CN-'.$creditNote->number.'.pdf"',
+            'Content-Disposition' => 'attachment; filename="'.$this->documents->creditNoteName($creditNote).'"',
         ]);
     }
 

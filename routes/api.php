@@ -79,6 +79,8 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
         Route::get('/my/spending', [AppWalletController::class, 'spending']);
         Route::get('/wallet/quote', [AppWalletController::class, 'quote']);
         Route::post('/wallet/checkout', [AppWalletController::class, 'checkout']);
+        Route::post('/wallet/proformas/{topup}/cancel', [AppWalletController::class, 'cancelProforma']);
+        Route::post('/my/payments/{invoice}/withdraw', [AppWalletController::class, 'withdraw']);
         Route::get('/conversations', [AppChatController::class, 'index']);
         Route::get('/conversations/{conversation}', [AppChatController::class, 'show']);
         Route::post('/conversations/{conversation}', [AppChatController::class, 'reply'])->middleware('throttle:chat-replies');

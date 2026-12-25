@@ -43,7 +43,7 @@ class DashboardProfileTest extends TestCase
     }
 
     #[Test]
-    public function test_private_menus_keep_search_tools_and_companies_keep_campaigns_and_boosts(): void
+    public function test_private_menus_keep_search_tools_and_companies_keep_campaigns(): void
     {
         $private = User::factory()->create(['onboarding_completed_at' => now()]);
         $company = User::factory()->create([
@@ -58,8 +58,7 @@ class DashboardProfileTest extends TestCase
             ->assertSee(route('subscriptions.index'), false)
             ->assertSee(route('search-history.index'), false)
             ->assertDontSee(route('campaigns.index'), false)
-            ->assertDontSee(__('messages.boost_this_ad'))
-            ->assertDontSee(__('messages.top_up'));
+            ->assertSee(__('messages.top_up'));
 
         $this->actingAs($company)
             ->get(route('dashboard'))

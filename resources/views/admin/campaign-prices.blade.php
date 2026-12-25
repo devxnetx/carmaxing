@@ -3,22 +3,26 @@
 @section('title', __('admin.nav_campaign_prices'))
 
 @section('content')
-<div class="mx-auto w-full max-w-3xl">
-    <h1 class="text-2xl font-bold">{{ __('ads.prices_heading') }}</h1>
-    <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('ads.prices_hint') }}</p>
+<div class="w-full max-w-3xl">
+    <x-admin-heading :title="__('ads.prices_heading')" :hint="__('ads.prices_hint')" />
 
-    <form method="POST" action="{{ route('admin.campaign-prices.update') }}" class="mt-6 space-y-4">
+    <form method="POST" action="{{ route('admin.campaign-prices.update') }}" class="card space-y-4 p-5">
         @csrf
         @method('PUT')
-        <div>
-            <label class="label">{{ __('ads.cpm') }}</label>
-            <input name="cpm" value="{{ old('cpm', $cpm) }}" class="input" inputmode="decimal" required>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <label class="block text-sm">
+                <span class="font-medium">{{ __('ads.cpm') }}</span>
+                <input name="cpm" value="{{ old('cpm', $cpm) }}" class="input mt-1 w-full" inputmode="decimal" required>
+                @error('cpm')<span class="mt-1 block text-red-600">{{ $message }}</span>@enderror
+            </label>
+            <label class="block text-sm">
+                <span class="font-medium">{{ __('ads.discount_step') }}</span>
+                <input name="discount_step" type="number" min="0" max="30" value="{{ old('discount_step', $step) }}" class="input mt-1 w-full" required>
+                @error('discount_step')<span class="mt-1 block text-red-600">{{ $message }}</span>@enderror
+            </label>
         </div>
-        <div>
-            <label class="label">{{ __('ads.discount_step') }}</label>
-            <input name="discount_step" type="number" min="0" max="30" value="{{ old('discount_step', $step) }}" class="input" required>
-        </div>
-        <button type="submit" class="btn-primary">{{ __('admin.plan_save') }}</button>
+        <p class="text-xs text-[var(--color-text-muted)]">{{ __('admin.prices_without_vat') }}</p>
+        <div class="flex justify-end"><button type="submit" class="btn-primary">{{ __('messages.save') }}</button></div>
     </form>
 
     <div class="mt-8">
@@ -27,7 +31,7 @@
                 <tr class="bg-[var(--color-surface)]">
                     <td class="px-4 py-3">{{ number_format($quote['impressions']) }}</td>
                     <td class="px-4 py-3">{{ $quote['discount_percent'] }}%</td>
-                    <td class="px-4 py-3">{{ number_format($quote['price_cents'] / 100, 2) }} EUR</td>
+                    <td class="px-4 py-3">{{ \App\Support\Money::euros((int) $quote['price_cents']) }}</td>
                 </tr>
             @endforeach
         </x-admin-table>

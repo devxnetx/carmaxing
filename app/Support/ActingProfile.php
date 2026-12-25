@@ -120,6 +120,25 @@ class ActingProfile
         return self::company($user, $request) === null && $user->isCompany();
     }
 
+    /** Who can add money and see the balance: a company owner or a private person. Company staff can't. */
+    public static function canUseWallet(?User $user = null, ?Request $request = null): bool
+    {
+        $user ??= auth()->user();
+
+        if (! $user) {
+            return false;
+        }
+
+        return self::canTopUp($user, $request)
+            || (! $user->isCompany() && self::company($user, $request) === null);
+    }
+
+    /** Who can pay for boosts, bumps and renewals: also company staff, from the company balance. */
+    public static function canSpend(?User $user = null, ?Request $request = null): bool
+    {
+        return self::companyMenu($user, $request) || self::canUseWallet($user, $request);
+    }
+
     public static function managesListing(?User $actor, Listing $listing, ?Request $request = null): bool
     {
         if (! $actor) {

@@ -449,6 +449,8 @@ class ListingPayload
             'phone' => $user->phone,
             'wallet_balance_cents' => $cents,
             'wallet_balance_label' => Money::euros($cents),
+            'can_top_up' => ActingProfile::canUseWallet($user),
+            'can_spend' => ActingProfile::canSpend($user),
             'acting' => $acting ? [
                 'type' => 'company',
                 'id' => $acting->id,

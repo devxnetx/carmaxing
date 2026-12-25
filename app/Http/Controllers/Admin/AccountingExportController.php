@@ -8,8 +8,6 @@ use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\StripeAlert;
 use App\Services\Accounting\AccountingPackage;
-use App\Services\Wallet\WalletRefundService;
-use App\Services\Wallet\WalletTopupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,38 +19,43 @@ class AccountingExportController extends Controller
 
     public function index(Request $request): View
     {
+        $data = $request->validate([
+            'year' => ['nullable', 'integer', 'min:2020', 'max:2100'],
+            'month' => ['nullable', 'integer', 'min:1', 'max:12'],
+        ]);
+        // The accountant needs the month that has just ended, so that one opens first.
+        $last = now('Europe/Sofia')->subMonthNoOverflow();
+        $year = (int) ($data['year'] ?? $last->year);
+        $month = (int) ($data['month'] ?? $last->month);
+
         return view('admin.accounting.exports', [
-            'year' => (int) $request->input('year', now('Europe/Sofia')->year),
-            'month' => (int) $request->input('month', now('Europe/Sofia')->month),
+            'year' => $year,
+            'month' => $month,
             'settings' => CompanySetting::current(),
+            'real' => $this->package->month($year, $month, false),
+            'test' => $this->package->month($year, $month, true),
             'alerts' => StripeAlert::query()->latest('id')->limit(20)->get(),
             'failedInvoices' => Invoice::query()->whereNotNull('mail_failed_at')->latest('mail_failed_at')->limit(20)->get(),
             'failedNotes' => CreditNote::query()->whereNotNull('mail_failed_at')->latest('mail_failed_at')->limit(20)->get(),
         ]);
     }
 
-    public function resendInvoice(Invoice $invoice, WalletTopupService $topups): RedirectResponse
-    {
-        $topups->sendInvoice($invoice);
-
-        return back()->with('success', __('admin.accounting_mail_resent'));
-    }
-
-    public function resendCreditNote(CreditNote $creditNote, WalletRefundService $refunds): RedirectResponse
-    {
-        $refunds->send($creditNote);
-
-        return back()->with('success', __('admin.accounting_mail_resent'));
-    }
-
     public function send(Request $request): RedirectResponse
     {
         [$year, $month] = $this->period($request);
-        $this->package->send($year, $month, true);
+        $this->package->send($year, $month, $request->boolean('test'));
 
         return redirect()
             ->route('admin.accounting.exports', ['year' => $year, 'month' => $month])
-            ->with('success', __('admin.accounting_sent'));
+            ->with('success', __('admin.accounting_sent', ['email' => CompanySetting::current()->accountant_email]));
+    }
+
+    public function downloadNow(Request $request): BinaryFileResponse
+    {
+        [$year, $month] = $this->period($request);
+        $path = $this->package->archive($year, $month, $request->boolean('test'));
+
+        return response()->download($path, basename($path));
     }
 
     public function samples(Request $request): RedirectResponse
@@ -70,7 +73,7 @@ class AccountingExportController extends Controller
     public function download(Request $request, int $year, int $month): BinaryFileResponse
     {
         abort_unless($request->hasValidSignature(), 403);
-        $path = $this->package->packagePath($year, $month);
+        $path = $this->package->packagePath($year, $month, $request->boolean('test'));
         abort_unless(is_file($path), 404);
 
         return response()->download($path, basename($path));

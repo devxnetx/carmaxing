@@ -31,6 +31,9 @@
     <p class="px-3 pb-1 pt-4 text-xs font-semibold text-[var(--color-text-muted)]">{{ $area['label'] }}</p>
     @foreach($area['items'] as $link)
         @php $active = AdminNavigation::isActive($link); @endphp
+        @if(! empty($link['group']))
+            <p class="px-3 pb-0.5 pt-2 text-xs text-[var(--color-text-muted)]">{{ $link['group'] }}</p>
+        @endif
         <a
             href="{{ AdminNavigation::href($link) }}"
             @if(! empty($link['external'])) target="_blank" rel="noopener noreferrer" @endif
@@ -42,6 +45,9 @@
         >
             <x-icon :name="$link['icon']" class="h-4 w-4 shrink-0" />
             <span>{{ $link['label'] }}</span>
+            @if(! empty($link['badge']))
+                <span class="ml-auto rounded-full bg-red-600 px-2 text-xs font-bold text-white">{{ $link['badge'] }}</span>
+            @endif
         </a>
     @endforeach
 @endforeach

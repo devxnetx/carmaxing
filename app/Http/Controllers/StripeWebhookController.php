@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\StripeAlert;
 use App\Models\WalletTopup;
 use App\Services\Ads\AdCampaignCheckout;
 use App\Services\Promotions\PromotionCheckout;
 use App\Services\Wallet\WalletDisputeService;
 use App\Services\Wallet\WalletPayoutService;
+use App\Services\Wallet\WalletRefundDesk;
 use App\Services\Wallet\WalletRefundService;
 use App\Services\Wallet\WalletTopupService;
+use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Stripe\Webhook;
@@ -22,6 +25,7 @@ class StripeWebhookController extends Controller
         private WalletRefundService $refunds,
         private WalletDisputeService $disputes,
         private WalletPayoutService $payouts,
+        private WalletRefundDesk $desk,
     ) {}
 
     public function store(Request $request): JsonResponse
@@ -81,7 +85,36 @@ class StripeWebhookController extends Controller
 
             if ($topup?->stripe_checkout_session_id) {
                 $this->topups->confirm($topup->stripe_checkout_session_id);
+            } elseif ($topup?->isBankTransfer()) {
+                $this->topups->confirmIntent((string) $object->id);
             }
+        }
+
+        if ($event->type === 'payment_intent.partially_funded' && $this->meta($object, 'purpose') === 'wallet_topup') {
+            $topup = WalletTopup::query()->find($this->meta($object, 'wallet_topup_id'));
+            $left = Money::euros((int) ($object->amount_remaining ?? 0));
+            StripeAlert::notify(
+                'transfer_too_small',
+                (string) ($event->id ?? $object->id),
+                'Преводът по проформа '.$topup?->proforma_number.' е по-малък от нужното. Остават '.$left.'. Помолете клиента да преведе остатъка със същото основание.',
+                $topup?->user_id,
+            );
+        }
+
+        if ($event->type === 'cash_balance.funds_available') {
+            StripeAlert::notify(
+                'transfer_unmatched',
+                (string) ($event->id ?? ''),
+                'В Stripe има банков превод, който не е свързан с проформа. Отворете клиента '.$this->stringId($object->customer ?? null).' в Stripe и свържете парите с плащане или ги върнете.',
+            );
+        }
+
+        if ($event->type === 'refund.failed') {
+            StripeAlert::notify(
+                'refund_failed',
+                (string) ($object->id ?? ''),
+                'Stripe не успя да върне парите по възстановяване '.($object->id ?? '').'. Кредитното известие вече е издадено, затова върнете сумата по друг начин и кажете на счетоводителя.',
+            );
         }
 
         if ($event->type === 'charge.refunded') {
@@ -91,12 +124,16 @@ class StripeWebhookController extends Controller
             if ($refundId) {
                 $intent = $object->payment_intent ?? null;
                 $intentId = is_object($intent) ? ($intent->id ?? null) : $intent;
-                $this->refunds->apply(
+                $note = $this->refunds->apply(
                     (string) ($object->id ?? ''),
                     $amount,
                     $refundId,
                     is_string($intentId) ? $intentId : null,
                 );
+
+                if ($note) {
+                    $this->desk->settle($note);
+                }
             }
         }
 

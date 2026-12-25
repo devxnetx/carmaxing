@@ -24,10 +24,12 @@ class AccountingPackage
 
     public function __construct(
         private FiscalDocument $documents,
-        private FiscalNumbers $numbers,
+        private NraAuditFile $audit,
+        private WalletMovements $movements,
     ) {}
 
-    public function send(int $year, int $month, bool $includeSamples): void
+    /** Real documents and test documents never travel in the same package. */
+    public function send(int $year, int $month, bool $test): void
     {
         $settings = CompanySetting::current();
         $email = trim((string) $settings->accountant_email);
@@ -36,21 +38,26 @@ class AccountingPackage
             return;
         }
 
-        $built = $this->build($year, $month, $includeSamples);
-        $key = sprintf('%04d-%02d', $year, $month);
-        $subject = '['.$settings->company_name.'] - Accounting Package - '.$key;
+        $built = $this->build($year, $month, $test);
+        $subject = ($test ? '[ТЕСТ] ' : '').$settings->company_name.': счетоводен пакет за '.sprintf('%02d.%04d', $month, $year);
         $download = null;
-        $files = $built['files'];
 
-        if ($this->bytes($files) > self::MAX_ATTACHMENT_BYTES) {
-            $this->writeZip($this->packagePath($year, $month), $files);
+        if ($this->bytes($built['files']) > self::MAX_ATTACHMENT_BYTES) {
+            $this->store($year, $month, $test, $built['files']);
             $download = URL::temporarySignedRoute('accounting.package', now()->addDays(14), [
                 'year' => $year,
                 'month' => $month,
+                'test' => $test ? 1 : 0,
             ]);
         }
 
-        Mail::to($email)->send(new AccountingPackageMail($subject, $built['body'], $files, $download));
+        Mail::to($email)->send(new AccountingPackageMail($subject, $built['body'], $built['files'], $download));
+    }
+
+    /** One archive with everything, for the download button. */
+    public function archive(int $year, int $month, bool $test): string
+    {
+        return $this->store($year, $month, $test, $this->build($year, $month, $test)['files']);
     }
 
     public function generateSample(int $year, int $month, User $admin): ?Invoice
@@ -72,7 +79,9 @@ class AccountingPackage
         return DB::transaction(function () use ($admin, $quote, $wall) {
             return Invoice::query()->create([
                 'user_id' => $admin->id,
-                'number' => $this->nextSampleNumber(),
+                'number' => $number = $this->nextSampleNumber(),
+                'order_number' => $number,
+                'seller' => CompanySetting::current()->seller(),
                 'issue_date' => $wall->toDateString(),
                 'tax_event_date' => $wall->toDateString(),
                 'issued_at' => $wall->copy()->utc(),
@@ -81,9 +90,10 @@ class AccountingPackage
                 'vat_rate' => $quote['rate'],
                 'vat_cents' => $quote['vat'],
                 'gross_cents' => $quote['gross'],
-                'payment_method' => 'STRIPE_CARD',
+                'payment_method' => Invoice::CARD,
                 'customer_type' => 'b2c',
-                'customer_name' => 'SAMPLE CUSTOMER',
+                'customer_name' => 'Примерен Клиент',
+                'customer_address' => 'гр. София, ул. Примерна 1',
                 'customer_country' => 'BG',
                 'customer_email' => $admin->email,
                 'stripe_payment_intent_id' => 'pi_sample_'.Str::lower(Str::random(8)),
@@ -93,51 +103,40 @@ class AccountingPackage
         });
     }
 
-    public function packagePath(int $year, int $month): string
+    public function packagePath(int $year, int $month, bool $test = false): string
     {
-        return storage_path('app/accounting/accounting_'.sprintf('%04d_%02d', $year, $month).'.zip');
+        return storage_path('app/accounting/accounting_'.sprintf('%04d_%02d', $year, $month).($test ? '_test' : '').'.zip');
     }
 
     /**
-     * @return array{files: list<array{name: string, contents: string, mime: string}>, body: string}
+     * Numbers for one month, also for the admin page.
+     *
+     * @return array{invoices: Collection<int, Invoice>, notes: Collection<int, CreditNote>, payouts: Collection<int, StripePayout>, net: int, vat: int, gross: int, refunded: int, fees: int, paid_out: int}
      */
-    public function build(int $year, int $month, bool $includeSamples): array
+    public function month(int $year, int $month, bool $test): array
     {
         [$start, $end] = $this->bounds($year, $month);
-        $settings = CompanySetting::current();
+        $kind = fn ($query) => $test
+            ? $query->where(fn ($query) => $query->where('is_sample', true)->orWhere('is_test', true))
+            : $query->where('is_sample', false)->where('is_test', false);
+
         $invoices = Invoice::query()
             ->where('issued_at', '>=', $start)
             ->where('issued_at', '<', $end)
-            ->when(! $includeSamples, fn ($query) => $query->where('is_sample', false))
+            ->where($kind)
             ->orderBy('number')
             ->get();
         $notes = CreditNote::query()
             ->with('invoice')
             ->where('issued_at', '>=', $start)
             ->where('issued_at', '<', $end)
-            ->whereHas('invoice', function ($query) use ($includeSamples) {
-                if (! $includeSamples) {
-                    $query->where('is_sample', false);
-                }
-            })
+            ->whereHas('invoice', $kind)
             ->orderBy('number')
             ->get();
-
-        $stamp = sprintf('%04d_%02d', $year, $month);
-        $pdfs = [];
-
-        foreach ($invoices as $invoice) {
-            $pdfs[$this->pdfName($invoice->issued_at, 'INV', $invoice->number)] = $this->documents->invoicePdf($invoice);
-        }
-
-        foreach ($notes as $note) {
-            $pdfs[$this->pdfName($note->issued_at, 'CN', $note->number)] = $this->documents->creditNotePdf($note);
-        }
-
         $payoutIds = $invoices->pluck('stripe_payout_id')->filter()->unique()->values();
-        $payouts = StripePayout::query()
+        $payouts = $test ? new Collection : StripePayout::query()
             ->where(function ($query) use ($start, $end, $payoutIds) {
-                $query->where('paid_at', '>=', $start)->where('paid_at', '<', $end);
+                $query->where(fn ($query) => $query->where('paid_at', '>=', $start)->where('paid_at', '<', $end));
 
                 if ($payoutIds->isNotEmpty()) {
                     $query->orWhereIn('stripe_payout_id', $payoutIds);
@@ -146,42 +145,91 @@ class AccountingPackage
             ->orderBy('id')
             ->get();
 
-        $files = [
-            [
-                'name' => 'invoices_'.$stamp.'.zip',
-                'contents' => $this->zipBytes($pdfs),
-                'mime' => 'application/zip',
-            ],
-            [
-                'name' => 'sales_ledger_'.$stamp.'.csv',
-                'contents' => $this->ledger($invoices, $notes),
-                'mime' => 'text/csv',
-            ],
-            [
-                'name' => 'nra_audit_'.$stamp.'.xml',
-                'contents' => $this->audit($settings, $year, $month, $invoices, $notes),
-                'mime' => 'application/xml',
-            ],
-            [
-                'name' => 'stripe_payouts_'.$stamp.'.csv',
-                'contents' => $this->payouts($payouts),
-                'mime' => 'text/csv',
-            ],
+        return [
+            'invoices' => $invoices,
+            'notes' => $notes,
+            'payouts' => $payouts,
+            'net' => (int) $invoices->sum('net_cents') - (int) $notes->sum('net_cents'),
+            'vat' => (int) $invoices->sum('vat_cents') - (int) $notes->sum('vat_cents'),
+            'gross' => (int) $invoices->sum('gross_cents') - (int) $notes->sum('gross_cents'),
+            'refunded' => (int) $notes->sum('gross_cents'),
+            'fees' => (int) $invoices->sum('stripe_fee_cents'),
+            'paid_out' => (int) $payouts->sum('net_cents'),
         ];
+    }
 
-        $gross = (int) $invoices->sum('gross_cents') - (int) $notes->sum('gross_cents');
-        $vat = (int) $invoices->sum('vat_cents') - (int) $notes->sum('vat_cents');
-        $fees = (int) $invoices->sum('stripe_fee_cents');
-        $netPayouts = (int) $payouts->sum('net_cents');
-        $body = $settings->company_name.' - Accounting Package - '.sprintf('%04d-%02d', $year, $month)."\n\n"
-            .'Total gross: '.Money::euros($gross)."\n"
-            .'Total VAT: '.Money::euros($vat)."\n"
-            .'Total Stripe fees: '.Money::euros($fees)."\n"
-            .'Total net payouts: '.Money::euros($netPayouts)."\n"
-            .'Invoices: '.$invoices->count()."\n\n"
-            .'The XML follows the public Annex 38 field names. It is not an NRA-certified file.';
+    /**
+     * @return array{files: list<array{name: string, contents: string, mime: string}>, body: string}
+     */
+    public function build(int $year, int $month, bool $test): array
+    {
+        [$start, $end] = $this->bounds($year, $month);
+        $settings = CompanySetting::current();
+        $data = $this->month($year, $month, $test);
+        $stamp = sprintf('%04d_%02d', $year, $month);
+        $files = [];
+        $pdfs = [];
 
-        return ['files' => $files, 'body' => $body];
+        foreach ($data['invoices'] as $invoice) {
+            $pdfs[$this->documents->invoiceName($invoice)] = $this->documents->invoicePdf($invoice);
+        }
+
+        foreach ($data['notes'] as $note) {
+            $pdfs[$this->documents->creditNoteName($note)] = $this->documents->creditNotePdf($note);
+        }
+
+        if ($pdfs !== []) {
+            $files[] = ['name' => 'fakturi_'.$stamp.'.zip', 'contents' => $this->zipBytes($pdfs), 'mime' => 'application/zip'];
+        }
+
+        $files[] = ['name' => 'prodazhbi_'.$stamp.'.csv', 'contents' => $this->sales($data['invoices'], $data['notes']), 'mime' => 'text/csv'];
+        $hasSales = $data['invoices']->isNotEmpty() || $data['notes']->isNotEmpty();
+        $hasAudit = $hasSales && ($test || trim((string) $settings->nra_eshop_number) !== '');
+
+        if ($hasAudit) {
+            $files[] = [
+                'name' => 'nap_audit_'.$stamp.'.xml',
+                'contents' => $this->audit->build($settings, $year, $month, $data['invoices'], $data['notes']),
+                'mime' => 'application/xml',
+            ];
+        }
+
+        // Balances and payouts belong to the real books only.
+        if (! $test) {
+            $files[] = ['name' => 'balansi_'.$stamp.'.csv', 'contents' => $this->balances($this->movements->between($start, $end)), 'mime' => 'text/csv'];
+            $files[] = ['name' => 'stripe_prevodi_'.$stamp.'.csv', 'contents' => $this->payouts($data['payouts']), 'mime' => 'text/csv'];
+        }
+
+        return ['files' => $files, 'body' => $this->body($settings, $year, $month, $test, $data, $hasSales, $hasAudit)];
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function body(CompanySetting $settings, int $year, int $month, bool $test, array $data, bool $hasSales, bool $hasAudit): string
+    {
+        $due = Carbon::create($year, $month, 15)->addMonthNoOverflow()->format('d.m.Y');
+        $lines = array_filter([
+            $test ? 'ТЕСТОВИ ДОКУМЕНТИ. Не се осчетоводяват.'."\n" : null,
+            $settings->company_name.($settings->company_eik ? ', ЕИК '.$settings->company_eik : ''),
+            'Счетоводен пакет за '.sprintf('%02d.%04d', $month, $year)."\n",
+            'Фактури: '.$data['invoices']->count(),
+            'Кредитни известия: '.$data['notes']->count(),
+            'Данъчна основа: '.Money::amount($data['net']).' EUR',
+            'ДДС: '.Money::amount($data['vat']).' EUR',
+            'Общо: '.Money::amount($data['gross']).' EUR',
+            'Такси на Stripe: '.Money::amount($data['fees']).' EUR',
+            'Преведено от Stripe по банковата сметка: '.Money::amount($data['paid_out'])." EUR\n",
+            'В пакета:',
+            $hasSales ? '• fakturi: всички фактури и кредитни известия в PDF' : null,
+            '• prodazhbi: дневник на продажбите за Excel, кредитните известия са с минус',
+            $hasAudit ? '• nap_audit: одиторски файл за НАП по Приложение 38 от Наредба Н-18' : null,
+            $test ? null : '• balansi: предплатени суми по клиенти, заредено, използвано, върнато и остатък',
+            $test ? null : '• stripe_prevodi: преводите от Stripe към банковата сметка',
+            $hasAudit && ! $test ? "\n".'Срок: качете nap_audit в портала на НАП с КЕП до '.$due.'.' : null,
+            ! $hasSales ? "\n".'Няма продажби за месеца, затова няма одиторски файл за НАП.' : null,
+            $hasSales && ! $hasAudit ? "\n".'Няма одиторски файл, защото в настройките липсва уникалният номер на е-магазина (RF).' : null,
+        ], fn (?string $line) => $line !== null);
+
+        return implode("\n", $lines);
     }
 
     /** @return array{0: Carbon, 1: Carbon} */
@@ -208,157 +256,117 @@ class AccountingPackage
         return 'TEST-'.str_pad((string) $next, 3, '0', STR_PAD_LEFT);
     }
 
-    private function pdfName(mixed $issuedAt, string $kind, string $number): string
-    {
-        $date = $issuedAt?->timezone('Europe/Sofia')->format('Y-m-d') ?? now()->format('Y-m-d');
-
-        return $date.'_'.$kind.'-'.$number.'.pdf';
-    }
-
-    /** @param  Collection<int, Invoice>  $invoices
+    /**
+     * @param  Collection<int, Invoice>  $invoices
      * @param  Collection<int, CreditNote>  $notes
      */
-    private function ledger($invoices, $notes): string
+    private function sales(Collection $invoices, Collection $notes): string
     {
         $rows = [[
-            'Invoice Number', 'Type', 'Issue Date', 'Tax Event Date', 'Customer Type', 'Customer Name',
-            'EIK', 'VAT Number', 'Country', 'Net Amount (EUR)', 'VAT Rate', 'VAT Amount (EUR)',
-            'Gross Amount (EUR)', 'Stripe PaymentIntent ID', 'Stripe Charge ID', 'Stripe Fee', 'Stripe Payout ID',
+            'Код на документа', 'Документ', 'Номер', 'Дата', 'Дата на данъчно събитие', 'Към фактура', 'Причина',
+            'Вид клиент', 'Клиент', 'ЕИК', 'ДДС номер', 'МОЛ', 'Адрес', 'Държава', 'Услуга',
+            'Данъчна основа', 'ДДС %', 'ДДС', 'Общо', 'Валута', 'Основание без ДДС', 'Начин на плащане',
+            'Поръчка', 'Транзакция', 'Такса Stripe', 'Превод от Stripe',
         ]];
 
         foreach ($invoices as $invoice) {
-            $rows[] = [
-                $invoice->number,
-                'Invoice',
-                $invoice->issue_date?->format('Y-m-d'),
-                $invoice->tax_event_date?->format('Y-m-d'),
-                strtoupper((string) $invoice->customer_type),
-                $invoice->customer_name,
-                $invoice->customer_eik,
-                $invoice->customer_vat_number,
-                $invoice->customer_country,
-                Money::amount($invoice->net_cents),
-                $invoice->vat_rate,
-                Money::amount($invoice->vat_cents),
-                Money::amount($invoice->gross_cents),
-                $invoice->stripe_payment_intent_id,
-                $invoice->stripe_charge_id,
-                $invoice->stripe_fee_cents === null ? '' : Money::amount((int) $invoice->stripe_fee_cents),
-                $invoice->stripe_payout_id,
-            ];
+            $rows[] = $this->sale($invoice, $invoice, '01', 'Фактура', 1, $invoice->tax_event_date, '', '', $invoice->transactionReference());
         }
 
         foreach ($notes as $note) {
-            $invoice = $note->invoice;
-            $rows[] = [
-                $note->number,
-                'Credit note',
-                $note->issue_date?->format('Y-m-d'),
-                $note->issue_date?->format('Y-m-d'),
-                strtoupper((string) $invoice->customer_type),
-                $invoice->customer_name,
-                $invoice->customer_eik,
-                $invoice->customer_vat_number,
-                $invoice->customer_country,
-                Money::amount($note->net_cents),
-                $note->vat_rate,
-                Money::amount($note->vat_cents),
-                Money::amount($note->gross_cents),
-                $invoice->stripe_payment_intent_id,
-                $note->stripe_charge_id,
-                '',
-                $invoice->stripe_payout_id,
-            ];
+            $rows[] = $this->sale($note, $note->invoice, '03', 'Кредитно известие', -1, $note->issue_date, $note->invoice->number, (string) $note->reason, (string) ($note->stripe_refund_id ?: $note->bank_reference));
         }
+
+        return $this->csv($rows);
+    }
+
+    /** @return list<mixed> */
+    private function sale(Invoice|CreditNote $document, Invoice $invoice, string $code, string $kind, int $sign, mixed $taxEvent, string $original, string $reason, string $transaction): array
+    {
+        $isInvoice = $document instanceof Invoice;
+
+        return [
+            $code, $kind, $document->number,
+            $document->issue_date?->format('d.m.Y'),
+            $taxEvent?->format('d.m.Y'),
+            $original, $reason,
+            $invoice->customer_type === 'b2b' ? 'Фирма' : 'Физическо лице',
+            $invoice->customer_name, $invoice->customer_eik, $invoice->customer_vat_number, $invoice->customer_mol,
+            $invoice->customer_address, $invoice->customer_country, FiscalDocument::LINE,
+            $this->number($sign * (int) $document->net_cents),
+            (int) $document->vat_rate,
+            $this->number($sign * (int) $document->vat_cents),
+            $this->number($sign * (int) $document->gross_cents),
+            'EUR',
+            (int) $document->vat_rate === 0 ? FiscalDocument::NO_VAT : '',
+            $invoice->isBankTransfer() ? 'Банков превод' : 'Карта (Stripe)',
+            $invoice->order_number, $transaction,
+            $isInvoice && $invoice->stripe_fee_cents !== null ? $this->number((int) $invoice->stripe_fee_cents) : '',
+            $isInvoice ? $invoice->stripe_payout_id : '',
+        ];
+    }
+
+    /** @param  Collection<int, array<string, mixed>>  $customers */
+    private function balances(Collection $customers): string
+    {
+        $rows = [[
+            'Клиент', 'ЕИК', 'Начален остатък', 'Заредено', 'Спонсориране', 'Качване най-отгоре', 'Подновяване',
+            'Банери', 'Подновяване на търг', 'Върнато', 'Други', 'Краен остатък',
+        ]];
+        $line = fn (string $name, string $eik, Collection $of) => [
+            $name, $eik,
+            $this->number((int) $of->sum('opening')),
+            $this->number((int) $of->sum('topup')),
+            ...array_map(fn (string $reason) => $this->number((int) $of->sum('spent.'.$reason)), WalletMovements::SPENT),
+            $this->number((int) $of->sum('refund')),
+            $this->number((int) $of->sum('other')),
+            $this->number((int) $of->sum('closing')),
+        ];
+
+        foreach ($customers as $customer) {
+            $rows[] = $line($customer['customer'], $customer['eik'], new Collection([$customer]));
+        }
+
+        $rows[] = $line('ОБЩО', '', $customers);
 
         return $this->csv($rows);
     }
 
     /** @param  Collection<int, StripePayout>  $payouts */
-    private function payouts($payouts): string
+    private function payouts(Collection $payouts): string
     {
-        $rows = [['Payout ID', 'Gross Sales (EUR)', 'Stripe Fees (EUR)', 'Net Deposit (EUR)', 'Paid At']];
+        $rows = [['Превод от Stripe', 'Плащания от клиенти', 'Такси на Stripe', 'Получено по сметката', 'Дата']];
 
         foreach ($payouts as $payout) {
             $rows[] = [
                 $payout->stripe_payout_id,
-                Money::amount((int) $payout->gross_cents),
-                Money::amount((int) $payout->fee_cents),
-                Money::amount((int) $payout->net_cents),
-                $payout->paid_at?->timezone('Europe/Sofia')->format('Y-m-d H:i:s'),
+                $this->number((int) $payout->gross_cents),
+                $this->number((int) $payout->fee_cents),
+                $this->number((int) $payout->net_cents),
+                $payout->paid_at?->timezone('Europe/Sofia')->format('d.m.Y H:i'),
             ];
         }
 
         return $this->csv($rows);
     }
 
+    private function number(int $cents): string
+    {
+        return number_format($cents / 100, 2, ',', '');
+    }
+
     /**
-     * Field names follow the public NRA Annex 38 shape. This file is not a certified submission.
+     * Bulgarian Excel opens this with a double click: UTF-8 mark, semicolons and decimal commas.
      *
-     * @param  Collection<int, Invoice>  $invoices
-     * @param  Collection<int, CreditNote>  $notes
+     * @param  list<list<mixed>>  $rows
      */
-    private function audit(CompanySetting $settings, int $year, int $month, $invoices, $notes): string
-    {
-        $domain = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost';
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n<audit>\n";
-        $xml .= $this->tag('eik', (string) $settings->company_eik);
-        $xml .= $this->tag('e_shop_n', (string) $settings->nra_eshop_number);
-        $xml .= $this->tag('domain', $domain);
-        $xml .= $this->tag('creation_date', now()->timezone('Europe/Sofia')->format('Y-m-d'));
-        $xml .= $this->tag('mon', sprintf('%02d', $month));
-        $xml .= $this->tag('god', (string) $year);
-
-        $ordinal = 1;
-
-        foreach ($invoices as $invoice) {
-            $xml .= $this->order($ordinal++, $invoice->number, $invoice->issue_date?->format('Y-m-d'), $invoice->net_cents, (int) $invoice->vat_rate, $invoice->vat_cents, $invoice->gross_cents, (string) $settings->virtual_pos_number, (string) ($invoice->stripe_charge_id ?: $invoice->stripe_payment_intent_id));
-        }
-
-        foreach ($notes as $note) {
-            $xml .= $this->order($ordinal++, $note->number, $note->issue_date?->format('Y-m-d'), -$note->net_cents, (int) $note->vat_rate, -$note->vat_cents, -$note->gross_cents, (string) $settings->virtual_pos_number, (string) $note->stripe_charge_id);
-        }
-
-        return $xml."</audit>\n";
-    }
-
-    private function order(int $ordinal, string $number, ?string $date, int $net, int $rate, int $vat, int $gross, string $pos, string $transaction): string
-    {
-        $art = '<art>'
-            .$this->tag('art_name', FiscalDocument::LINE)
-            .$this->tag('art_quant', '1')
-            .$this->tag('art_price', Money::amount($net))
-            .$this->tag('art_vat_rate', (string) $rate)
-            .$this->tag('art_vat', Money::amount($vat))
-            .$this->tag('art_sum', Money::amount($gross))
-            ."</art>\n";
-
-        return "<orderenum>\n"
-            .$this->tag('ord_n', (string) $ordinal)
-            .$this->tag('doc_n', $number)
-            .$this->tag('doc_date', (string) $date)
-            .$art
-            .$this->tag('ord_total1', Money::amount($net))
-            .$this->tag('ord_vat', Money::amount($vat))
-            .$this->tag('ord_total2', Money::amount($gross))
-            .$this->tag('paym', '2')
-            .$this->tag('pos_n', $pos)
-            .$this->tag('trans_n', $transaction)
-            ."</orderenum>\n";
-    }
-
-    private function tag(string $name, string $value): string
-    {
-        return '<'.$name.'>'.htmlspecialchars($value, ENT_XML1).'</'.$name.">\n";
-    }
-
-    /** @param  list<list<mixed>>  $rows */
     private function csv(array $rows): string
     {
         $handle = fopen('php://temp', 'r+');
+        fwrite($handle, "\u{FEFF}");
 
         foreach ($rows as $row) {
-            fputcsv($handle, $row);
+            fputcsv($handle, array_map($this->cell(...), $row), ';', '"', '');
         }
 
         rewind($handle);
@@ -366,6 +374,14 @@ class AccountingPackage
         fclose($handle);
 
         return $csv;
+    }
+
+    /** Customers type their own names, so a cell must never start as an Excel formula. */
+    private function cell(mixed $value): string
+    {
+        $text = (string) $value;
+
+        return preg_match('/^[=+@\t\r]|^-(?![\d,.]+$)/', $text) === 1 ? "'".$text : $text;
     }
 
     /** @param  array<string, string>  $pdfs */
@@ -387,8 +403,9 @@ class AccountingPackage
     }
 
     /** @param  list<array{name: string, contents: string, mime: string}>  $files */
-    private function writeZip(string $path, array $files): void
+    private function store(int $year, int $month, bool $test, array $files): string
     {
+        $path = $this->packagePath($year, $month, $test);
         $dir = dirname($path);
 
         if (! is_dir($dir)) {
@@ -403,6 +420,8 @@ class AccountingPackage
         }
 
         $zip->close();
+
+        return $path;
     }
 
     /** @param  list<array{contents: string}>  $files */

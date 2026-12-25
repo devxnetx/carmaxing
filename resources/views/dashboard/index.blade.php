@@ -61,6 +61,12 @@
                     <div class="truncate text-xl font-bold">{{ $user->name }}</div>
                     <div class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.private_seller') }}</div>
                 </div>
+                @if(\App\Support\ActingProfile::canUseWallet($user))
+                    <div class="ml-auto flex flex-wrap items-center justify-end gap-3">
+                        <span class="text-sm font-semibold">{{ __('messages.balance') }}: {{ \App\Support\Money::euros((int) $user->wallet_balance_cents) }}</span>
+                        <a href="{{ route('wallet.show') }}" class="btn-primary">{{ __('messages.top_up') }}</a>
+                    </div>
+                @endif
             </div>
         </div>
     @endif
@@ -278,7 +284,7 @@
         .desk-car-menu > * + * { border-top: 1px solid var(--color-border); }
     </style>
 
-    @if(\App\Support\ActingProfile::companyMenu($user))
+    @if(\App\Support\ActingProfile::canSpend($user))
     <div
         x-show="boostOpen"
         x-cloak

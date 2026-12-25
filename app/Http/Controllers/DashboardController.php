@@ -51,7 +51,7 @@ class DashboardController extends Controller
 
         $promotionPlans = collect();
         $openBoost = null;
-        if (ActingProfile::companyMenu($user)) {
+        if (ActingProfile::canSpend($user)) {
             $promotionPlans = PromotionPlan::query()
                 ->where('is_active', true)
                 ->orderByDesc('priority')

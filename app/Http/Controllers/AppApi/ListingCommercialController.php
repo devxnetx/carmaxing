@@ -34,7 +34,7 @@ class ListingCommercialController extends Controller
             $action($listing);
         } catch (PromotionCheckoutException $exception) {
             $status = match ($exception->translationKey) {
-                'boost_forbidden', 'bump_company_only', 'listing_renewal_company_only' => 403,
+                'boost_forbidden' => 403,
                 default => 422,
             };
 

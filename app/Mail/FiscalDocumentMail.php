@@ -17,6 +17,8 @@ class FiscalDocumentMail extends Mailable
         public string $pdf,
         public string $filename,
         public string $headline,
+        public ?string $withdrawUrl = null,
+        public ?string $withdrawUntil = null,
     ) {}
 
     public function envelope(): Envelope

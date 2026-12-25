@@ -6,6 +6,7 @@
     $owns = \App\Support\ActingProfile::owns($user);
     $canSwitch = \App\Support\ActingProfile::canSwitch($user);
     $canTopUp = \App\Support\ActingProfile::canTopUp($user);
+    $canUseWallet = \App\Support\ActingProfile::canUseWallet($user);
     $staff = $companyMenu && $acting && ! $owns;
     $walletUser = $acting ? (\App\Support\ActingProfile::principal($user) ?? $user) : $user;
     $dealer = $acting ?: ($owns ? $user->company : null);
@@ -37,10 +38,10 @@
     >
         <div class="border-b border-[var(--color-border)] px-4 py-3">
             <div class="truncate font-medium">{{ $user->name }}</div>
-            @if($companyMenu)
+            @if($companyMenu || $canUseWallet)
                 <div class="mt-1 flex items-center justify-between gap-2">
                     <span class="text-sm font-semibold">{{ \App\Support\Money::euros((int) $walletUser->wallet_balance_cents) }}</span>
-                    @if($canTopUp)
+                    @if($canUseWallet)
                         <a href="{{ route('wallet.show') }}" class="text-sm font-semibold text-brand-600">{{ __('messages.top_up') }}</a>
                     @endif
                 </div>

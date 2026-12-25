@@ -48,11 +48,11 @@ class ProfileController extends Controller
 
         $windows = app(ListingAnalyticsService::class)->windows($ids);
         $life = app(ListingLifecycle::class);
-        $company = ActingProfile::companyMenu($request->user());
+        $canSpend = ActingProfile::canSpend($request->user());
         $bumpPrice = Money::euros($life->bumpPriceCents());
         $renewalPrice = Money::euros($life->renewalPriceCents());
         $payload = ListingPayload::page($page, $favorited);
-        $payload['data'] = $page->getCollection()->values()->map(function (Listing $listing, int $index) use ($payload, $windows, $company, $bumpPrice, $renewalPrice) {
+        $payload['data'] = $page->getCollection()->values()->map(function (Listing $listing, int $index) use ($payload, $windows, $canSpend, $bumpPrice, $renewalPrice) {
             $recent = $windows[(int) $listing->id];
 
             return [
@@ -67,9 +67,9 @@ class ProfileController extends Controller
                 'expires_at' => $listing->expires_at?->toIso8601String(),
                 'free_renewal_used' => (bool) $listing->free_renewal_used,
                 'ad_expired' => $listing->adExpired(),
-                'can_bump' => $company && $listing->status?->isPublic() && ! $listing->adExpired(),
+                'can_bump' => $canSpend && $listing->status?->isPublic() && ! $listing->adExpired(),
                 'can_renew_free' => ! $listing->free_renewal_used && $listing->expires_at !== null && $listing->status !== ListingStatus::Sold,
-                'can_renew_paid' => $company && $listing->free_renewal_used && $listing->status !== ListingStatus::Sold,
+                'can_renew_paid' => $canSpend && $listing->free_renewal_used && $listing->status !== ListingStatus::Sold,
                 'bump_price_label' => $bumpPrice,
                 'renewal_price_label' => $renewalPrice,
             ];

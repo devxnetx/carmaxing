@@ -100,7 +100,7 @@ return [
 
     'terms' => [
         'title' => 'Terms of Service',
-        'updated' => '20 June 2026',
+        'updated' => '25 December 2026',
         'sections' => [
             [
                 'heading' => '1. Scope',
@@ -159,6 +159,15 @@ return [
                 'paragraphs' => [
                     'Bulgarian law applies to matters not covered here. Disputes are resolved by the competent Bulgarian courts.',
                     'If we change these terms, we will publish an updated version on this page with a new date. Continued use after changes means acceptance.',
+                ],
+            ],
+            [
+                'heading' => '9. Balance, payments and refunds',
+                'paragraphs' => [
+                    'Listings are published under the conditions and prices shown on the site. Paid services are paid from a prepaid balance. The balance is valid only for CARMAXING services, is not electronic money and cannot be transferred to another user.',
+                    'You can top up by bank card or bank transfer. For a bank transfer you receive a pro forma invoice, and the invoice is issued once we receive the money.',
+                    'If you are a consumer (private person), you can withdraw within 14 days of the top-up without giving a reason, using the withdrawal button in Payment history or by writing to us. We return the unspent part within 14 days, the same way it was paid. If you asked to use the balance right away, the part already spent is not returned.',
+                    'If a paid service was not provided through our fault, its value is returned. For companies, unspent balance is returned at the discretion of CARMAXING. A credit note is issued for every refund.',
                 ],
             ],
         ],

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\WalletRefund;
 use Laravel\Pulse\Pulse;
 
 class AdminNavigation
@@ -69,16 +70,18 @@ class AdminNavigation
                 'label' => __('admin.area_sales'),
                 'description' => __('admin.area_sales_hint'),
                 'icon' => 'store',
-                'url' => route('admin.sales'),
+                'url' => route('admin.billing.index'),
                 'items' => [
-                    ['route' => 'admin.sales', 'label' => __('admin.area_sales'), 'icon' => 'store'],
-                    ['route' => 'admin.sponsorships.index', 'label' => __('admin.sales_active_heading'), 'icon' => 'megaphone'],
-                    ['route' => 'admin.payments.index', 'label' => __('admin.sales_payments_heading'), 'icon' => 'receipt'],
-                    ['route' => 'admin.campaigns.index', 'label' => __('admin.nav_campaigns'), 'icon' => 'image'],
-                    ['route' => 'admin.campaign-prices.edit', 'label' => __('admin.nav_campaign_prices'), 'icon' => 'cog'],
-                    ['route' => 'admin.listing-prices.edit', 'label' => __('admin.nav_listing_prices'), 'icon' => 'receipt'],
+                    ['route' => 'admin.billing.index', 'label' => __('admin.nav_billing'), 'icon' => 'receipt', 'group' => __('admin.group_money'), 'badge' => self::openRefunds()],
+                    ['route' => 'admin.movements', 'label' => __('admin.nav_movements'), 'icon' => 'arrows-up-down'],
+                    ['route' => 'admin.accounting.exports', 'label' => __('admin.nav_accounting_exports'), 'icon' => 'send'],
                     ['route' => 'admin.accounting.edit', 'label' => __('admin.nav_accounting'), 'icon' => 'building'],
-                    ['route' => 'admin.accounting.exports', 'label' => __('admin.nav_accounting_exports'), 'icon' => 'receipt'],
+                    ['route' => 'admin.sponsorships.index', 'label' => __('admin.sales_active_heading'), 'icon' => 'megaphone', 'group' => __('admin.group_sold')],
+                    ['route' => 'admin.payments.index', 'label' => __('admin.sales_payments_heading'), 'icon' => 'clock'],
+                    ['route' => 'admin.campaigns.index', 'label' => __('admin.nav_campaigns'), 'icon' => 'image'],
+                    ['route' => 'admin.sales', 'label' => __('admin.nav_plans'), 'icon' => 'store', 'group' => __('admin.group_prices')],
+                    ['route' => 'admin.listing-prices.edit', 'label' => __('admin.nav_listing_prices'), 'icon' => 'arrow-up'],
+                    ['route' => 'admin.campaign-prices.edit', 'label' => __('admin.nav_campaign_prices'), 'icon' => 'cog'],
                 ],
             ],
         ];
@@ -215,6 +218,12 @@ class AdminNavigation
         ]];
     }
 
+    /** Refunds that wait for an admin. */
+    private static function openRefunds(): int
+    {
+        return WalletRefund::query()->whereIn('status', WalletRefund::OPEN)->count();
+    }
+
     /**
      * @return array<string, string>
      */
@@ -236,6 +245,8 @@ class AdminNavigation
             'admin.settings' => self::DEVELOPER,
             'admin.api-keys' => self::DEVELOPER,
             'admin.logs' => self::DEVELOPER,
+            'admin.billing' => self::SALES,
+            'admin.movements' => self::SALES,
             'admin.sales' => self::SALES,
             'admin.sponsorships' => self::SALES,
             'admin.payments' => self::SALES,

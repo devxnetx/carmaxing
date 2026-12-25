@@ -4,10 +4,7 @@
 
 @section('content')
 <div class="w-full">
-    <div class="mb-8">
-        <h1 class="text-2xl font-bold">{{ __('admin.sales_active_heading') }}</h1>
-        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('admin.sales_active_hint') }}</p>
-    </div>
+    <x-admin-heading :title="__('admin.sales_active_heading')" :hint="__('admin.sales_active_hint')" />
 
     @if($sponsorships->isEmpty())
         <div class="card border border-dashed border-[var(--color-border)] p-8 text-sm text-[var(--color-text-muted)]">{{ __('admin.sales_active_empty') }}</div>
@@ -26,7 +23,7 @@
                     <td class="px-4 py-3">{{ $sponsorship->plan_name }}</td>
                     <td class="px-4 py-3">@include('admin.sales-account', ['user' => $sponsorship->user])</td>
                     <td class="px-4 py-3 font-medium">{{ $sponsorship->timeLeftLabel() }}</td>
-                    <td class="px-4 py-3">{{ $sponsorship->ends_at?->format('d.m.Y H:i') }}</td>
+                    <td class="px-4 py-3">{{ $sponsorship->ends_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') }}</td>
                     <td class="px-4 py-3 text-right">
                         <x-admin-action icon="link" :href="$sponsorship->adminPaymentUrl($perPage)">{{ __('admin.sales_payment_link') }}</x-admin-action>
                     </td>
