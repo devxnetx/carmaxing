@@ -105,7 +105,6 @@ class ComparePresenter
             return __('messages.price_on_request');
         }
 
-        return number_format($listing->price).' '.__('messages.eur')
-            .' / '.number_format($listing->priceInBgn()).' '.__('messages.bgn');
+        return number_format($listing->price).' '.__('messages.eur');
     }
 }

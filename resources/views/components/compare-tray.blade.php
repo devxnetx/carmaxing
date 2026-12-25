@@ -1,9 +1,15 @@
+@php
+    // Forms and chats need the bottom of the screen, and the Compare page shows these cars already.
+    $hidden = request()->routeIs('compare.*', 'listings.create', 'listings.edit', 'my.tenders.*', 'messages.*');
+@endphp
+
 <div
     x-data="compareTray(@js(route('compare.index')), @js(route('compare.state')), @js(['one' => trans_choice('messages.compare_count', 1, ['count' => ':count']), 'many' => trans_choice('messages.compare_count', 2, ['count' => ':count'])]))"
     x-init="init()"
     x-show="count > 0"
     x-cloak
-    class="no-print fixed bottom-[calc(var(--phone-nav-space)+0.5rem)] left-4 right-4 z-40 mx-auto max-w-lg lg:bottom-6 lg:left-auto lg:right-6"
+    @unless($hidden) x-effect="document.documentElement.classList.toggle('has-compare-tray', count > 0)" @endunless
+    class="compare-tray{{ $hidden ? ' hidden' : '' }} no-print fixed left-4 right-4 z-40 mx-auto max-w-lg lg:left-auto lg:right-6"
 >
     <div class="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 shadow-lg">
         <span class="text-sm font-medium" x-text="label"></span>

@@ -538,16 +538,4 @@ class Listing extends Model
     {
         return ! $this->price_on_request;
     }
-
-    public function priceInBgn(): float
-    {
-        $rate = match ($this->currency) {
-            'BGN' => 1,
-            'EUR' => 1.95583,
-            'USD' => 1.80,
-            default => 1.95583,
-        };
-
-        return round($this->price * $rate, 2);
-    }
 }

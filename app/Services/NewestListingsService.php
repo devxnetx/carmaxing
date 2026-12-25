@@ -46,36 +46,42 @@ class NewestListingsService
     }
 
     /**
-     * Home rail: at most 8 active boosts, then the latest other ads until 16.
+     * The paid ads on the home page, the most expensive plan first.
      *
      * @return Collection<int, Listing>
      */
-    public function homeRail(int $limit = 16, int $boostCap = 8): Collection
+    public function homePromoted(int $limit = 8): Collection
     {
-        $with = $this->listingSearch->gridEagerLoads();
-        $boosted = Listing::query()
+        return Listing::query()
             ->inMarket()
             ->whereHas('activePromotion')
-            ->with($with)
+            ->with($this->listingSearch->gridEagerLoads())
             ->withCount('images')
             ->get()
             ->sortByDesc(fn (Listing $listing) => [
                 (int) ($listing->activePromotion->priority ?? 0),
                 (int) ($listing->activePromotion->id ?? 0),
             ])
-            ->take($boostCap)
+            ->take($limit)
             ->values();
+    }
 
-        $latest = Listing::query()
+    /**
+     * The newest ads by the date they were published, without the ones the page shows already.
+     *
+     * @param  Collection<int, Listing>  $shown
+     * @return Collection<int, Listing>
+     */
+    public function homeNewest(Collection $shown, int $limit = 16): Collection
+    {
+        return Listing::query()
             ->inMarket()
-            ->whereNotIn('id', $boosted->pluck('id'))
-            ->with($with)
+            ->whereNotIn('id', $shown->pluck('id'))
+            ->with($this->listingSearch->gridEagerLoads())
             ->withCount('images')
             ->orderByDesc('published_at')
-            ->limit(max(0, $limit - $boosted->count()))
+            ->limit($limit)
             ->get();
-
-        return $boosted->concat($latest)->values();
     }
 
     private function baseQuery(): Builder

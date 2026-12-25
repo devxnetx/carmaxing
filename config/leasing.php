@@ -4,7 +4,6 @@ return [
     'max_months' => 96,
     'min_months' => 12,
     'default_down_payment_percent' => 20,
-    'eur_to_bgn' => 1.95583,
 
     'banks' => [
         [

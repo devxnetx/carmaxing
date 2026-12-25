@@ -30,6 +30,8 @@ class HomeController extends Controller
             ? auth()->user()->favorites()->pluck('listing_id')->all()
             : [];
 
+        $promoted = $this->newestListings->homePromoted();
+
         return view('home.index', [
             'expiringTenders' => Tender::query()
                 ->active()
@@ -45,7 +47,8 @@ class HomeController extends Controller
             'filters' => $this->filterHelper->normalizeFilters($request->all()),
             'regions' => CatalogCache::regions(),
             'featureCategories' => CatalogCache::featureCategories(),
-            'newestListings' => $this->newestListings->homeRail(),
+            'promotedListings' => $promoted,
+            'newestListings' => $this->newestListings->homeNewest($promoted),
             'favoritedIds' => $favoritedIds,
             'countries' => LocationCatalog::countriesForLocale(),
             'recentlyViewed' => $this->recentlyViewed->listings($request),

@@ -31,7 +31,8 @@ class ListingController extends Controller
     public function index(Request $request): JsonResponse
     {
         if ($request->boolean('home')) {
-            $listings = $this->newest->homeRail();
+            $promoted = $this->newest->homePromoted();
+            $listings = $promoted->concat($this->newest->homeNewest($promoted));
             $ids = $listings->pluck('id')->all();
             $favorited = array_fill_keys($this->favoritedIds($ids), true);
 
@@ -39,6 +40,8 @@ class ListingController extends Controller
                 'data' => $listings
                     ->map(fn (Listing $listing) => ListingPayload::card($listing, isset($favorited[$listing->id])))
                     ->values(),
+                // The paid ads come first. App versions that don't read this number show one list.
+                'meta' => ['promoted_count' => $promoted->count()],
             ]);
         }
 

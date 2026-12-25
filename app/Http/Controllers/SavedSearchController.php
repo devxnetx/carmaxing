@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Enums\SearchScope;
 use App\Models\SavedSearch;
 use App\Services\SearchFilterHelper;
+use App\Support\SearchSeoBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class SavedSearchController extends Controller
@@ -40,7 +42,7 @@ class SavedSearchController extends Controller
         }
 
         auth()->user()->savedSearches()->create([
-            'name' => $data['name'] ?: $this->defaultName($filters),
+            'name' => $data['name'] ?: Str::limit(app(SearchSeoBuilder::class)->labelForFilters($filters), 110),
             'filters' => $filters,
             'alert_enabled' => $request->boolean('alert_enabled', true),
             'last_match_count' => 0,
@@ -63,21 +65,5 @@ class SavedSearchController extends Controller
         $savedSearch->update(['alert_enabled' => ! $savedSearch->alert_enabled]);
 
         return back()->with('success', __('messages.saved_search_updated'));
-    }
-
-    /** @param array<string, mixed> $filters */
-    private function defaultName(array $filters): string
-    {
-        $parts = [];
-
-        if (! empty($filters['brand_id'])) {
-            $parts[] = __('messages.search');
-        }
-
-        if ($this->filterHelper->hasExtendedFilters(Request::create('/', 'GET', $filters))) {
-            $parts[] = __('messages.search_extended');
-        }
-
-        return $parts !== [] ? implode(' · ', $parts) : __('messages.saved_search_default_name');
     }
 }

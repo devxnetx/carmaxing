@@ -38,10 +38,10 @@
                             ${{ number_format($lot->estimated_min_usd ?: $lot->estimated_max_usd) }}
                         @endif
                     </div>
-                    <div class="listing-card-bgn">{{ __('messages.estimated_value') }}</div>
+                    <div class="listing-card-price-note">{{ __('messages.estimated_value') }}</div>
                 @elseif($lot->prebid_price_usd)
                     <div class="listing-card-price">${{ number_format($lot->prebid_price_usd) }}</div>
-                    <div class="listing-card-bgn">{{ __('messages.current_bid') }}</div>
+                    <div class="listing-card-price-note">{{ __('messages.current_bid') }}</div>
                 @else
                     <div class="listing-card-price is-text">—</div>
                 @endif

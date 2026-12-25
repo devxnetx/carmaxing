@@ -23,9 +23,7 @@ class SearchHistoryService
         }
 
         $hash = $this->filterHelper->filtersHash($filters);
-        $label = $this->searchSeoBuilder->searchLabel(
-            Request::create(route('search'), 'GET', $filters)
-        );
+        $label = $this->searchSeoBuilder->labelForFilters($filters);
 
         $existing = SearchHistory::query()
             ->where('user_id', $user->id)

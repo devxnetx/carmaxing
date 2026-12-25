@@ -47,7 +47,8 @@ class ListingPayload
             'year' => $listing->year,
             'price' => $listing->showsNegotiablePrice() ? null : (int) $listing->price,
             'currency' => $listing->currency,
-            'price_bgn' => $listing->showsNegotiablePrice() ? null : $listing->priceInBgn(),
+            // Lev prices are gone. App versions that still know this field hide the lev line when it is null.
+            'price_bgn' => null,
             'price_on_request' => $listing->showsNegotiablePrice(),
             'price_negotiable' => (bool) $listing->price_negotiable,
             'pricing_type' => $listing->displayPricingType(),
@@ -261,7 +262,6 @@ class ListingPayload
                 'max_months' => (int) config('leasing.max_months'),
                 'min_months' => (int) config('leasing.min_months'),
                 'default_down_payment_percent' => (int) config('leasing.default_down_payment_percent'),
-                'eur_to_bgn' => (float) config('leasing.eur_to_bgn'),
                 'banks' => array_values(config('leasing.banks')),
             ] : null,
             'features' => $listing->features->map(fn ($feature) => [
@@ -377,14 +377,11 @@ class ListingPayload
 
         $state = self::auctionState($listing, $viewer);
         $price = (int) ($state['auction']['current_price'] ?? 0);
-        $bgn = self::amountInBgn($listing, $price);
         $isOwner = self::owns($viewer, $listing);
 
         return [
             'price' => $price,
-            'price_bgn' => $bgn,
             'price_label' => number_format($price).' '.__('messages.eur'),
-            'price_bgn_label' => number_format($bgn).' '.__('messages.bgn'),
             'poll_interval_ms' => (int) ($state['auction']['poll_interval_ms'] ?? 0),
             'auction' => $state['auction'],
             'bids' => $isOwner ? $state['bids'] : null,
@@ -422,18 +419,6 @@ class ListingPayload
     private static function owns(?User $viewer, Listing $listing): bool
     {
         return ActingProfile::managesListing($viewer, $listing);
-    }
-
-    private static function amountInBgn(Listing $listing, int $amount): float
-    {
-        $rate = match ($listing->currency) {
-            'BGN' => 1,
-            'EUR' => 1.95583,
-            'USD' => 1.80,
-            default => 1.95583,
-        };
-
-        return round($amount * $rate, 2);
     }
 
     public static function user(User $user): array

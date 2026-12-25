@@ -43,7 +43,6 @@
             ? __('tenders.countdown_one_day').' '.$countdownTime
             : __('tenders.countdown_many_days', ['count' => $daysRemaining]).' '.$countdownTime)
         : $countdownTime;
-    $displayAmountBgn = round($displayAmount * config('leasing.eur_to_bgn', 1.95583), 0);
 @endphp
 
 @section('content')
@@ -95,11 +94,9 @@
                     'isAuthenticated' => auth()->check(),
                     'isSeller' => $isSeller,
                     'initialState' => $state,
-                    'eurToBgn' => config('leasing.eur_to_bgn', 1.95583),
                     'rulesItems' => TenderRules::items(),
                     'avatarColors' => $avatarColors,
                     'labels' => [
-                        'bgn' => __('messages.bgn'),
                         'countdownOneDay' => __('tenders.countdown_one_day'),
                         'countdownManyDays' => __('tenders.countdown_many_days'),
                         'endsIn' => __('tenders.ends_in'),
@@ -145,7 +142,6 @@
                 <div class="rounded-lg bg-[var(--color-surface-3)] p-4 text-center">
                     <div class="text-[0.8125rem] text-[var(--color-text-muted)]" x-text="state.current_high_bid ? labels.currentHigh : labels.starting">{{ $priceLabel }}</div>
                     <div class="mt-1 text-2xl font-bold" x-text="formatMoney(displayAmount)">{{ number_format($displayAmount) }} €</div>
-                    <div class="mt-0.5 text-sm text-[var(--color-text-muted)]" x-text="formatMoneyBgn(displayAmount)">{{ number_format($displayAmountBgn) }} {{ __('messages.bgn') }}</div>
                     <div class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]" x-text="bidCountLabel">{{ trans_choice('tenders.bid_count', $state['bid_count']) }}</div>
                 </div>
 

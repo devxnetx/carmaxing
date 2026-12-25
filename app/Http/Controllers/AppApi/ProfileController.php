@@ -16,6 +16,7 @@ use App\Support\ActingProfile;
 use App\Support\AppApi\ListingPayload;
 use App\Support\Money;
 use App\Support\PhoneNumber;
+use App\Support\SearchSeoBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -99,7 +100,7 @@ class ProfileController extends Controller
         return response()->json([
             'data' => $searches->map(fn ($search) => [
                 'id' => $search->id,
-                'label' => $search->label,
+                'label' => app(SearchSeoBuilder::class)->labelForFilters($search->filters ?? []),
                 'searched_at' => $search->searched_at?->toIso8601String(),
             ])->values()->all(),
         ]);

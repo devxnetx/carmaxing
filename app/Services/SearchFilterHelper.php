@@ -3,12 +3,17 @@
 namespace App\Services;
 
 use App\Enums\SearchScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 class SearchFilterHelper
 {
     private const ARRAY_INT_KEYS = [
         'brand_ids', 'model_ids', 'series_ids', 'features',
+    ];
+
+    private const RANGE_KEYS = [
+        'year', 'price', 'mileage', 'engine_power',
     ];
 
     private const UI_KEYS = [
@@ -72,6 +77,16 @@ class SearchFilterHelper
             )));
         }
 
+        foreach (self::RANGE_KEYS as $key) {
+            $from = $filters[$key.'_from'] ?? null;
+            $to = $filters[$key.'_to'] ?? null;
+
+            if (is_numeric($from) && is_numeric($to) && $from > $to) {
+                $filters[$key.'_from'] = $to;
+                $filters[$key.'_to'] = $from;
+            }
+        }
+
         if (isset($filters['brand_id'])) {
             $filters['brand_id'] = (int) $filters['brand_id'];
         }
@@ -81,6 +96,32 @@ class SearchFilterHelper
         }
 
         return $filters;
+    }
+
+    /**
+     * The lower and the upper limit, also when the visitor typed them the wrong way round.
+     *
+     * @return array{0: ?int, 1: ?int}
+     */
+    public static function range(Request $request, string $key): array
+    {
+        $from = $request->filled($key.'_from') ? $request->integer($key.'_from') : null;
+        $to = $request->filled($key.'_to') ? $request->integer($key.'_to') : null;
+
+        return $from !== null && $to !== null && $from > $to ? [$to, $from] : [$from, $to];
+    }
+
+    public static function applyRange(Builder $query, Request $request, string $key, string $column): void
+    {
+        [$from, $to] = self::range($request, $key);
+
+        if ($from !== null) {
+            $query->where($column, '>=', $from);
+        }
+
+        if ($to !== null) {
+            $query->where($column, '<=', $to);
+        }
     }
 
     public function formUrlFromRequest(Request $request, SearchScope $scope): string

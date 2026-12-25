@@ -23,7 +23,6 @@
 
     $displayAmount = $tender->current_high_bid_amount ?? $tender->starting_price;
     $priceLabel = $tender->current_high_bid_amount ? __('tenders.current_high_bid') : __('tenders.starting_price');
-    $displayAmountBgn = round($displayAmount * config('leasing.eur_to_bgn', 1.95583), 0);
 
     $topRanking = array_slice(app(TenderBidRanking::class)->forTender($tender, auth()->user()), 0, 3);
 
@@ -108,7 +107,6 @@
             <div class="min-w-0">
                 <div class="text-[0.8125rem] text-[var(--color-text-muted)]">{{ $priceLabel }}</div>
                 <div class="listing-card-price">{{ number_format($displayAmount) }} €</div>
-                <div class="text-[0.8125rem] leading-tight text-[var(--color-text-muted)]">{{ number_format($displayAmountBgn) }} {{ __('messages.bgn') }}</div>
             </div>
             <div class="shrink-0 text-right text-[0.8125rem] text-[var(--color-text-muted)]">
                 {{ trans_choice('tenders.bid_count', $tender->bid_count) }}

@@ -6,8 +6,10 @@ use App\Models\Region;
 use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
 use App\Services\SearchFilterHelper;
+use App\Services\SearchMakeFilter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class SearchSeoBuilder
 {
@@ -46,15 +48,117 @@ class SearchSeoBuilder
 
     public function searchLabel(Request $request): string
     {
-        $parts = array_filter([
-            $this->vehicleLabel($request),
-            $this->locationSuffix($request),
+        $parts = array_values(array_filter([
+            $this->vehicleLabel($request) ?? $this->pickedVehicles($request),
+            is_string($request->input('q')) ? trim($request->input('q')) : null,
+            ...$this->optionLabels($request),
             $this->priceYearSuffix($request),
-        ]);
+            $this->rangeLabel($request, 'mileage', __('messages.km')),
+            $this->rangeLabel($request, 'engine_power', __('messages.hp')),
+        ]));
+
+        $place = $this->locationSuffix($request);
+
+        // Bulgaria is the usual place, so it only names a search that has nothing else.
+        if ($place && ($parts === [] || $place !== __('messages.seo_search_in_bulgaria'))) {
+            $parts[] = $place;
+        }
 
         return $parts !== []
-            ? implode(' · ', $parts)
+            ? Str::limit(implode(' · ', $parts), 200)
             : __('messages.search_history_default_name');
+    }
+
+    /** @param  array<string, mixed>  $filters */
+    public function labelForFilters(array $filters): string
+    {
+        return $this->searchLabel(Request::create(
+            route('search'),
+            'GET',
+            app(SearchFilterHelper::class)->normalizeFilters($filters),
+        ));
+    }
+
+    /** Several brands at once, which the search page sends without a brand_id. */
+    private function pickedVehicles(Request $request): string
+    {
+        $series = VehicleModel::query()
+            ->with('brand')
+            ->whereIn('id', array_filter(array_map('intval', (array) $request->input('series_ids', []))))
+            ->orderBy('name')
+            ->get()
+            ->map(fn (VehicleModel $model) => trim($model->brand?->name.' '.$model->name))
+            ->all();
+
+        $picks = array_map(
+            fn (array $pick) => count($pick['modelIds']) > 3 ? [...$pick, 'all' => true] : $pick,
+            SearchMakeFilter::present($request->except('series_ids'))['picks'],
+        );
+
+        return implode(' · ', array_filter([SearchMakeFilter::summary($picks), ...$series]));
+    }
+
+    /** @return list<string> */
+    private function optionLabels(Request $request): array
+    {
+        $labels = [];
+
+        foreach ([
+            'fuel_type' => ListingFields::FUELS,
+            'transmission' => ListingFields::TRANSMISSIONS,
+            'drivetrain' => ListingFields::DRIVETRAINS,
+            'body_type' => ListingFields::BODIES,
+        ] as $key => $options) {
+            foreach (ListingFields::onlyAllowed($request->input($key), $options) as $value) {
+                $labels[] = __('messages.'.$options[$value]);
+            }
+        }
+
+        foreach (ListingFields::onlyAllowed($request->input('euro_standard'), ListingFields::EUROS) as $value) {
+            $labels[] = ListingPresenter::euroLabel($value);
+        }
+
+        foreach (['doors', 'seats'] as $key) {
+            $values = array_filter(array_map('intval', (array) $request->input($key)));
+
+            if ($values !== []) {
+                $labels[] = __('messages.'.$key).': '.implode(', ', $values);
+            }
+        }
+
+        foreach (['negotiable', 'priced', 'auction'] as $type) {
+            if ($request->input('pricing_type') === $type) {
+                $labels[] = __('messages.pricing_'.$type);
+            }
+        }
+
+        foreach (['price_negotiable' => 'negotiable', 'has_vin' => 'has_vin_label', 'has_video' => 'has_video_label'] as $key => $text) {
+            if ($request->boolean($key)) {
+                $labels[] = __('messages.'.$text);
+            }
+        }
+
+        $featureIds = array_filter(array_map('intval', (array) $request->input('features', [])));
+
+        if ($featureIds !== []) {
+            foreach (CatalogCache::featureCategories()->flatMap->features->whereIn('id', $featureIds) as $feature) {
+                $labels[] = $feature->name;
+            }
+        }
+
+        return array_values(array_unique($labels));
+    }
+
+    private function rangeLabel(Request $request, string $key, string $unit): ?string
+    {
+        [$from, $to] = SearchFilterHelper::range($request, $key);
+
+        return match (true) {
+            $from !== null && $to !== null => number_format($from).'–'.number_format($to).' '.$unit,
+            $from !== null => __('messages.from').' '.number_format($from).' '.$unit,
+            $to !== null => __('messages.to').' '.number_format($to).' '.$unit,
+            default => null,
+        };
     }
 
     public function vehicleLabel(Request $request): ?string
@@ -178,33 +282,16 @@ class SearchSeoBuilder
 
     private function priceYearSuffix(Request $request): ?string
     {
-        $parts = [];
+        [$from, $to] = SearchFilterHelper::range($request, 'year');
 
-        if ($request->filled('year_from') || $request->filled('year_to')) {
-            $from = $request->input('year_from');
-            $to = $request->input('year_to');
+        $years = match (true) {
+            $from !== null && $to !== null => $from.'–'.$to,
+            $from !== null => __('messages.from').' '.$from,
+            $to !== null => __('messages.to').' '.$to,
+            default => null,
+        };
 
-            if ($from && $to) {
-                $parts[] = $from.'–'.$to;
-            } elseif ($from) {
-                $parts[] = __('messages.from').' '.$from;
-            } else {
-                $parts[] = __('messages.to').' '.$to;
-            }
-        }
-
-        if ($request->filled('price_from') || $request->filled('price_to')) {
-            $from = $request->input('price_from');
-            $to = $request->input('price_to');
-
-            if ($from && $to) {
-                $parts[] = number_format((int) $from).'–'.number_format((int) $to).' '.__('messages.eur');
-            } elseif ($from) {
-                $parts[] = __('messages.from').' '.number_format((int) $from).' '.__('messages.eur');
-            } else {
-                $parts[] = __('messages.to').' '.number_format((int) $to).' '.__('messages.eur');
-            }
-        }
+        $parts = array_filter([$years, $this->rangeLabel($request, 'price', __('messages.eur'))]);
 
         return $parts !== [] ? implode(' · ', $parts) : null;
     }

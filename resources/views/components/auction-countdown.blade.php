@@ -33,7 +33,7 @@
             ->map(fn ($unit) => ((int) $parts[$unit]).' '.$shortLabels[$unit][(int) $parts[$unit] === 1 ? 0 : 1])
             ->implode(' ');
         $plainCountdown = $secondsLeft > 0
-            ? collect(array_keys($parts))->map(fn ($unit) => ((int) $parts[$unit]).' '.$label($unit))->implode(' ')
+            ? __('messages.auction_ends_in').' '.collect(array_keys($parts))->map(fn ($unit) => ((int) $parts[$unit]).' '.$label($unit))->implode(' ')
             : __('messages.auction_countdown_ended');
     @endphp
     @if($size === 'plain')
@@ -42,7 +42,7 @@
                 class="auction-clock-plain"
                 data-auction-clock
                 x-data="auctionCountdown(@js($listing->auction_ends_at->toIso8601String()))"
-                x-text="ended ? @js(__('messages.auction_countdown_ended')) : full(@js($labels))"
+                x-text="ended ? @js(__('messages.auction_countdown_ended')) : @js(__('messages.auction_ends_in')) + ' ' + full(@js($labels))"
             >{{ $plainCountdown }}</span>
         @else
             <span class="auction-clock-plain">{{ $plainCountdown }}</span>
@@ -53,14 +53,21 @@
             title="{{ $plainCountdown }}"
             data-auction-clock
             x-data="auctionCountdown(@js($listing->auction_ends_at->toIso8601String()))"
-            x-text="ended ? @js(__('messages.auction_countdown_ended')) : @js(__('messages.auction_badge')) + ': ' + short(@js($shortLabels))"
-        >{{ $secondsLeft > 0 ? __('messages.auction_badge').': '.$shortCountdown : $plainCountdown }}</span>
+        >
+            @if($secondsLeft > 0)
+                <span x-text="ended ? @js(__('messages.auction_countdown_ended')) : @js(__('messages.auction_ends_in'))">{{ __('messages.auction_ends_in') }}</span>
+                <strong x-show="!ended" x-text="short(@js($shortLabels))">{{ $shortCountdown }}</strong>
+            @else
+                <span>{{ $plainCountdown }}</span>
+            @endif
+        </span>
     @elseif($secondsLeft > 0)
         <div
             class="auction-clock auction-clock--view"
             data-auction-clock
             x-data="auctionCountdown(@js($listing->auction_ends_at->toIso8601String()))"
         >
+            <p class="auction-clock-caption" x-show="!ended">{{ __('messages.auction_ends_in') }}</p>
             <div class="auction-clock-units" x-show="!ended">
                 @foreach($labels as $unit => $forms)
                     <div class="auction-clock-unit">
@@ -84,6 +91,21 @@
         }
         .auction-clock--view {
             margin-bottom: 12px;
+        }
+        .auction-clock--card {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+        .auction-clock--card strong {
+            color: var(--color-text);
+            font-weight: 700;
+        }
+        .auction-clock-caption {
+            margin: 0 0 6px;
+            font-size: 13px;
+            line-height: 18px;
+            color: var(--color-text-muted);
         }
         .auction-clock-unit {
             display: flex;

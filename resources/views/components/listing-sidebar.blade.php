@@ -138,7 +138,6 @@
                         <span class="pill-muted">{{ __('messages.negotiable') }}</span>
                     @endif
                 </div>
-                <div class="mt-0.5 text-[0.9375rem] text-[var(--color-text-muted)]" @if($listing->isAuction()) data-auction-bgn @endif>{{ number_format($listing->priceInBgn()) }} {{ __('messages.bgn') }}</div>
             @endif
             @if($listing->isAuction())
                 <p class="pill-good mt-3" data-auction-accepted @unless($listing->accepted_bid_id) hidden @endunless>{{ __('messages.auction_accepted') }}</p>
@@ -188,6 +187,8 @@
                 <x-listing-price-history-modal :listing="$listing" />
             @endif
             @if($showLeasing)
+                {{-- In the body, so that nothing on the page can sit on top of the open window. --}}
+                <template x-teleport="body">
                 <div
                     x-show="leasingOpen"
                     x-cloak
@@ -237,9 +238,6 @@
                             <div class="text-2xl font-extrabold">
                                 <span x-text="formatMoney(monthlyPayment)"></span> {{ __('messages.eur') }}
                             </div>
-                            <div class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">
-                                ≈ <span x-text="formatMoney(monthlyPaymentBgn)"></span> {{ __('messages.bgn') }} / {{ __('messages.leasing_months') }}
-                            </div>
                             <div class="mt-3 grid grid-cols-2 gap-2 text-[0.8125rem] text-[var(--color-text-muted)]">
                                 <div>{{ __('messages.leasing_total') }}: <strong class="text-[var(--color-text)]" x-text="formatMoney(totalPaid)"></strong> €</div>
                                 <div>{{ __('messages.leasing_interest') }}: <strong class="text-[var(--color-text)]" x-text="formatMoney(totalInterest)"></strong> €</div>
@@ -251,6 +249,7 @@
                         </div>
                     </div>
                 </div>
+                </template>
             @endif
         </div>
 
@@ -512,12 +511,8 @@
 
                 function apply(data) {
                     var price = document.querySelector('[data-auction-price]');
-                    var bgn = document.querySelector('[data-auction-bgn]');
                     if (price && data.price_label) {
                         price.textContent = data.price_label;
-                    }
-                    if (bgn && data.price_bgn_label) {
-                        bgn.textContent = data.price_bgn_label;
                     }
                     var accepted = document.querySelector('[data-auction-accepted]');
                     if (accepted && data.auction) {

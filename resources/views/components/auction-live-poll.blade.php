@@ -17,12 +17,8 @@
                         .then((response) => (response.ok ? response.json() : Promise.reject()))
                         .then((data) => {
                             const price = node.querySelector('[data-auction-price]');
-                            const bgn = node.querySelector('[data-auction-bgn]');
                             if (price && data.price_label) {
                                 price.textContent = data.price_label;
-                            }
-                            if (bgn && data.price_bgn_label) {
-                                bgn.textContent = data.price_bgn_label;
                             }
                             const ends = data.auction && data.auction.ends_at;
                             const clock = node.querySelector('[data-auction-clock]');

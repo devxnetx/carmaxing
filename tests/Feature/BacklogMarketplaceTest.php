@@ -59,27 +59,35 @@ class BacklogMarketplaceTest extends TestCase
 
         $this->published($owner, 'Old gap', now()->subDays(40));
 
-        $rail = app(NewestListingsService::class)->homeRail();
+        $service = app(NewestListingsService::class);
+        $promoted = $service->homePromoted();
+        $newest = $service->homeNewest($promoted);
 
-        $this->assertCount(16, $rail);
         $this->assertSame(
             collect($boosts)->sortByDesc(fn (Listing $listing) => $listing->id)->pluck('id')->all(),
-            $rail->take(3)->pluck('id')->all(),
+            $promoted->pluck('id')->all(),
         );
-        $this->assertEqualsCanonicalizing(
+        $this->assertSame(
             collect($latest)->pluck('id')->all(),
-            $rail->skip(3)->pluck('id')->all(),
+            $newest->take(13)->pluck('id')->all(),
         );
-        $this->assertFalse($rail->pluck('id')->duplicates()->isNotEmpty());
+        $this->assertFalse($promoted->concat($newest)->pluck('id')->duplicates()->isNotEmpty());
 
         foreach (range(1, 9) as $priority) {
             $extra = $this->published($owner, 'Cap '.$priority, now()->subDays(20));
             $this->boost($extra, $priority);
         }
 
-        $capped = app(NewestListingsService::class)->homeRail();
-        $this->assertCount(16, $capped);
-        $this->assertSame(8, $capped->filter(fn (Listing $listing) => $listing->activePromotion)->count());
+        $this->assertCount(8, $service->homePromoted());
+        $this->getJson('/api/app/listings?home=1')
+            ->assertOk()
+            ->assertJsonPath('meta.promoted_count', 8)
+            ->assertJsonPath('data.7.promotion.name', 'Gold')
+            ->assertJsonPath('data.0.price_bgn', null);
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSeeInOrder([__('messages.promoted_cars'), __('messages.promoted_label').' · Gold', __('messages.newest_cars')]);
+
         $this->get(route('home'))->assertOk()->assertSee('Boost 3', false);
     }
 

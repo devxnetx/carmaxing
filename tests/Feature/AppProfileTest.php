@@ -39,7 +39,7 @@ class AppProfileTest extends TestCase
         SearchHistory::query()->create([
             'user_id' => $user->id,
             'label' => 'Audi A4',
-            'filters' => ['q' => 'audi'],
+            'filters' => ['q' => 'audi', 'fuel_type' => ['diesel']],
             'filters_hash' => hash('sha256', 'audi'),
             'searched_at' => now(),
         ]);
@@ -58,7 +58,7 @@ class AppProfileTest extends TestCase
 
         $this->getJson('/api/app/search-history')
             ->assertOk()
-            ->assertJsonPath('data.0.label', 'Audi A4');
+            ->assertJsonPath('data.0.label', 'audi · Дизел');
 
         $this->getJson('/api/app/my/listings')
             ->assertOk()

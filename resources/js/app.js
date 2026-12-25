@@ -1123,7 +1123,6 @@ Alpine.data('tenderBidding', (config) => ({
     isAuthenticated: config.isAuthenticated,
     isSeller: config.isSeller,
     labels: config.labels,
-    eurToBgn: config.eurToBgn ?? 1.95583,
     rulesItems: config.rulesItems || [],
     avatarColors: config.avatarColors || [],
     state: config.initialState,
@@ -1386,16 +1385,6 @@ Alpine.data('tenderBidding', (config) => ({
         return `${new Intl.NumberFormat().format(value)} €`;
     },
 
-    formatMoneyBgn(value) {
-        if (value === null || value === undefined) {
-            return '—';
-        }
-
-        const bgn = Math.round(Number(value) * this.eurToBgn);
-
-        return `${new Intl.NumberFormat().format(bgn)} ${this.labels.bgn || 'BGN'}`;
-    },
-
     async placeBid() {
         if (!this.rulesAccepted) {
             this.pendingBidAfterRules = true;
@@ -1523,7 +1512,6 @@ Alpine.data('leasingCalculator', (price, banks, config) => ({
     bankSlug: banks[0]?.slug ?? '',
     downPaymentPercent: config.default_down_payment_percent ?? 20,
     months: 60,
-    eurToBgn: config.eur_to_bgn ?? 1.95583,
 
     get selectedBank() {
         return this.banks.find((b) => b.slug === this.bankSlug) ?? this.banks[0];
@@ -1552,10 +1540,6 @@ Alpine.data('leasingCalculator', (price, banks, config) => ({
         if (!p || !r || !n) return 0;
         const factor = Math.pow(1 + r, n);
         return Math.round((p * r * factor) / (factor - 1));
-    },
-
-    get monthlyPaymentBgn() {
-        return Math.round(this.monthlyPayment * this.eurToBgn);
     },
 
     get totalPaid() {

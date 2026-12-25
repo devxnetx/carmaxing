@@ -69,21 +69,8 @@ class AuctionLotSearchService
     {
         SearchMakeFilter::apply($query, $request);
 
-        if ($request->filled('year_from')) {
-            $query->where('year', '>=', $request->integer('year_from'));
-        }
-
-        if ($request->filled('year_to')) {
-            $query->where('year', '<=', $request->integer('year_to'));
-        }
-
-        if ($request->filled('price_from')) {
-            $query->where('estimated_min_usd', '>=', $request->integer('price_from'));
-        }
-
-        if ($request->filled('price_to')) {
-            $query->where('estimated_min_usd', '<=', $request->integer('price_to'));
-        }
+        SearchFilterHelper::applyRange($query, $request, 'year', 'year');
+        SearchFilterHelper::applyRange($query, $request, 'price', 'estimated_min_usd');
 
         if ($request->filled('q')) {
             $term = '%'.$request->input('q').'%';

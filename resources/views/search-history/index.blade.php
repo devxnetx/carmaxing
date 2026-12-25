@@ -2,6 +2,8 @@
 
 @php
     $searchFilterHelper = app(\App\Services\SearchFilterHelper::class);
+    // The name follows the visitor's language, and it also fits searches saved before names listed every filter.
+    $searchLabels = app(\App\Support\SearchSeoBuilder::class);
 @endphp
 
 @section('title', __('messages.search_history'))
@@ -37,7 +39,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                     <div class="min-w-0 flex-1">
                         <a href="{{ $searchFilterHelper->searchUrlFromFilters($search->filters ?? []) }}" class="font-bold hover:text-brand-600">
-                            {{ $search->label }}
+                            {{ $searchLabels->labelForFilters($search->filters ?? []) }}
                         </a>
                         <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">
                             {{ __('messages.search_history_searched_at', ['date' => $search->searched_at->timezone('Europe/Sofia')->format('d.m.Y H:i')]) }}

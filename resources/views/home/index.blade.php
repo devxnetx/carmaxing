@@ -76,6 +76,15 @@
     @endif
     </div>
 
+    @if($promotedListings->isNotEmpty())
+        <section class="mb-10">
+            <h2 class="section-title mb-3">{{ __('messages.promoted_cars') }}</h2>
+            <div class="listing-cards-grid">
+                <x-listing-card-loop :listings="$promotedListings" :favorited-ids="$favoritedIds" />
+            </div>
+        </section>
+    @endif
+
     @if($newestListings->isNotEmpty())
         <section>
             <div class="mb-3 flex items-center justify-between gap-4">
@@ -83,7 +92,7 @@
                 <a href="{{ route('listings.newest') }}" class="link-action">{{ __('messages.browse_more') }}<x-icon name="chevron-right" class="h-4 w-4" /></a>
             </div>
             <div class="listing-cards-grid">
-                <x-listing-card-loop :listings="$newestListings" :favorited-ids="$favoritedIds" />
+                <x-listing-card-loop :listings="$newestListings" :favorited-ids="$favoritedIds" :offset="$promotedListings->count()" />
             </div>
         </section>
     @endif

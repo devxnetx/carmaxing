@@ -1,5 +1,7 @@
 @props(['listing', 'open' => 'priceHistoryOpen'])
 
+{{-- In the body, so that nothing on the page can sit on top of the open window. --}}
+<template x-teleport="body">
 <div
     x-show="{{ $open }}"
     x-cloak
@@ -49,3 +51,4 @@
         </ul>
     </div>
 </div>
+</template>

@@ -87,29 +87,9 @@ class ListingSearchService
     {
         SearchMakeFilter::apply($query, $request);
 
-        if ($request->filled('year_from')) {
-            $query->where('year', '>=', $request->integer('year_from'));
-        }
-
-        if ($request->filled('year_to')) {
-            $query->where('year', '<=', $request->integer('year_to'));
-        }
-
-        if ($request->filled('price_from')) {
-            $query->where('price', '>=', $request->integer('price_from'));
-        }
-
-        if ($request->filled('price_to')) {
-            $query->where('price', '<=', $request->integer('price_to'));
-        }
-
-        if ($request->filled('mileage_from')) {
-            $query->where('mileage', '>=', $request->integer('mileage_from'));
-        }
-
-        if ($request->filled('mileage_to')) {
-            $query->where('mileage', '<=', $request->integer('mileage_to'));
-        }
+        SearchFilterHelper::applyRange($query, $request, 'year', 'year');
+        SearchFilterHelper::applyRange($query, $request, 'price', 'price');
+        SearchFilterHelper::applyRange($query, $request, 'mileage', 'mileage');
 
         $this->whereAllowed($query, 'fuel_type', $request->input('fuel_type'), ListingFields::FUELS);
         $this->whereAllowed($query, 'transmission', $request->input('transmission'), ListingFields::TRANSMISSIONS);
@@ -118,13 +98,7 @@ class ListingSearchService
 
         $this->applyLocationFilters($query, $request);
 
-        if ($request->filled('engine_power_from')) {
-            $query->where('engine_power_hp', '>=', $request->integer('engine_power_from'));
-        }
-
-        if ($request->filled('engine_power_to')) {
-            $query->where('engine_power_hp', '<=', $request->integer('engine_power_to'));
-        }
+        SearchFilterHelper::applyRange($query, $request, 'engine_power', 'engine_power_hp');
 
         $this->whereAllowed($query, 'euro_standard', $request->input('euro_standard'), ListingFields::EUROS);
 

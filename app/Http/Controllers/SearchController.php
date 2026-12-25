@@ -13,9 +13,11 @@ use App\Services\SearchFilterHelper;
 use App\Services\SearchHistoryService;
 use App\Services\TenderSearchService;
 use App\Support\CatalogCache;
+use App\Support\LastPage;
 use App\Support\LocationCatalog;
 use App\Support\SearchSeoBuilder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -37,7 +39,7 @@ class SearchController extends Controller
         return view('search.form', $this->catalogViewData($request, $scope, extendedOpen: true));
     }
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         return $this->results($request, SearchScope::Listings);
     }
@@ -53,17 +55,17 @@ class SearchController extends Controller
         ]);
     }
 
-    public function imports(Request $request): View
+    public function imports(Request $request): View|RedirectResponse
     {
         return $this->results($request, SearchScope::Imports);
     }
 
-    public function auctions(Request $request): View
+    public function auctions(Request $request): View|RedirectResponse
     {
         return $this->results($request, SearchScope::Auctions);
     }
 
-    private function results(Request $request, SearchScope $scope): View
+    private function results(Request $request, SearchScope $scope): View|RedirectResponse
     {
         if ($user = $request->user()) {
             $this->searchHistory->record($user, $request);
@@ -79,9 +81,14 @@ class SearchController extends Controller
     }
 
     /** @param  array<string, mixed>  $data */
-    private function listingResults(Request $request, array $data): View
+    private function listingResults(Request $request, array $data): View|RedirectResponse
     {
         $listings = $this->listingSearch->search($request);
+
+        if ($redirect = LastPage::redirect($listings)) {
+            return $redirect;
+        }
+
         $promoted = $this->listingSearch->pinnedPromotions($request);
 
         if ($request->integer('page', 1) <= 1) {
@@ -111,9 +118,13 @@ class SearchController extends Controller
     }
 
     /** @param  array<string, mixed>  $data */
-    private function importResults(Request $request, array $data): View
+    private function importResults(Request $request, array $data): View|RedirectResponse
     {
         $lots = $this->importSearch->search($request);
+
+        if ($redirect = LastPage::redirect($lots)) {
+            return $redirect;
+        }
 
         $seoRequest = $request->duplicate()->merge(['scope' => SearchScope::Imports->value]);
         $searchSeo = app(SearchSeoBuilder::class)->fromRequest($seoRequest, $lots->total());
@@ -127,9 +138,13 @@ class SearchController extends Controller
     }
 
     /** @param  array<string, mixed>  $data */
-    private function auctionResults(Request $request, array $data): View
+    private function auctionResults(Request $request, array $data): View|RedirectResponse
     {
         $tenders = $this->auctionSearch->search($request);
+
+        if ($redirect = LastPage::redirect($tenders)) {
+            return $redirect;
+        }
 
         return view('search.auctions', array_merge($data, [
             'tenders' => $tenders,
