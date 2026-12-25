@@ -48,7 +48,12 @@ class AdminEmailerTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.listings.index'))
             ->assertOk()
-            ->assertDontSee(route('admin.emailer.create'), false);
+            ->assertSeeInOrder([
+                __('admin.area_marketing'),
+                route('admin.emailer.create'),
+                __('admin.nav_emailer'),
+                __('admin.area_developer'),
+            ]);
     }
 
     public function test_lead_suggestions_match_name_or_email(): void
