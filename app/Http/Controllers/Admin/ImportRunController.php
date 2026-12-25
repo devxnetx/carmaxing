@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\BidCarsImportRun;
 use App\Models\MobileBgImportRun;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class ImportRunController extends Controller
 
         $imports = $query->paginate(20)->withQueryString();
 
-        return view('admin.imports.index', compact('imports'));
+        return view('admin.imports.index', ['imports' => $imports, 'overdue' => BidCarsImportRun::overdue()]);
     }
 
     public function cancel(MobileBgImportRun $import): RedirectResponse

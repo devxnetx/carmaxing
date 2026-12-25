@@ -9,6 +9,13 @@
         <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('admin.imports_subtitle') }}</p>
     </div>
 
+    @if($overdue)
+        <div class="card mb-6 border-[var(--color-danger)] p-4 text-sm" role="alert">
+            <p class="font-semibold">{{ __('admin.us_import_mail_subject') }}</p>
+            <p class="mt-1">{{ __('admin.us_import_overdue', ['time' => $overdue->completed_at->timezone('Europe/Sofia')->format('d.m.Y H:i')]) }} {{ __('admin.us_import_overdue_effect', ['days' => config('us_auctions.stale_after_days')]) }}</p>
+        </div>
+    @endif
+
     <x-admin-filters :action="route('admin.imports.index')">
         <div>
             <label class="label">{{ __('admin.status') }}</label>

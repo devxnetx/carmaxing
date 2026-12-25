@@ -3,12 +3,12 @@
 @php
     $vehicleName = $lot->vehicleName();
     $imageUrl = $lot->mainImageUrl();
-    $detailUrl = $lot->detailUrl();
+    $detailUrl = route('us-auctions.show', $lot);
     $auctionTime = $lot->auctionTimeLabel();
 @endphp
 
 <article class="listing-grid-card card group flex h-full flex-col overflow-hidden">
-    <a href="{{ $detailUrl }}" target="_blank" rel="noopener noreferrer" class="flex min-h-0 flex-1 flex-col">
+    <a href="{{ $detailUrl }}" class="flex min-h-0 flex-1 flex-col">
         <div class="listing-grid-card-photos-main">
             @if($imageUrl)
                 <img

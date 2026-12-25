@@ -50,6 +50,12 @@ class AuctionIdentity
             }
         }
 
+        foreach (['custom_brand', 'custom_model'] as $field) {
+            if (array_key_exists($field, $incoming) && (string) $incoming[$field] !== (string) $listing->{$field}) {
+                $errors[$field] = __('messages.auction_locked');
+            }
+        }
+
         if (array_key_exists('vin', $incoming)) {
             $sent = VinDuplicate::normalize(is_string($incoming['vin']) ? $incoming['vin'] : null);
             $current = VinDuplicate::normalize($listing->vin);

@@ -5,13 +5,13 @@
 
     $vehicleName = $lot->vehicleName();
     $imageUrl = $lot->mainImageUrl();
-    $detailUrl = $lot->detailUrl();
+    $detailUrl = route('us-auctions.show', $lot);
     $auctionTime = $lot->auctionTimeLabel();
 @endphp
 
 <article class="card group overflow-hidden transition hover:shadow-md">
     <div class="flex flex-col gap-4 p-3 sm:flex-row sm:items-stretch sm:gap-5 sm:p-4">
-        <a href="{{ $detailUrl }}" target="_blank" rel="noopener noreferrer" class="auction-lot-card-photo shrink-0">
+        <a href="{{ $detailUrl }}" class="auction-lot-card-photo shrink-0">
             @if($imageUrl)
                 <img src="{{ $imageUrl }}" alt="{{ $vehicleName }}" class="h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer">
             @else
@@ -26,7 +26,7 @@
 
         <div class="flex min-w-0 flex-1 flex-col gap-2">
             <div class="flex items-start justify-between gap-3">
-                <a href="{{ $detailUrl }}" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1">
+                <a href="{{ $detailUrl }}" class="min-w-0 flex-1">
                     <h3 class="line-clamp-2 text-base font-semibold leading-snug group-hover:text-brand-600">
                         {{ $vehicleName }}
                     </h3>

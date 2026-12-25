@@ -2,6 +2,8 @@
 
 namespace App\Services\BidCars;
 
+use App\Support\VehicleCatalog;
+
 class BidCarsTitleParser
 {
     /**
@@ -39,12 +41,12 @@ class BidCarsTitleParser
             [$main, $variant] = array_map(trim(...), explode(',', $remainder, 2));
         }
 
-        $parts = preg_split('/\s+/', $main) ?: [];
+        [$make, $model] = VehicleCatalog::splitBrand($main);
 
         return [
             'year' => $year,
-            'make' => $parts[0] ?? null,
-            'model' => isset($parts[1]) ? implode(' ', array_slice($parts, 1)) : null,
+            'make' => $make !== '' ? $make : null,
+            'model' => $model,
             'variant' => $variant ?: null,
         ];
     }

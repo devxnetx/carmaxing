@@ -272,7 +272,7 @@ class ListingSearchService
     public function mapMarkers(Request $request, int $limit = 200): Collection
     {
         $query = Listing::query()
-            ->select(['id', 'slug', 'title', 'price', 'price_on_request', 'latitude', 'longitude', 'brand_id', 'model_id', 'car_variant', 'ad_name'])
+            ->select(['id', 'slug', 'title', 'price', 'price_on_request', 'latitude', 'longitude', 'brand_id', 'model_id', 'custom_brand', 'custom_model', 'car_variant', 'ad_name'])
             ->with(['brand', 'model.parent'])
             ->inMarket()
             ->whereNotNull('latitude')

@@ -12,7 +12,7 @@
     <form method="POST" action="{{ route('my.tenders.store') }}" enctype="multipart/form-data" class="space-y-6">
         @csrf
 
-        <div class="card space-y-4 p-5" x-data="listingBrandModel({{ old('brand_id', 'null') }}, {{ old('model_id', 'null') }})">
+        <div class="card space-y-4 p-5" x-data="listingBrandModel({{ old('brand_id', 'null') }}, {{ old('model_id', 'null') }}, @js($brands->firstWhere('is_other', true)?->id))">
             <h2 class="font-semibold">{{ __('tenders.vehicle_details') }}</h2>
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -29,11 +29,19 @@
                     <label class="text-sm">{{ __('messages.model') }}</label>
                     <select name="model_id" x-model="modelId" class="input mt-1 w-full" :disabled="!brandId || loading" required>
                         <option value="">{{ __('messages.model') }}</option>
+                        <template x-for="s in series" :key="'s'+s.id">
+                            <optgroup :label="s.name">
+                                <template x-for="c in s.children" :key="c.id">
+                                    <option :value="c.id" x-text="c.name" :selected="modelId == c.id"></option>
+                                </template>
+                            </optgroup>
+                        </template>
                         <template x-for="item in flatModels" :key="item.id">
                             <option :value="item.id" x-text="item.name" :selected="modelId == item.id"></option>
                         </template>
                     </select>
                 </div>
+                <x-custom-vehicle-name :brand="old('custom_brand')" :model="old('custom_model')" />
             </div>
 
             <div>

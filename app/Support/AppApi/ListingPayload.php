@@ -65,11 +65,11 @@ class ListingPayload
             'city' => $listing->city,
             'brand' => [
                 'id' => $listing->brand_id,
-                'name' => $listing->brand?->name,
+                'name' => $listing->brandLabel() ?: null,
             ],
             'model' => [
                 'id' => $listing->model_id,
-                'name' => $listing->model?->name,
+                'name' => $listing->modelLabel() ?: null,
             ],
             'thumbnail_url' => PublicUrl::storage($listing->images->first()?->url('medium')),
             'images' => $listing->images->take(4)->map(fn (ListingImage $image) => [
@@ -116,6 +116,8 @@ class ListingPayload
             'status' => $listing->status?->value,
             'brand_id' => $listing->brand_id,
             'model_id' => $listing->model_id,
+            'custom_brand' => $listing->custom_brand,
+            'custom_model' => $listing->custom_model,
             'car_variant' => $listing->car_variant,
             'year' => $listing->year ? (int) $listing->year : null,
             'mileage' => $listing->mileage,

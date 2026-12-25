@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AuctionLot;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -12,6 +13,7 @@ class AuctionLotSearchService
     public function search(Request $request): LengthAwarePaginator
     {
         $query = AuctionLot::query()
+            ->open()
             ->with(['brand', 'model.parent']);
 
         $this->applyFilters($query, $request);
@@ -19,8 +21,8 @@ class AuctionLotSearchService
         $sort = $request->input('sort', 'newest');
 
         match ($sort) {
-            'ending_soon' => $query->orderByRaw('time_left_seconds IS NULL')
-                ->orderBy('time_left_seconds')
+            'ending_soon' => $query->orderByRaw('auction_ends_at IS NULL')
+                ->orderBy('auction_ends_at')
                 ->orderByDesc('id'),
             'price_asc' => $query->orderBy('estimated_min_usd'),
             'price_desc' => $query->orderByDesc('estimated_min_usd'),
@@ -34,10 +36,33 @@ class AuctionLotSearchService
 
     public function count(Request $request): int
     {
-        $query = AuctionLot::query();
+        $query = AuctionLot::query()->open();
         $this->applyFilters($query, $request);
 
         return $query->count();
+    }
+
+    /**
+     * Open cars like this one: the same model first, then the same brand.
+     *
+     * @return Collection<int, AuctionLot>
+     */
+    public function similar(AuctionLot $lot, int $limit = 4): Collection
+    {
+        if (! $lot->brand_id) {
+            return new Collection;
+        }
+
+        return AuctionLot::query()
+            ->open()
+            ->with(['brand', 'model.parent'])
+            ->where('brand_id', $lot->brand_id)
+            ->whereKeyNot($lot->id)
+            ->orderByRaw('CASE WHEN model_id = ? THEN 0 ELSE 1 END', [(int) $lot->model_id])
+            ->orderByRaw('auction_ends_at IS NULL')
+            ->orderBy('auction_ends_at')
+            ->limit($limit)
+            ->get();
     }
 
     public function applyFilters(Builder $query, Request $request): void

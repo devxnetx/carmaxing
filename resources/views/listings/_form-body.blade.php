@@ -69,7 +69,7 @@
         ])->all()
         : [];
     $stepFields = [
-        0 => ['brand_id', 'model_id', 'car_variant', 'title', 'year', 'mileage', 'images', 'photo_order', 'remove_images', 'description', 'has_vin', 'video_url', 'vr_url'],
+        0 => ['brand_id', 'model_id', 'custom_brand', 'custom_model', 'car_variant', 'title', 'year', 'mileage', 'images', 'photo_order', 'remove_images', 'description', 'has_vin', 'video_url', 'vr_url'],
         1 => ['price', 'pricing_type', 'currency', 'location_type', 'region_id', 'city', 'country_code'],
         2 => ['fuel_type', 'engine_power_hp', 'engine_displacement_cc', 'transmission', 'drivetrain', 'body_type', 'color_exterior', 'color_interior', 'doors', 'seats', 'euro_standard', 'registration_type', 'vin', 'condition', 'warranty_until', 'first_registration_date', 'wltp_consumption', 'battery_capacity_kwh'],
         3 => ['features'],
@@ -156,7 +156,7 @@
     <section class="card p-4 sm:p-5">
         <h2 class="section-title">{{ __('messages.form_section_general') }}</h2>
         <div class="mt-4 space-y-4">
-            <div x-data="listingBrandModel(@js(old('brand_id', $listing->brand_id)), @js(old('model_id', $listing->model_id)))" x-init="init()">
+            <div x-data="listingBrandModel(@js(old('brand_id', $listing->brand_id)), @js(old('model_id', $listing->model_id)), @js($brands->firstWhere('is_other', true)?->id))" x-init="init()">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label class="label">{{ __('messages.brand') }} *</label>
@@ -201,6 +201,7 @@
                         <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]" x-show="loading" x-cloak>{{ __('messages.loading_models') }}</p>
                         @error('model_id')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
                     </div>
+                    <x-custom-vehicle-name :brand="old('custom_brand', $listing->custom_brand)" :model="old('custom_model', $listing->custom_model)" />
                 </div>
             </div>
             <div>

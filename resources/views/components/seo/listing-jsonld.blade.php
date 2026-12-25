@@ -13,8 +13,8 @@
         'description' => \Illuminate\Support\Str::limit(strip_tags($listing->description ?? $listing->composeDisplayTitle()), 300),
         'url' => route('listings.show', $listing),
         'image' => $images ?: null,
-        'brand' => ['@type' => 'Brand', 'name' => $listing->brand->name],
-        'model' => $listing->model->name,
+        'brand' => ['@type' => 'Brand', 'name' => $listing->brandLabel()],
+        'model' => $listing->modelLabel(),
         'vehicleModelDate' => (string) $listing->year,
         'mileageFromOdometer' => $listing->mileage ? [
             '@type' => 'QuantitativeValue',

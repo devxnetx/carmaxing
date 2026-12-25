@@ -2,11 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class AuctionLot extends Model
 {
+    /** What bid.cars calls a lot that can no longer be bought. */
+    public const ENDED_STATUSES = ['archived', 'ended', 'finished', 'closed', 'sold', 'not sold', 'cancelled', 'canceled'];
+
     protected $fillable = [
         'external_lot',
         'auction_source',
@@ -38,6 +44,7 @@ class AuctionLot extends Model
         'estimated_min_usd',
         'estimated_max_usd',
         'time_left_seconds',
+        'auction_ends_at',
         'prebid_close_time',
         'has_video',
         'has_360_view',
@@ -63,6 +70,7 @@ class AuctionLot extends Model
             'images' => 'array',
             'raw_payload' => 'array',
             'last_seen_at' => 'datetime',
+            'auction_ends_at' => 'datetime',
         ];
     }
 
@@ -81,13 +89,48 @@ class AuctionLot extends Model
         return $this->belongsTo(BidCarsImportRun::class, 'bid_cars_import_run_id');
     }
 
+    /** Cars that can still be bought. Everything that lists or counts US cars goes through here. */
+    public function scopeOpen(Builder $query): void
+    {
+        $query
+            ->where('last_seen_at', '>', self::staleBefore())
+            ->where(fn (Builder $end) => $end
+                ->whereNull('auction_ends_at')
+                ->orWhere('auction_ends_at', '>', now()))
+            ->where(fn (Builder $status) => $status
+                ->whereNull('search_status')
+                ->orWhereNotIn(DB::raw('LOWER(search_status)'), self::ENDED_STATUSES));
+    }
+
+    public function hasEnded(): bool
+    {
+        return $this->auction_ends_at?->isPast()
+            || self::statusMeansEnded($this->search_status);
+    }
+
+    public static function statusMeansEnded(?string $status): bool
+    {
+        return in_array(mb_strtolower((string) $status), self::ENDED_STATUSES, true);
+    }
+
+    /** False for an ended auction, and for a car that the import stopped seeing. */
+    public function isOpen(): bool
+    {
+        return ! $this->hasEnded() && $this->last_seen_at?->gt(self::staleBefore());
+    }
+
+    private static function staleBefore(): Carbon
+    {
+        return now()->subDays((int) config('us_auctions.stale_after_days'));
+    }
+
     public function vehicleName(): string
     {
         $name = trim(implode(' ', array_filter([
             $this->year,
             $this->brand?->name,
             $this->model?->parent?->name,
-            $this->model?->name,
+            $this->model?->is_other ? null : $this->model?->name,
             $this->car_variant,
         ])));
 
@@ -153,6 +196,7 @@ class AuctionLot extends Model
         foreach ($value as $nested) {
             if (is_string($nested) && $nested !== '') {
                 $urls[] = $nested;
+
                 continue;
             }
 
@@ -166,8 +210,14 @@ class AuctionLot extends Model
 
     public function auctionTimeLabel(): ?string
     {
-        if ($this->time_left_seconds > 0) {
-            return __('messages.auction_time_left', ['time' => $this->formatDuration($this->time_left_seconds)]);
+        if ($this->hasEnded()) {
+            return __('messages.auction_ended_label');
+        }
+
+        if ($this->auction_ends_at) {
+            return __('messages.auction_time_left', [
+                'time' => $this->formatDuration((int) now()->diffInSeconds($this->auction_ends_at)),
+            ]);
         }
 
         if (filled($this->prebid_close_time)) {

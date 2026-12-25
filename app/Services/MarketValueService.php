@@ -100,6 +100,12 @@ class MarketValueService
 
         if ($listing->model_id) {
             $query->where('model_id', $listing->model_id);
+
+            // Two ads under "Other" are only alike when the typed names match.
+            if ($listing->model?->is_other) {
+                $query->where('custom_brand', $listing->custom_brand)
+                    ->where('custom_model', $listing->custom_model);
+            }
         }
 
         if ($listing->mileage) {

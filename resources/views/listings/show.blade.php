@@ -30,7 +30,7 @@
 @push('jsonld')
     <x-seo.breadcrumb-jsonld :items="[
         ['name' => __('messages.home'), 'url' => route('home')],
-        ['name' => $listing->brand->name, 'url' => route('search', ['brand_id' => $listing->brand_id])],
+        ['name' => $listing->brandLabel(), 'url' => route('search', ['brand_id' => $listing->brand_id])],
         ['name' => $listing->breadcrumbModelName(), 'url' => route('search', ['brand_id' => $listing->brand_id, 'model_id' => $listing->model_id])],
         ['name' => $listing->breadcrumbAdName(), 'url' => route('listings.show', $listing)],
     ]" />
@@ -47,7 +47,7 @@
 
     <x-breadcrumbs class="listing-desktop-only no-print mb-4" :items="[
         ['name' => __('messages.home'), 'url' => route('home')],
-        ['name' => $listing->brand->name, 'url' => route('search', ['brand_id' => $listing->brand_id])],
+        ['name' => $listing->brandLabel(), 'url' => route('search', ['brand_id' => $listing->brand_id])],
         ['name' => $listing->breadcrumbModelName(), 'url' => route('search', ['brand_id' => $listing->brand_id, 'model_id' => $listing->model_id])],
         ['name' => $listing->breadcrumbAdName()],
     ]" />
@@ -159,8 +159,8 @@
                     __('messages.color') => $listing->color_exterior,
                 ];
                 $basicSpecs = [
-                    __('messages.brand') => $listing->brand->name,
-                    __('messages.model') => $listing->model->name,
+                    __('messages.brand') => $listing->brandLabel(),
+                    __('messages.model') => $listing->modelLabel(),
                     __('messages.year') => $listing->year,
                     __('messages.location') => $listing->locationLabel(),
                     __('messages.mileage') => $listing->mileage ? number_format($listing->mileage).' '.__('messages.km') : null,

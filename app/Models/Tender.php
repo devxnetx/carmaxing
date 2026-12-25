@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\TenderBidStatus;
 use App\Enums\TenderStatus;
+use App\Models\Concerns\HasCustomVehicleName;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,8 @@ use Illuminate\Support\Str;
 
 class Tender extends Model
 {
+    use HasCustomVehicleName;
+
     /** @var array<int, Lock> */
     private static array $numberLocks = [];
 
@@ -25,6 +28,8 @@ class Tender extends Model
         'status',
         'brand_id',
         'model_id',
+        'custom_brand',
+        'custom_model',
         'car_variant',
         'description',
         'year',
@@ -167,14 +172,7 @@ class Tender extends Model
     {
         $this->loadMissing(['brand', 'model.parent']);
 
-        $parts = array_filter([
-            $this->brand?->name,
-            $this->model?->parent?->name,
-            $this->model?->name,
-            $this->car_variant,
-        ]);
-
-        return implode(' ', $parts);
+        return implode(' ', array_filter([...$this->vehicleNameParts(), $this->car_variant]));
     }
 
     public function isOwnedBy(User $user): bool

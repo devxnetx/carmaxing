@@ -75,6 +75,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('auctions:notify')->everyMinute();
 
         $schedule->command('imports:reset-stale')->everyFifteenMinutes();
+        $schedule->command('us-auctions:prune')->dailyAt('04:10');
+        $schedule->command('us-auctions:check-import')->hourly();
 
         $schedule->command('accounting:send-monthly')->monthlyOn(1, '08:00')->timezone('Europe/Sofia');
         $schedule->command('listings:warn-expiry')->dailyAt('08:10');

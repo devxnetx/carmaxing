@@ -32,6 +32,7 @@ class ListingPersistenceService
         $this->prepareMileage($request);
         $this->prepareVin($request);
         $data = $request->validate($this->rules($request), [
+            ...ListingFields::customNameMessages(),
             'mileage.max' => __('messages.mileage_max'),
             'price.max' => __('messages.price_max'),
             'engine_power_hp.max' => __('messages.engine_power_max'),
@@ -46,6 +47,7 @@ class ListingPersistenceService
             'registration_type.in' => __('messages.value_not_allowed'),
         ]);
 
+        $data = ListingFields::keepCustomNames($data);
         $data['vin'] = VinDuplicate::normalize($data['vin'] ?? null);
         AuctionIdentity::assertUnchanged($listing, $data, priceMeansStart: true);
         $data = $this->applyPricingType($listing, $request, $data);
@@ -112,6 +114,7 @@ class ListingPersistenceService
         return [
             'brand_id' => ['required', 'exists:vehicle_brands,id'],
             'model_id' => ['required', 'exists:vehicle_models,id', ListingFields::modelRule((int) $request->input('brand_id'))],
+            ...ListingFields::customNameRules($request),
             'car_variant' => ['nullable', 'string', 'max:120'],
             'ad_name' => ['nullable', 'string', 'max:160'],
             'title' => ['nullable', 'string', 'max:255'],

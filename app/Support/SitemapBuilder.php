@@ -139,7 +139,7 @@ class SitemapBuilder
     {
         $ids = Listing::query()->inMarket()->distinct()->pluck('brand_id');
 
-        return VehicleBrand::query()->whereIn('id', $ids)->orderBy('name')->get();
+        return VehicleBrand::query()->whereIn('id', $ids)->where('is_other', false)->orderBy('name')->get();
     }
 
     /** @return Collection<int, VehicleModel> */
@@ -149,6 +149,7 @@ class SitemapBuilder
 
         return VehicleModel::query()
             ->whereIn('id', $ids)
+            ->where('is_other', false)
             ->whereHas('brand')
             ->with('brand')
             ->orderBy('name')
