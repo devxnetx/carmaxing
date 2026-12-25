@@ -106,10 +106,18 @@ class AdminPanelTest extends TestCase
             ->assertDontSee(__('admin.all_areas'));
 
         $menu = $this->blade('<x-admin-menu />');
-        $menu->assertSee(__('admin.area_marketing'))
+        $menu->assertSee(__('admin.area_admin'))
+            ->assertSee(__('admin.area_marketing'))
+            ->assertSee(__('admin.area_developer'))
+            ->assertSee(__('admin.area_sales'))
+            ->assertSee(route('admin.dashboard'), false)
+            ->assertSee(route('admin.users.index'), false)
+            ->assertSee(route('admin.leads.index'), false)
+            ->assertSee(route('admin.imports.index'), false)
             ->assertSee(route('admin.sales'), false)
-            ->assertDontSee(route('admin.users.index'), false)
-            ->assertDontSee(route('admin.logs.index'), false);
+            ->assertSee(route('admin.logs.index'), false)
+            ->assertSee('role="dialog"', false)
+            ->assertDontSee('role="menu"', false);
 
         $this->blade('<x-profile-phone :user="$user" />', ['user' => $admin])
             ->assertSee(__('admin.area_developer'))
