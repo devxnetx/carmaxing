@@ -16,6 +16,7 @@
     x-data="{ open: false }"
     x-effect="document.body.classList.toggle('account-drawer-open', open)"
     @click.outside="if (!$event.target.closest('#account-drawer')) open = false"
+    @close-account-drawer.window="open = false"
     @keydown.escape.window="open = false"
     class="header-account shrink-0"
 >
@@ -88,7 +89,7 @@
     </style>
     <button
         type="button"
-        @click="open = !open"
+        @click="open = !open; if (open) $dispatch('close-admin-drawer')"
         class="avatar-initials relative h-9 w-9 overflow-hidden text-[0.8125rem]"
         aria-label="{{ __('messages.my_account') }}"
         aria-controls="account-drawer"

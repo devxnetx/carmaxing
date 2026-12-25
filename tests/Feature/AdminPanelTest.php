@@ -116,7 +116,11 @@ class AdminPanelTest extends TestCase
             ->assertSee(route('admin.imports.index'), false)
             ->assertSee(route('admin.sales'), false)
             ->assertSee(route('admin.logs.index'), false)
+            ->assertSee('id="admin-drawer"', false)
+            ->assertSee('admin-drawer-open', false)
+            ->assertSee('margin-right: 18rem', false)
             ->assertSee('role="dialog"', false)
+            ->assertDontSee('bg-black/40', false)
             ->assertDontSee('role="menu"', false);
 
         $this->blade('<x-profile-phone :user="$user" />', ['user' => $admin])

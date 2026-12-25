@@ -1,13 +1,88 @@
 <div
     x-data="{ open: false }"
-    x-effect="document.body.classList.toggle('overflow-hidden', open)"
+    x-effect="document.body.classList.toggle('admin-drawer-open', open)"
+    @click.outside="if (!$event.target.closest('#admin-drawer')) open = false"
+    @close-admin-drawer.window="open = false"
     @keydown.escape.window="open = false"
+    class="shrink-0"
 >
+    <style>
+        .admin-drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 30;
+            display: flex;
+            width: 18rem;
+            flex-direction: column;
+            border-left: 1px solid var(--color-border);
+            background: var(--color-surface);
+            transform: translateX(100%);
+            transition: transform 200ms ease;
+            pointer-events: none;
+        }
+        .admin-drawer-head {
+            box-sizing: border-box;
+            display: flex;
+            height: 4rem;
+            flex: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            border-bottom: 1px solid var(--color-border);
+            padding: 0 1rem;
+        }
+        .admin-drawer-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            padding: 0.75rem;
+        }
+        body.admin-drawer-open .admin-drawer {
+            transform: none;
+            pointer-events: auto;
+        }
+        @media (min-width: 1024px) {
+            body > .site-header,
+            body > .site-banner,
+            body > main,
+            body > footer {
+                transition: margin-right 200ms ease;
+            }
+            body.admin-drawer-open > .site-header,
+            body.admin-drawer-open > .site-banner,
+            body.admin-drawer-open > main,
+            body.admin-drawer-open > footer {
+                margin-right: 18rem;
+            }
+            body.admin-drawer-open .site-rail { display: none; }
+            body.admin-drawer-open .flash-toasts { right: calc(18rem + 1rem) !important; }
+            body.admin-drawer-open .compare-tray { right: calc(18rem + 1.5rem); }
+            body.admin-drawer-open .cookie-banner { right: 18rem; }
+        }
+        @media (max-width: 1023px) {
+            .admin-drawer { display: none; }
+        }
+        @media print {
+            .admin-drawer { display: none !important; }
+            body.admin-drawer-open > .site-header,
+            body.admin-drawer-open > .site-banner,
+            body.admin-drawer-open > main,
+            body.admin-drawer-open > footer {
+                margin-right: 0 !important;
+            }
+        }
+    </style>
     <button
         type="button"
-        @click="open = !open"
+        @click="open = !open; if (open) $dispatch('close-account-drawer')"
         class="flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text)] transition hover:bg-[var(--color-surface-3)]"
         aria-label="{{ __('admin.title') }}"
+        aria-controls="admin-drawer"
         aria-haspopup="dialog"
         :aria-expanded="open"
     >
@@ -15,49 +90,33 @@
     </button>
 
     <template x-teleport="body">
-        <div>
-            <div
-                x-show="open"
-                x-cloak
-                x-transition.opacity
-                class="fixed inset-0 z-[70] bg-black/40"
-                @click="open = false"
-            ></div>
-
-            <aside
-                x-show="open"
-                x-cloak
-                x-transition:enter="transition ease-out duration-200"
-                x-transition:enter-start="translate-x-full"
-                x-transition:enter-end="translate-x-0"
-                x-transition:leave="transition ease-in duration-150"
-                x-transition:leave-start="translate-x-0"
-                x-transition:leave-end="translate-x-full"
-                class="fixed inset-y-0 right-0 z-[70] flex w-72 max-w-full flex-col border-l border-[var(--color-border)] bg-[var(--color-surface)] shadow-xl"
-                role="dialog"
-                aria-modal="true"
-                aria-label="{{ __('admin.title') }}"
-                @click="if ($event.target.closest('a')) open = false"
-            >
-                <div class="flex items-center justify-between gap-3 border-b border-[var(--color-border)] px-4 py-3">
-                    <div class="min-w-0">
-                        <div class="font-medium">{{ __('admin.title') }}</div>
-                        <div class="text-xs text-[var(--color-text-muted)]">{{ config('app.name') }}</div>
-                    </div>
-                    <button
-                        type="button"
-                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-text)] transition hover:bg-[var(--color-surface-3)]"
-                        @click="open = false"
-                        aria-label="{{ __('messages.close') }}"
-                    >
-                        <x-icon name="x" class="h-5 w-5" />
-                    </button>
+        <aside
+            id="admin-drawer"
+            class="admin-drawer"
+            role="dialog"
+            aria-label="{{ __('admin.title') }}"
+            :aria-hidden="(!open).toString()"
+            :inert="!open"
+            @click="if ($event.target.closest('a')) open = false"
+        >
+            <div class="admin-drawer-head">
+                <div class="min-w-0">
+                    <div class="truncate font-medium">{{ __('admin.title') }}</div>
+                    <div class="truncate text-xs text-[var(--color-text-muted)]">{{ config('app.name') }}</div>
                 </div>
+                <button
+                    type="button"
+                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-text)] transition hover:bg-[var(--color-surface-3)]"
+                    @click="open = false"
+                    aria-label="{{ __('messages.close') }}"
+                >
+                    <x-icon name="x" class="h-5 w-5" />
+                </button>
+            </div>
 
-                <nav class="flex-1 space-y-1 overflow-y-auto p-3" aria-label="{{ __('admin.title') }}">
-                    <x-admin-nav />
-                </nav>
-            </aside>
-        </div>
+            <nav class="admin-drawer-body" aria-label="{{ __('admin.title') }}">
+                <x-admin-nav />
+            </nav>
+        </aside>
     </template>
 </div>
