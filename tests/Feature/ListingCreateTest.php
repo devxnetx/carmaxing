@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\VehicleModel;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class ListingCreateTest extends TestCase
@@ -77,6 +78,7 @@ class ListingCreateTest extends TestCase
         $region = Region::query()->where('slug', 'sofia-grad')->firstOrFail();
 
         $response = $this->actingAs($user)->post('/listings', [
+            ...$this->requiredAdFacts(),
             'brand_id' => $model->brand_id,
             'model_id' => $model->id,
             'price' => 15000,
@@ -100,7 +102,8 @@ class ListingCreateTest extends TestCase
         $this->assertNull($listing->country_code);
         $this->assertNull($listing->month);
         $this->assertSame(2018, (int) $listing->year);
-        $this->assertNull($listing->mileage);
+        $this->assertSame(120000, $listing->mileage);
+        $this->assertCount(1, $listing->images);
         $this->assertSame('2030-05-01', $listing->warranty_until?->toDateString());
         $this->assertSame('2016-07-15', $listing->first_registration_date?->toDateString());
         $this->assertStringContainsString('<strong>car</strong>', (string) $listing->description);
@@ -127,6 +130,7 @@ class ListingCreateTest extends TestCase
             ->assertSessionHasErrors(['brand_id' => 'Изберете марка.', 'model_id' => 'Изберете модел.', 'price' => 'Въведете цена.', 'city' => 'Изберете град.']);
 
         $payload = [
+            ...$this->requiredAdFacts(),
             'brand_id' => $model->brand_id,
             'model_id' => $model->id,
             'price' => 15000,
@@ -151,6 +155,7 @@ class ListingCreateTest extends TestCase
         $model = VehicleModel::query()->firstOrFail();
         $region = Region::query()->where('slug', 'sofia-grad')->firstOrFail();
         $payload = [
+            ...$this->requiredAdFacts(),
             'brand_id' => $model->brand_id,
             'model_id' => $model->id,
             'price' => 15000,
@@ -181,6 +186,7 @@ class ListingCreateTest extends TestCase
         $model = VehicleModel::query()->firstOrFail();
         $region = Region::query()->where('slug', 'sofia-grad')->firstOrFail();
         $payload = [
+            ...$this->requiredAdFacts(),
             'brand_id' => $model->brand_id,
             'model_id' => $model->id,
             'price' => 15000,
@@ -278,6 +284,7 @@ class ListingCreateTest extends TestCase
         $region = Region::query()->where('slug', 'sofia-grad')->firstOrFail();
 
         $this->actingAs($user)->post('/listings', [
+            ...$this->requiredAdFacts(),
             'brand_id' => $model->brand_id,
             'model_id' => $model->id,
             'price_on_request' => '1',
@@ -305,6 +312,7 @@ class ListingCreateTest extends TestCase
         $model = VehicleModel::query()->firstOrFail();
 
         $this->actingAs($user)->post('/listings', [
+            ...$this->requiredAdFacts(),
             'brand_id' => $model->brand_id,
             'model_id' => $model->id,
             'price' => 9000,
@@ -322,7 +330,7 @@ class ListingCreateTest extends TestCase
         $this->assertNull($listing->region_id);
     }
 
-    public function test_photo_order_reorders_and_clear_removes_images(): void
+    public function test_photo_order_reorders_and_the_last_photo_stays(): void
     {
         $this->seed(CatalogSeeder::class);
 
@@ -383,9 +391,77 @@ class ListingCreateTest extends TestCase
 
         $this->actingAs($user)
             ->put(route('listings.update', $listing), $payload)
-            ->assertRedirect();
+            ->assertSessionHasErrors(['images' => __('messages.form_required.images')]);
 
-        $this->assertSame(0, $listing->images()->count());
+        $this->assertSame(2, $listing->images()->count());
+    }
+
+    public function test_a_new_ad_needs_a_photo_and_the_main_facts_and_an_old_one_can_still_be_edited(): void
+    {
+        $this->seed(CatalogSeeder::class);
+
+        $user = User::factory()->create(['onboarding_completed_at' => now()]);
+        $model = VehicleModel::query()->firstOrFail();
+        $basics = [
+            'brand_id' => $model->brand_id,
+            'model_id' => $model->id,
+            'price' => 9000,
+            'currency' => 'EUR',
+            'year' => 2020,
+            'location_type' => 'abroad',
+            'country_code' => 'DE',
+        ];
+        $needed = collect(['mileage', 'fuel_type', 'transmission', 'images'])
+            ->mapWithKeys(fn (string $field) => [$field => __('messages.form_required.'.$field, [], 'bg')])->all();
+
+        $this->withHeader('Accept-Language', 'bg')->actingAs($user)->postJson('/api/app/my/listings', $basics)
+            ->assertStatus(422)->assertJsonValidationErrors($needed);
+
+        $broken = UploadedFile::fake()->createWithContent('broken.jpg', 'not a photo');
+        $this->postJson('/api/app/my/listings', [...$this->requiredAdFacts(), ...$basics, 'images' => [$broken]])
+            ->assertStatus(422)->assertJsonValidationErrors('images');
+        $this->assertSame(0, Listing::query()->count());
+
+        $this->postJson('/api/app/my/listings', [...$this->requiredAdFacts(), ...$basics, 'mileage' => 0])->assertCreated();
+        $new = Listing::query()->sole();
+        $this->putJson('/api/app/my/listings/'.$new->id, $basics)->assertStatus(422)->assertJsonValidationErrors(['fuel_type', 'transmission']);
+
+        $old = Listing::query()->create([...$new->only(['user_id', 'brand_id', 'model_id', 'year', 'currency', 'country_code']), 'price' => 8000, 'status' => 'published']);
+        $this->putJson('/api/app/my/listings/'.$old->id, [...$basics, 'price' => 7500])->assertOk();
+        $this->assertSame(7500, $old->refresh()->price);
+    }
+
+    public function test_an_unlikely_price_or_mileage_has_to_be_confirmed(): void
+    {
+        $this->seed(CatalogSeeder::class);
+
+        $user = User::factory()->create(['onboarding_completed_at' => now()]);
+        $model = VehicleModel::query()->firstOrFail();
+        $ad = fn (array $extra) => [
+            ...$this->requiredAdFacts(),
+            'brand_id' => $model->brand_id,
+            'model_id' => $model->id,
+            'price' => 9000,
+            'currency' => 'EUR',
+            'year' => 2020,
+            'location_type' => 'abroad',
+            'country_code' => 'DE',
+            ...$extra,
+        ];
+        $this->actingAs($user);
+
+        $this->post('/listings', $ad(['price' => 1, 'mileage' => 9999999]))->assertSessionHasErrors(['confirm_price', 'confirm_mileage']);
+        $this->post('/listings', $ad(['price' => 2000000]))->assertSessionHasErrors('confirm_price');
+        $this->post('/listings', $ad(['price' => 1, 'mileage' => 9999999, 'confirm_price' => '1']))->assertSessionHasErrors('confirm_mileage');
+        $this->assertSame(0, Listing::query()->count());
+
+        $this->post('/listings', $ad(['price' => 1, 'mileage' => 9999999, 'confirm_price' => '1', 'confirm_mileage' => '1']))->assertSessionHasNoErrors();
+        $saved = Listing::query()->sole();
+        $this->put(route('listings.update', $saved), $ad(['price' => 1, 'mileage' => 9999999]))->assertSessionHasNoErrors();
+        $this->put(route('listings.update', $saved), $ad(['price' => 2, 'mileage' => 9999999]))->assertSessionHasErrors('confirm_price');
+
+        $this->post('/listings', $ad(['price' => 1, 'pricing_type' => 'auction']))->assertSessionHasNoErrors();
+        $this->post('/listings', $ad(['price' => null, 'pricing_type' => 'negotiable']))->assertSessionHasNoErrors();
     }
 
     public function test_listings_create_does_not_resolve_as_listing_slug(): void

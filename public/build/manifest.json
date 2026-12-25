@@ -50,7 +50,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-B8Y1LBSf.css",
+    "file": "assets/app-65aXEzii.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -63,7 +63,7 @@
     "src": "resources/css/quill.css"
   },
   "resources/js/app.js": {
-    "file": "assets/app-b0TmiK0X.js",
+    "file": "assets/app-D0UmA1gb.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

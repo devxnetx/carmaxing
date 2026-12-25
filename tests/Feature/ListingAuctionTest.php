@@ -143,6 +143,7 @@ class ListingAuctionTest extends TestCase
             ->assertRedirect(route('login'));
 
         $this->actingAs($seller)->post('/listings', $this->payload($listing, [
+            ...$this->requiredAdFacts(),
             'pricing_type' => 'negotiable',
             'price' => '',
             'car_variant' => 'NegotiableCar',
@@ -587,6 +588,7 @@ class ListingAuctionTest extends TestCase
         $seller = User::factory()->create(['phone' => '0888000001', 'name' => 'Seller']);
 
         $this->actingAs($seller)->post('/listings', $this->payload(null, [
+            ...$this->requiredAdFacts(),
             'pricing_type' => 'auction',
             'price' => 5000,
             'car_variant' => 'AuctionCar',
@@ -612,7 +614,9 @@ class ListingAuctionTest extends TestCase
             'year' => 2018,
             'location_type' => 'bg',
             'city' => $region->id.'::София',
-            'photo_order_submitted' => '1',
+            'fuel_type' => 'diesel',
+            'transmission' => 'manual',
+            'mileage' => 120000,
         ], $overrides);
     }
 }

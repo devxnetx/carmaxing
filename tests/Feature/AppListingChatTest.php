@@ -30,6 +30,7 @@ class AppListingChatTest extends TestCase
 
         $created = $this->actingAs($seller, 'sanctum')
             ->postJson('/api/app/my/listings', [
+                ...$this->requiredAdFacts(),
                 'brand_id' => $brand->id,
                 'model_id' => $model->id,
                 'car_variant' => '2.0 TDI',
@@ -55,7 +56,7 @@ class AppListingChatTest extends TestCase
             ])
             ->assertCreated()
             ->assertJsonPath('data.messages.0.body', 'Интересувам се от тази обява.')
-            ->assertJsonPath('data.photo_url', null);
+            ->assertJsonPath('data.photo_url', fn ($url) => str_contains((string) $url, '/listings/'.$listingId.'/'));
 
         $conversationId = $thread->json('data.id');
 
@@ -94,6 +95,9 @@ class AppListingChatTest extends TestCase
                 'brand_id' => $brand->id,
                 'model_id' => $model->id,
                 'price' => 11000,
+                'mileage' => 140000,
+                'fuel_type' => 'diesel',
+                'transmission' => 'manual',
                 'currency' => 'EUR',
                 'year' => 2018,
                 'location_type' => 'bg',

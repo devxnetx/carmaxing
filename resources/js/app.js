@@ -486,7 +486,7 @@ Alpine.data('listingFormWizard', (config) => ({
         const state = field.validity;
 
         if (field.disabled || state.valueMissing) {
-            return texts.required[field.name] || texts.fill;
+            return texts.required[field.name.replace('[]', '')] || texts.fill;
         }
 
         if (state.rangeUnderflow) {
@@ -509,9 +509,14 @@ Alpine.data('listingFormWizard', (config) => ({
         note.id = `error-${field.name.replace(/\W/g, '')}`;
         note.textContent = message;
 
-        field.after(note);
+        this.lineOf(field).after(note);
         field.setAttribute('aria-invalid', 'true');
         field.setAttribute('aria-describedby', note.id);
+    },
+
+    /** A checkbox sits inside its text, so its message goes under the whole line. */
+    lineOf(field) {
+        return field.type === 'checkbox' ? field.closest('label') || field : field;
     },
 
     clearError(field) {
@@ -519,7 +524,7 @@ Alpine.data('listingFormWizard', (config) => ({
             return;
         }
 
-        field.parentElement.querySelectorAll(':scope > [data-field-error]').forEach((note) => note.remove());
+        this.lineOf(field).parentElement.querySelectorAll(':scope > [data-field-error]').forEach((note) => note.remove());
         field.removeAttribute('aria-invalid');
         field.removeAttribute('aria-describedby');
     },

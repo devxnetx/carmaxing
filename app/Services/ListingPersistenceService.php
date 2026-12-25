@@ -7,6 +7,7 @@ use App\Models\ListingImage;
 use App\Models\ListingPriceChange;
 use App\Models\User;
 use App\Support\ActingProfile;
+use App\Support\AdFacts;
 use App\Support\AuctionIdentity;
 use App\Support\ListingFields;
 use App\Support\LocationCatalog;
@@ -15,6 +16,7 @@ use App\Support\RichText;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ListingPersistenceService
 {
@@ -32,7 +34,7 @@ class ListingPersistenceService
         $this->prepareLocation($request);
         Mileage::prepare($request);
         $this->prepareVin($request);
-        $data = $request->validate($this->rules($request), [
+        $data = $request->validate($this->rules($request, $listing), [
             ...ListingFields::customNameMessages(),
             ...ListingFields::requiredMessages(),
             'mileage.max' => __('messages.mileage_max'),
@@ -49,6 +51,8 @@ class ListingPersistenceService
             'euro_standard.in' => __('messages.value_not_allowed'),
             'registration_type.in' => __('messages.value_not_allowed'),
         ]);
+
+        $this->confirmUnlikelyValues($listing, $request);
 
         $data = ListingFields::keepCustomNames($data);
         $data['vin'] = VinDuplicate::normalize($data['vin'] ?? null);
@@ -92,7 +96,15 @@ class ListingPersistenceService
 
         $listing->features()->sync($data['features'] ?? []);
 
+        $isNew = $listing->wasRecentlyCreated;
         $this->syncListingImages($listing, $request);
+
+        // None of the photos could be used, so the ad would go out without one.
+        if ($isNew && $listing->images()->doesntExist()) {
+            $listing->delete();
+
+            throw ValidationException::withMessages(['images' => $this->photoErrors ?: __('messages.form_required.images')]);
+        }
 
         if ($this->photoErrors !== []) {
             session()->flash('photo_errors', $this->photoErrors);
@@ -106,7 +118,7 @@ class ListingPersistenceService
     /**
      * @return array<string, mixed>
      */
-    public function rules(Request $request): array
+    public function rules(Request $request, Listing $listing): array
     {
         return [
             'brand_id' => ['required', 'exists:vehicle_brands,id'],
@@ -122,11 +134,11 @@ class ListingPersistenceService
             'currency' => ['required', 'in:EUR'],
             'price_negotiable' => ['boolean'],
             'year' => ['required', 'integer', 'min:1950', 'max:'.(date('Y') + 1)],
-            'mileage' => ['nullable', 'integer', 'min:0', 'max:9999999'],
-            'fuel_type' => ListingFields::rule(ListingFields::FUELS),
+            'mileage' => [Rule::requiredIf(AdFacts::required($listing, 'mileage')), 'nullable', 'integer', 'min:0', 'max:9999999'],
+            'fuel_type' => [Rule::requiredIf(AdFacts::required($listing, 'fuel_type')), ...ListingFields::rule(ListingFields::FUELS)],
             'engine_power_hp' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'engine_displacement_cc' => ['nullable', 'integer', 'min:0', 'max:65535'],
-            'transmission' => ListingFields::rule(ListingFields::TRANSMISSIONS),
+            'transmission' => [Rule::requiredIf(AdFacts::required($listing, 'transmission')), ...ListingFields::rule(ListingFields::TRANSMISSIONS)],
             'drivetrain' => ListingFields::rule(ListingFields::DRIVETRAINS),
             'body_type' => ListingFields::rule(ListingFields::BODIES),
             'color_exterior' => ['nullable', 'string', 'max:50'],
@@ -162,13 +174,56 @@ class ListingPersistenceService
             }],
             'features' => ['nullable', 'array'],
             'features.*' => ['exists:vehicle_features,id'],
-            'images' => ['nullable', 'array', 'max:20'],
+            'images' => [Rule::requiredIf($this->photoIsMissing($listing, $request)), 'nullable', 'array', 'max:20'],
             'images.*' => ['file', 'max:30720'],
             'remove_images' => ['nullable', 'array'],
             'remove_images.*' => ['integer', 'exists:listing_images,id'],
             'photo_order' => ['nullable', 'array', 'max:40'],
             'photo_order.*' => ['string', 'max:20'],
         ];
+    }
+
+    /** Counts the photos that would be left on the ad after saving. */
+    private function photoIsMissing(Listing $listing, Request $request): bool
+    {
+        if (! AdFacts::photoRequired($listing)) {
+            return false;
+        }
+
+        if (! $listing->exists) {
+            return true;
+        }
+
+        $kept = $listing->images()->pluck('id');
+        $order = array_filter((array) $request->input('photo_order', []), 'is_string');
+
+        if ($request->boolean('photo_order_submitted') && ($order !== [] || $request->boolean('photos_cleared'))) {
+            return $kept->every(fn (int $id) => ! in_array('e-'.$id, $order, true));
+        }
+
+        return $kept->diff(array_map('intval', (array) $request->input('remove_images', [])))->isEmpty();
+    }
+
+    /** A price of 1 euro is usually a typing mistake, so the seller has to say that it is right. */
+    private function confirmUnlikelyValues(Listing $listing, Request $request): void
+    {
+        $type = $this->resolvedPricingType($request);
+        $price = (int) $request->input('price');
+        $mileage = (int) $request->input('mileage');
+        $samePrice = $listing->exists && $price === (int) ($type === 'auction' ? $listing->auction_start_price : $listing->price);
+        $asked = [];
+
+        if (AdFacts::mileageIsUnlikely($mileage) && $mileage !== (int) $listing->mileage && ! $request->boolean('confirm_mileage')) {
+            $asked['confirm_mileage'] = __('messages.form_required.confirm_mileage');
+        }
+
+        if (AdFacts::priceIsUnlikely($price, $type) && ! $samePrice && ! $request->boolean('confirm_price')) {
+            $asked['confirm_price'] = __('messages.form_required.confirm_price');
+        }
+
+        if ($asked !== []) {
+            throw ValidationException::withMessages($asked);
+        }
     }
 
     private function prepareVin(Request $request): void

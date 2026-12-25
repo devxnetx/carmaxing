@@ -218,6 +218,7 @@ class VehicleCatalogTest extends TestCase
     private function ad(VehicleBrand $brand, VehicleModel $model, array $extra = []): array
     {
         return [
+            ...$this->requiredAdFacts(),
             'brand_id' => $brand->id,
             'model_id' => $model->id,
             'price' => 5000,

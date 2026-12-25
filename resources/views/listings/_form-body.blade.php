@@ -1,4 +1,5 @@
 @php
+    use App\Support\AdFacts;
     use App\Support\LocationCatalog;
     use App\Support\RichText;
 
@@ -69,8 +70,8 @@
         ])->all()
         : [];
     $stepFields = [
-        0 => ['brand_id', 'model_id', 'custom_brand', 'custom_model', 'car_variant', 'title', 'year', 'mileage', 'images', 'photo_order', 'remove_images', 'description', 'video_url', 'vr_url'],
-        1 => ['price', 'pricing_type', 'currency', 'location_type', 'region_id', 'city', 'country_code'],
+        0 => ['brand_id', 'model_id', 'custom_brand', 'custom_model', 'car_variant', 'title', 'year', 'mileage', 'confirm_mileage', 'images', 'photo_order', 'remove_images', 'description', 'video_url', 'vr_url'],
+        1 => ['price', 'confirm_price', 'pricing_type', 'currency', 'location_type', 'region_id', 'city', 'country_code'],
         2 => ['fuel_type', 'engine_power_hp', 'engine_displacement_cc', 'transmission', 'drivetrain', 'body_type', 'color_exterior', 'color_interior', 'doors', 'seats', 'euro_standard', 'registration_type', 'vin', 'condition', 'warranty_until', 'first_registration_date', 'wltp_consumption', 'battery_capacity_kwh'],
         3 => ['features'],
     ];
@@ -88,6 +89,11 @@
             }
         }
     }
+
+    $needs = fn (string $field) => AdFacts::required($listing, $field);
+    $photoRequired = AdFacts::photoRequired($listing);
+    // A saved value was already accepted. Changing it asks again.
+    $confirmed = fn (string $field) => $errors->any() ? (bool) old($field) : $listing->exists;
 
     $wizard = [
         'initialStep' => $initialStep,
@@ -229,9 +235,15 @@
                         @endfor
                     </select>
                 </div>
-                <div>
-                    <label class="label">{{ __('messages.mileage') }}</label>
-                    <input type="number" name="mileage" class="input" min="0" max="9999999" step="1" inputmode="numeric" value="{{ old('mileage', $listing->mileage) }}">
+                <div x-data="{ mileage: @js((string) old('mileage', $listing->mileage)), confirmed: @js($confirmed('confirm_mileage')) }">
+                    <label class="label">{{ __('messages.mileage') }}@if($needs('mileage')) *@endif</label>
+                    <input type="number" name="mileage" x-model="mileage" @input="confirmed = false" @required($needs('mileage')) class="input" min="0" max="9999999" step="1" inputmode="numeric" value="{{ old('mileage', $listing->mileage) }}">
+                    <template x-if="Number(mileage) > @js(AdFacts::HIGHEST_USUAL_MILEAGE) && Number(mileage) <= 9999999">
+                        <label class="unlikely-value">
+                            <input type="checkbox" name="confirm_mileage" value="1" x-model="confirmed" required>
+                            <span x-text="@js(__('messages.confirm_mileage')).replace(':value', Number(mileage).toLocaleString('en-US'))"></span>
+                        </label>
+                    </template>
                 </div>
             </div>
         </div>
@@ -239,7 +251,7 @@
 
     <section class="card p-4 sm:p-5">
         <div x-data="listingPhotos(@js($existingImages))">
-            <h2 class="section-title">{{ __('messages.form_section_photos') }}</h2>
+            <h2 class="section-title">{{ __('messages.form_section_photos') }}@if($photoRequired) *@endif</h2>
             <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.form_photos_help') }}</p>
             <input type="hidden" name="photo_order_submitted" value="1">
             <input type="hidden" name="photos_cleared" value="0" :value="items.length === 0 ? '1' : '0'">
@@ -263,6 +275,7 @@
             </div>
 
             <div class="mt-4">
+                <button type="button" class="btn-secondary" @click="$refs.files.click()" :disabled="items.length >= 20">{{ __('messages.add_photos') }}</button>
                 <input
                     type="file"
                     name="images[]"
@@ -270,9 +283,9 @@
                     class="sr-only"
                     accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"
                     multiple
+                    @if($photoRequired) :required="items.length === 0" @endif
                     @change="addFiles($event)"
                 >
-                <button type="button" class="btn-secondary" @click="$refs.files.click()" :disabled="items.length >= 20">{{ __('messages.add_photos') }}</button>
                 @error('images')<p class="field-error" data-field-error>{{ $message }}</p>@enderror
                 @error('images.*')<p class="field-error" data-field-error>{{ $message }}</p>@enderror
             </div>
@@ -317,7 +330,7 @@
     <div data-step="1" x-show="step === 1" x-cloak>
     <section class="card p-4 sm:p-5">
         <h2 class="section-title">{{ __('messages.form_section_price') }}</h2>
-        <div class="mt-4 space-y-4" x-data="{ pricingType: @js($pricingType) }">
+        <div class="mt-4 space-y-4" x-data="{ pricingType: @js($pricingType), price: @js((string) $priceInput), confirmed: @js($confirmed('confirm_price')) }">
             <div>
                 <label class="label">{{ __('messages.pricing_type') }}</label>
                 <select name="pricing_type" class="input sm:w-72" x-model="pricingType">
@@ -335,6 +348,8 @@
                 <input
                     type="number"
                     name="price"
+                    x-model="price"
+                    @input="confirmed = false"
                     class="input"
                     min="1"
                     placeholder="EUR"
@@ -345,6 +360,12 @@
                     value="{{ $priceInput }}"
                     aria-label="{{ __('messages.form_step_price') }} (EUR)"
                 >
+                <template x-if="Number(price) > 0 && ((pricingType === 'fixed' && Number(price) < @js(AdFacts::LOWEST_USUAL_PRICE)) || (pricingType !== 'negotiable' && Number(price) > @js(AdFacts::HIGHEST_USUAL_PRICE)))">
+                    <label class="unlikely-value">
+                        <input type="checkbox" name="confirm_price" value="1" x-model="confirmed" required>
+                        <span x-text="@js(__('messages.confirm_price')).replace(':value', Number(price).toLocaleString('en-US'))"></span>
+                    </label>
+                </template>
             </div>
             <div x-data="{ locationType: @js($formLocationType) }">
                 <label class="label">{{ __('messages.location') }} *</label>
@@ -402,8 +423,8 @@
         <h2 class="section-title">{{ __('messages.form_section_specs') }}</h2>
         <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
-                <label class="label">{{ __('messages.fuel_type') }}</label>
-                <select name="fuel_type" class="input">
+                <label class="label">{{ __('messages.fuel_type') }}@if($needs('fuel_type')) *@endif</label>
+                <select name="fuel_type" class="input" @required($needs('fuel_type'))>
                     <option value="">—</option>
                     @foreach(\App\Support\ListingFields::FUELS as $value => $labelKey)
                         <option value="{{ $value }}" @selected(old('fuel_type', $listing->fuel_type) === $value)>{{ __('messages.'.$labelKey) }}</option>
@@ -411,8 +432,8 @@
                 </select>
             </div>
             <div>
-                <label class="label">{{ __('messages.transmission') }}</label>
-                <select name="transmission" class="input">
+                <label class="label">{{ __('messages.transmission') }}@if($needs('transmission')) *@endif</label>
+                <select name="transmission" class="input" @required($needs('transmission'))>
                     <option value="">—</option>
                     @foreach(\App\Support\ListingFields::TRANSMISSIONS as $value => $labelKey)
                         <option value="{{ $value }}" @selected(old('transmission', $listing->transmission) === $value)>{{ __('messages.'.$labelKey) }}</option>
