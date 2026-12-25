@@ -23,6 +23,7 @@ use App\Support\WalletAmounts;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Stripe\Exception\InvalidRequestException;
 
 class WalletTopupService
 {
@@ -271,6 +272,43 @@ class WalletTopupService
         $topup->refresh();
     }
 
+    /**
+     * Before an account is deleted: finishes what was already paid and closes the rest.
+     */
+    public function settleOpen(User $user): void
+    {
+        $open = WalletTopup::query()->where('user_id', $user->id)->where('status', WalletTopup::PENDING)->get();
+
+        foreach ($open as $topup) {
+            try {
+                if ($topup->stripe_checkout_session_id) {
+                    $this->confirm($topup->stripe_checkout_session_id);
+                } elseif ($topup->stripe_payment_intent_id) {
+                    $this->confirmIntent($topup->stripe_payment_intent_id);
+                }
+            } catch (InvalidRequestException $exception) {
+                // Stripe doesn't know this payment, for example one from test mode. Nothing was paid.
+                report($exception);
+            }
+
+            $this->cancelTopup($topup->refresh());
+        }
+    }
+
+    /**
+     * A canceled top-up of a deleted account keeps the name and address for a while,
+     * because a late payment still needs an invoice. After that nothing needs them.
+     */
+    public function forgetUnpaidOfDeletedAccounts(): int
+    {
+        return WalletTopup::query()
+            ->where('status', '!=', WalletTopup::PAID)
+            ->whereNull('invoice_id')
+            ->where('updated_at', '<', now()->subDays(self::CHECK_DAYS))
+            ->whereHas('user', fn ($user) => $user->whereNotNull('account_deleted_at'))
+            ->delete();
+    }
+
     /** Used when the VAT rate changes, because the old amounts would be wrong on the invoice. */
     public function cancelAllOpen(): int
     {
@@ -418,7 +456,8 @@ class WalletTopupService
                 'customer_mol' => $topup->customer_mol,
                 'customer_address' => $topup->customer_address,
                 'customer_country' => $topup->customer_country,
-                'customer_email' => $user->email,
+                // A payment can still arrive after the person deleted the account.
+                'customer_email' => (string) $user->email,
                 'stripe_checkout_session_id' => $topup->stripe_checkout_session_id,
                 'stripe_payment_intent_id' => $remote['payment_intent'] ?? null,
                 'stripe_charge_id' => $remote['charge_id'] ?? null,

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdCampaignController;
 use App\Http\Controllers\AdClickController;
 use App\Http\Controllers\Admin\AccountingExportController;
@@ -98,6 +99,13 @@ Route::get('/privacy', [LegalController::class, 'privacy'])->name('legal.privacy
 Route::get('/terms', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('/cookies', [LegalController::class, 'cookies'])->name('legal.cookies');
 Route::post('/cookie-consent', [CookieConsentController::class, 'store'])->name('cookie-consent.store');
+
+Route::get('/account/delete', [AccountController::class, 'show'])->name('account.delete');
+Route::middleware('auth')->group(function () {
+    Route::post('/account/delete/code', [AccountController::class, 'sendCode'])->middleware('throttle:5,1,account-code')->name('account.delete.code');
+    Route::delete('/account/delete', [AccountController::class, 'destroy'])->middleware('throttle:10,1,account-delete')->name('account.delete.destroy');
+    Route::get('/account/data', [AccountController::class, 'data'])->middleware('throttle:10,1,account-data')->name('account.data');
+});
 
 Route::get('/login', [LoginController::class, 'show'])->name('login');
 Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('login.store');

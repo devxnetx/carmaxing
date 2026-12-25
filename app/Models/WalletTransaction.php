@@ -25,6 +25,9 @@ class WalletTransaction extends Model
 
     public const LISTING_RENEWAL = 'listing_renewal';
 
+    /** What was left in the balance when the person deleted the account. */
+    public const ACCOUNT_DELETED = 'account_deleted';
+
     public $timestamps = false;
 
     protected $fillable = [

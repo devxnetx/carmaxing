@@ -252,6 +252,7 @@ return [
     'suspension_reason' => 'Причина',
     'suspension_saved' => 'Акаунтът е спрян.',
     'suspension_lifted' => 'Акаунтът е възстановен.',
+    'account_deleted_on' => 'Профилът е изтрит от собственика на :date. Останали са само записите за плащания.',
     'suspended_since' => 'Спрян на :date от :name',
     'cannot_suspend_self' => 'Не можете да спрете собствения си акаунт.',
     'companies_subtitle' => 'Управление на профили на автокъщи и значката за проверка.',

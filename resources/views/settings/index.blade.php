@@ -121,5 +121,14 @@
             @endif
         </section>
     @endif
+
+    <section class="card space-y-3 p-5 sm:p-6">
+        <h2 class="section-title">{{ __('messages.account_data_title') }}</h2>
+        <p class="text-sm text-[var(--color-text-muted)]">{{ __('messages.account_data_text') }}</p>
+        <div class="flex flex-wrap items-center gap-3">
+            <a href="{{ route('account.data') }}" class="btn-secondary">{{ __('messages.account_data_download') }}</a>
+            <a href="{{ route('account.delete') }}" class="link-danger">{{ __('messages.account_delete_link') }}</a>
+        </div>
+    </section>
 </div>
 @endsection

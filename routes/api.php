@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Api\BidCarsImportApiController;
 use App\Http\Controllers\Api\ListingApiController;
+use App\Http\Controllers\AppApi\AccountController as AppAccountController;
 use App\Http\Controllers\AppApi\AuthController as AppAuthController;
 use App\Http\Controllers\AppApi\CatalogController as AppCatalogController;
 use App\Http\Controllers\AppApi\ChatController as AppChatController;
@@ -57,9 +59,17 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
     Route::post('/listings/{id}/phone', [AppListingController::class, 'phoneClick'])->middleware('throttle:phone-taps');
     Route::post('/listings/{id}/report', [AppListingController::class, 'report'])->middleware('throttle:listing-reports');
 
+    Route::get('/account/data/{user}', [AccountController::class, 'signedData'])
+        ->middleware('signed:relative')
+        ->name('app.account.data');
+
     Route::middleware(['auth:sanctum', 'suspended'])->group(function () {
         Route::post('/logout', [AppAuthController::class, 'logout']);
         Route::get('/me', [AppAuthController::class, 'me']);
+        Route::get('/account/deletion', [AppAccountController::class, 'summary']);
+        Route::post('/account/deletion/code', [AppAccountController::class, 'sendCode'])->middleware('throttle:5,1,account-code');
+        Route::delete('/account', [AppAccountController::class, 'destroy'])->middleware('throttle:10,1,account-delete');
+        Route::post('/account/data', [AppAccountController::class, 'dataLink'])->middleware('throttle:10,1,account-data');
         Route::post('/onboarding', [AppAuthController::class, 'onboarding']);
         Route::put('/my/company', [AppCompanyController::class, 'update']);
         Route::get('/company/staff', [AppStaffController::class, 'index']);

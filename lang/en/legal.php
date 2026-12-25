@@ -5,7 +5,7 @@ return [
 
     'privacy' => [
         'title' => 'Privacy Policy',
-        'updated' => '19 December 2026',
+        'updated' => '26 December 2026',
         'sections' => [
             [
                 'heading' => '1. Data controller',
@@ -50,6 +50,7 @@ return [
                 'heading' => '6. Retention and security',
                 'paragraphs' => [
                     'We retain data while your account is active or while your listings are published, unless longer retention is required by law.',
+                    'When you delete your account, your personal details, listings and messages are deleted at once. Invoices and payment records stay for as long as accounting law requires. The details of an unpaid order stay for up to 31 days, in case the payment arrives late.',
                     'Technical and organisational measures are in place — HTTPS encryption, restricted system access, and hashed API keys.',
                 ],
             ],
@@ -58,6 +59,7 @@ return [
                 'paragraphs' => [
                     'Under GDPR you have the right to access, rectify, erase, restrict processing, data portability, and to object to processing based on legitimate interest.',
                     'You may lodge a complaint with your supervisory authority. To exercise your rights, email info@carmaxing.bg.',
+                    'You can download your data and delete your account yourself from Settings, on the website and in the app, or from the "Delete account" page (/account/delete).',
                 ],
             ],
             [
@@ -100,7 +102,7 @@ return [
 
     'terms' => [
         'title' => 'Terms of Service',
-        'updated' => '25 December 2026',
+        'updated' => '26 December 2026',
         'sections' => [
             [
                 'heading' => '1. Scope',
@@ -152,6 +154,7 @@ return [
                 'paragraphs' => [
                     'You may stop using the service at any time. We may suspend or delete accounts that violate these terms or when required by law.',
                     'Archived listings are no longer shown publicly, but technical records may be kept for a limited period.',
+                    'You can delete your account at any time from Settings. If you are a consumer, the unspent part of a top-up from the last 14 days is returned. Any other balance is lost, except where the law requires otherwise.',
                 ],
             ],
             [

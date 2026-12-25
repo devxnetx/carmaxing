@@ -252,6 +252,7 @@ return [
     'suspension_reason' => 'Reason',
     'suspension_saved' => 'The account is suspended.',
     'suspension_lifted' => 'The account is restored.',
+    'account_deleted_on' => 'The owner deleted this account on :date. Only the payment records are left.',
     'suspended_since' => 'Suspended on :date by :name',
     'cannot_suspend_self' => 'You cannot suspend your own account.',
     'companies_subtitle' => 'Manage dealer profiles and verification badges.',

@@ -2,6 +2,7 @@
 
 namespace App\Services\Accounting;
 
+use App\Models\Invoice;
 use App\Models\WalletTransaction;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -33,11 +34,13 @@ class WalletMovements
                 $before = $rows->filter(fn (WalletTransaction $row) => $row->created_at->lt($start));
                 $during = $rows->reject(fn (WalletTransaction $row) => $row->created_at->lt($start));
                 $user = $rows->first()->user;
+                // A deleted account has no name any more. Its invoices still say who paid.
+                $invoice = $user?->account_deleted_at ? Invoice::query()->where('user_id', $user->id)->latest('id')->first() : null;
                 $known = [WalletTransaction::TOPUP, WalletTransaction::REFUND, ...self::SPENT];
 
                 return [
-                    'customer' => (string) ($user?->company?->name ?: $user?->name),
-                    'eik' => (string) $user?->company?->eik,
+                    'customer' => (string) ($invoice?->customer_name ?: $user?->company?->name ?: $user?->name),
+                    'eik' => (string) ($invoice?->customer_eik ?: $user?->company?->eik),
                     'opening' => $this->sum($before),
                     'topup' => $this->sum($during->where('reason', WalletTransaction::TOPUP)),
                     'spent' => array_combine(self::SPENT, array_map(

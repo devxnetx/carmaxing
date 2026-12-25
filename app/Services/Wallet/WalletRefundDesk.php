@@ -86,6 +86,41 @@ class WalletRefundDesk
         return $refund;
     }
 
+    /**
+     * What goes back to a person who deletes the account, and what is lost.
+     * A top-up still inside its 14 days goes back by itself. The rest follows the refund rules.
+     *
+     * @return array{invoices: list<Invoice>, refund_cents: int, lost_cents: int}
+     */
+    public function closingPlan(User $user): array
+    {
+        $copy = clone $user;
+        $invoices = [];
+        $total = 0;
+
+        foreach (Invoice::query()->where('user_id', $user->id)->with('user')->orderByDesc('id')->get() as $invoice) {
+            if (! $invoice->inWithdrawalPeriod() || $this->openRefund($invoice)) {
+                continue;
+            }
+
+            $gross = $this->refundable($invoice, $copy);
+
+            if ($gross < 1) {
+                continue;
+            }
+
+            $invoices[] = $invoice;
+            $total += $gross;
+            $copy->wallet_hold_cents = (int) $copy->wallet_hold_cents + $this->holdFor($invoice, $gross, $copy);
+        }
+
+        return [
+            'invoices' => $invoices,
+            'refund_cents' => $total,
+            'lost_cents' => max(0, (int) $copy->wallet_balance_cents - (int) $copy->wallet_hold_cents),
+        ];
+    }
+
     /** Only starting a refund has a deadline. One that was asked for in time can still be completed later. */
     public function refund(Invoice $invoice, int $grossCents, string $reason, User $admin, ?string $bankReference = null): WalletRefund
     {
@@ -180,10 +215,7 @@ class WalletRefundDesk
                 throw new PromotionCheckoutException('refund_too_much');
             }
 
-            $hold = min(
-                (int) round($gross * (int) $locked->net_cents / (int) $locked->gross_cents),
-                (int) $user->wallet_balance_cents - (int) $user->wallet_hold_cents,
-            );
+            $hold = $this->holdFor($locked, $gross, $user);
             $user->forceFill(['wallet_hold_cents' => (int) $user->wallet_hold_cents + $hold])->save();
 
             return WalletRefund::query()->create([
@@ -197,6 +229,14 @@ class WalletRefundDesk
                 'admin_id' => $admin?->id,
             ]);
         });
+    }
+
+    private function holdFor(Invoice $invoice, int $gross, User $user): int
+    {
+        return min(
+            (int) round($gross * (int) $invoice->net_cents / (int) $invoice->gross_cents),
+            (int) $user->wallet_balance_cents - (int) $user->wallet_hold_cents,
+        );
     }
 
     private function send(WalletRefund $refund, ?string $bankReference): WalletRefund

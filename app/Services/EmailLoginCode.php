@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Mail\LoginCodeMail;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
@@ -20,7 +21,7 @@ class EmailLoginCode
             'expires' => $expires->getTimestamp(),
         ], $expires);
 
-        Mail::to($email)->send(new LoginCodeMail($code));
+        Mail::to($email)->send($this->mail($code));
     }
 
     public function verify(string $email, string $code): bool
@@ -56,12 +57,17 @@ class EmailLoginCode
         return true;
     }
 
+    protected function mail(string $code): Mailable
+    {
+        return new LoginCodeMail($code);
+    }
+
     private function normalize(string $email): string
     {
         return strtolower(trim($email));
     }
 
-    private function key(string $email): string
+    protected function key(string $email): string
     {
         return 'email-login:'.hash('sha256', $email);
     }

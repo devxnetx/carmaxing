@@ -14,6 +14,7 @@ class CloseExpiredProformas extends Command
     public function handle(WalletTopupService $topups): int
     {
         $this->info('Closed: '.$topups->cancelExpiredProformas());
+        $this->info('Forgotten: '.$topups->forgetUnpaidOfDeletedAccounts());
 
         return self::SUCCESS;
     }

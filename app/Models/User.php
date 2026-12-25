@@ -61,6 +61,7 @@ class User extends Authenticatable implements HasLocalePreference
             'wallet_balance_cents' => 'integer',
             'wallet_hold_cents' => 'integer',
             'suspended_at' => 'datetime',
+            'account_deleted_at' => 'datetime',
         ];
     }
 

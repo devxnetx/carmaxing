@@ -86,7 +86,9 @@
 
             <div class="card p-5">
                 <h2 class="font-semibold">{{ __('admin.suspend') }}</h2>
-                @if($user->suspended_at)
+                @if($user->account_deleted_at)
+                    <p class="mt-2 text-sm">{{ __('admin.account_deleted_on', ['date' => $user->account_deleted_at->timezone('Europe/Sofia')->format('d.m.Y H:i')]) }}</p>
+                @elseif($user->suspended_at)
                     <p class="mt-2 text-sm">{{ $user->suspension_reason }}</p>
                     <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('admin.suspended_since', ['date' => $user->suspended_at->timezone('Europe/Sofia')->format('d.m.Y H:i'), 'name' => $user->suspended_by]) }}</p>
                     <form method="POST" action="{{ route('admin.users.restore', $user) }}" class="mt-4">

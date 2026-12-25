@@ -108,6 +108,18 @@ Money enters the site in one place: a balance top-up. That is when the invoice i
 
 Code: `app/Services/Wallet` (top-ups, refunds, Stripe), `app/Services/Accounting` (documents, export, VAT turnover), tests in `BillingTest` and `WalletAccountingTest`.
 
+## Deleting an account
+
+`App\Services\AccountDeletion` does it for the website (`/account/delete`) and the app (`DELETE /api/app/account`). `/account/delete` also works without signing in first, because Google Play asks for such an address.
+
+- The person confirms with a code sent by email, or with the password if the account has one (the app review accounts).
+- Ads, photos, chats, bids, the company and personal details are deleted at once. Open auctions are ended and the bidders get an email.
+- A private top-up from the last 14 days becomes a normal withdrawal, which an admin confirms in Billing. Any other balance is written off as `account_deleted`.
+- Invoices and wallet records stay. Then the `users` row stays too, emptied and locked (`account_deleted_at`). Without such records the row is deleted.
+- Admin accounts can't be deleted this way.
+
+A new table with personal data must be added to `AccountDeletion`, and to `AccountData`, which makes the "Download my data" file.
+
 ## Catalog data
 
 Brands/models and features are seeded from `database/data/`. Extend `CatalogSeeder` or add JSON importers for a full mobile.bg-scale catalog.
