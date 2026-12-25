@@ -45,6 +45,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'theme',
         ]);
 
+        // Apache proxies to Octane on this machine. Trust only that hop so
+        // generated URLs stay on https://carmax.george-devs.space.
+        $middleware->trustProxies(at: '127.0.0.1');
+
         $middleware->web(append: [
             SetLocale::class,
             CaptureAttribution::class,

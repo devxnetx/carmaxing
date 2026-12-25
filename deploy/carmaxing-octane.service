@@ -1,0 +1,20 @@
+[Unit]
+Description=Carmaxing Laravel Octane (FrankenPHP)
+After=network.target redis-server.service
+Wants=redis-server.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+Restart=always
+RestartSec=3
+WorkingDirectory=/var/www/carmaxing
+# Apache keeps TLS. FrankenPHP only listens on localhost.
+# HOME is writable by www-data. Caddy stores its data dir under HOME.
+Environment=HOME=/var/www/carmaxing/storage/framework/frankenphp
+Environment=OCTANE_SERVER=frankenphp
+ExecStart=/usr/bin/php artisan octane:frankenphp --host=127.0.0.1 --port=8000 --admin-host=127.0.0.1 --admin-port=2019 --workers=2 --max-requests=500
+
+[Install]
+WantedBy=multi-user.target

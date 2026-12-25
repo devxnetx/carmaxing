@@ -26,10 +26,12 @@ class NewestListingsService
 
     public function paginate(Request $request, int $perPage = 24): LengthAwarePaginator
     {
-        return $this->baseQuery()
+        $query = $this->baseQuery()
             ->with($this->listingSearch->gridEagerLoads())
-            ->withCount('images')
-            ->paginate($perPage)
+            ->withCount('images');
+
+        return $query
+            ->paginate($perPage, ['*'], 'page', null, $this->listingSearch->cachedTotal('newest', $request, $query))
             ->withQueryString();
     }
 

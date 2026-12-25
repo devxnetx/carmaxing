@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class ListingSearchService
 {
@@ -35,7 +36,13 @@ class ListingSearchService
         };
 
         return $query
-            ->paginate($perPage ?? 24, ['*'], 'page', max(1, $request->integer('page', 1)))
+            ->paginate(
+                $perPage ?? 24,
+                ['*'],
+                'page',
+                max(1, $request->integer('page', 1)),
+                $this->cachedTotal('search', $request, $query),
+            )
             ->withQueryString();
     }
 
@@ -285,6 +292,24 @@ class ListingSearchService
                 'price_on_request' => $listing->price_on_request,
                 'url' => route('listings.show', $listing),
             ]);
+    }
+
+    /**
+     * Page totals stay on the paginator so the result count and JSON-LD keep
+     * working. The count itself is reused until a listing is saved.
+     */
+    public function cachedTotal(string $name, Request $request, Builder $query): int
+    {
+        $filters = $request->except('page');
+        ksort($filters);
+        $version = (int) Cache::get('listings-grid-version', 0);
+        $key = 'grid-count:'.$version.':'.$name.':'.md5((string) json_encode($filters));
+
+        return (int) Cache::remember($key, now()->addMinutes(5), function () use ($query) {
+            $countQuery = clone $query;
+
+            return (int) $countQuery->toBase()->getCountForPagination();
+        });
     }
 
     /** @return array<int|string, mixed> */

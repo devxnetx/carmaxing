@@ -18,6 +18,7 @@ use App\Support\ActionRateLimits;
 use App\Support\CloudConfiguration;
 use App\View\Composers\FooterComposer;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
@@ -43,6 +44,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // The live server still has APP_ENV=local, so isProduction() is false
+        // there. The guard stays on for tests only. Turning it on for every
+        // non-production environment would 500 the public site on a lazy load.
+        Model::preventLazyLoading($this->app->runningUnitTests());
+
         if ($this->app->environment('local') && $devTo = config('mail.dev_to')) {
             Mail::alwaysTo($devTo);
         }

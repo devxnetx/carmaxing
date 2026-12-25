@@ -15,6 +15,7 @@ class QuietListings
         $sent = 0;
 
         Listing::query()
+            ->with('user')
             ->inMarket()
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now()->subDays(21))

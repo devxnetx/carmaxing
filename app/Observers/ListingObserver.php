@@ -6,12 +6,14 @@ use App\Enums\ListingStatus;
 use App\Models\Listing;
 use App\Services\FavoriteNotificationService;
 use App\Services\ListingShowService;
+use Illuminate\Support\Facades\Cache;
 
 class ListingObserver
 {
     public function saved(Listing $listing): void
     {
         app(ListingShowService::class)->forget($listing);
+        Cache::increment('listings-grid-version');
     }
 
     public function updated(Listing $listing): void

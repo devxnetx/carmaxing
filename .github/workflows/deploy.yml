@@ -27,6 +27,7 @@ jobs:
             set -eu
             cd /var/www/carmaxing
             php artisan down --refresh=15 || true
+            trap 'php artisan up || true' EXIT
             git fetch origin main
             git reset --hard origin/main
             export COMPOSER_ALLOW_SUPERUSER=1
@@ -34,12 +35,40 @@ jobs:
             php artisan migrate --force
             php artisan storage:link || true
             sed -i 's/onboarding@resend\.dev/noreply@contact.george-devs.space/g' .env
+            bash deploy/prepare-server.sh
             php artisan config:clear
             php artisan view:clear
+            php artisan view:cache || true
             php artisan queue:restart || true
-            php artisan up || true
             chown -R www-data:www-data storage bootstrap/cache
-            systemctl reload apache2
+            if [ -f frankenphp ]; then chown www-data:www-data frankenphp; fi
+            if [ -f public/frankenphp-worker.php ]; then chown www-data:www-data public/frankenphp-worker.php; fi
+            # The site is in maintenance, so recycle the Octane master onto the
+            # code git reset just wrote. octane:reload is the graceful form.
+            # FrankenPHP can report that reload as success without swapping
+            # workers, so the unit restart is what makes the new code live.
+            if systemctl list-unit-files --no-legend | grep -q '^carmaxing-octane.service'; then
+              if systemctl is-active --quiet carmaxing-octane; then
+                php artisan octane:reload --server=frankenphp || true
+              fi
+              systemctl restart carmaxing-octane || true
+              ready=0
+              for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+                if curl -fsS --max-time 2 -H 'Host: carmax.george-devs.space' http://127.0.0.1:8000/up >/dev/null; then
+                  ready=1
+                  break
+                fi
+                sleep 1
+              done
+              if [ "$ready" = 1 ]; then
+                bash deploy/enable-octane-proxy.sh
+              else
+                echo "Octane did not answer /up. Stopping it so Apache keeps serving PHP."
+                systemctl disable --now carmaxing-octane || true
+                journalctl -u carmaxing-octane -n 40 --no-pager || true
+              fi
+            fi
+            systemctl reload apache2 || true
             if systemctl list-unit-files --no-legend | grep -q '^carmaxing-queue.service'; then
-              systemctl restart carmaxing-queue
+              systemctl restart carmaxing-queue || true
             fi

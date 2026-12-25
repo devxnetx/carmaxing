@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Listing;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -24,6 +25,7 @@ class AccountSuspension
         $this->endLogins($user);
         $this->stopAuctions(Listing::query()->where('user_id', $user->id), $reason);
         $this->notify($user, $reason, null);
+        $this->forgetGridCounts();
     }
 
     public function restoreUser(User $user): void
@@ -33,6 +35,8 @@ class AccountSuspension
             'suspension_reason' => null,
             'suspended_by' => null,
         ])->save();
+
+        $this->forgetGridCounts();
     }
 
     public function suspendCompany(Company $company, User $admin, string $reason): void
@@ -50,6 +54,8 @@ class AccountSuspension
         if ($company->user) {
             $this->notify($company->user, $reason, $company->name);
         }
+
+        $this->forgetGridCounts();
     }
 
     public function restoreCompany(Company $company): void
@@ -59,6 +65,8 @@ class AccountSuspension
             'suspension_reason' => null,
             'suspended_by' => null,
         ])->save();
+
+        $this->forgetGridCounts();
     }
 
     private function endLogins(User $user): void
@@ -80,6 +88,11 @@ class AccountSuspension
             ->each(function (Listing $listing) use ($reason): void {
                 $listing->stopOpenAuction($reason);
             });
+    }
+
+    private function forgetGridCounts(): void
+    {
+        Cache::increment('listings-grid-version');
     }
 
     private function notify(User $user, string $reason, ?string $companyName): void
