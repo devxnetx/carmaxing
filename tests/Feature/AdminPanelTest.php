@@ -120,9 +120,17 @@ class AdminPanelTest extends TestCase
             ->assertDontSee('role="menu"', false);
 
         $this->blade('<x-profile-phone :user="$user" />', ['user' => $admin])
-            ->assertSee(__('admin.area_developer'))
-            ->assertSee(route('admin.companies.index'), false)
-            ->assertDontSee(route('admin.leads.index'), false);
+            ->assertSee(__('admin.title'))
+            ->assertSee(route('admin.home'), false)
+            ->assertSee(__('messages.add_profile'))
+            ->assertDontSee(__('admin.area_developer'))
+            ->assertDontSee(__('admin.area_marketing'))
+            ->assertDontSee(__('admin.area_sales'))
+            ->assertDontSee(route('admin.companies.index'), false)
+            ->assertDontSee(route('admin.leads.index'), false)
+            ->assertDontSee(route('messages.index'), false)
+            ->assertDontSee(route('favorites.index'), false)
+            ->assertDontSee(route('compare.index'), false);
     }
 
     public function test_every_admin_page_shows_the_full_menu(): void

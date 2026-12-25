@@ -33,7 +33,10 @@ class DashboardProfileTest extends TestCase
             ->assertSee(__('messages.messages_nav'))
             ->assertSee(__('messages.payment_history'))
             ->assertSee(__('messages.my_listings'))
-            ->assertSee(route('dashboard', ['section' => 'listings']), false);
+            ->assertSee(route('dashboard', ['section' => 'listings']), false)
+            ->assertDontSee('href="'.route('messages.index').'" class="profile-row"', false)
+            ->assertDontSee('href="'.route('favorites.index').'" class="profile-row"', false)
+            ->assertDontSee('href="'.route('compare.index').'" class="profile-row"', false);
 
         $this->actingAs($user)
             ->get(route('dashboard', ['section' => 'listings']))

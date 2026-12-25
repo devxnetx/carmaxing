@@ -24,7 +24,6 @@
         ? ($staff ? __('messages.staff_role_staff') : __('messages.account_company'))
         : __('messages.private_seller');
     $rows = [
-        ['href' => route('messages.index'), 'icon' => 'send', 'label' => __('messages.messages_nav'), 'badge' => (int) $unread],
         ['href' => route('dashboard', ['section' => 'listings']), 'icon' => 'list', 'label' => __('messages.my_listings'), 'badge' => 0],
     ];
     if (! $staff) {
@@ -35,16 +34,10 @@
     if ($tenders && ! $staff) {
         $rows[] = ['href' => route('my.tenders.index'), 'icon' => 'clock', 'label' => __('messages.my_tenders'), 'badge' => 0];
     }
-    if (! $staff) {
-        $rows[] = ['href' => route('favorites.index'), 'icon' => 'heart', 'label' => __('messages.my_favorites'), 'badge' => 0];
-    }
     if (! $companyMenu) {
         $rows[] = ['href' => route('saved-searches.index'), 'icon' => 'save', 'label' => __('messages.saved_searches'), 'badge' => 0];
         $rows[] = ['href' => route('subscriptions.index'), 'icon' => 'bell', 'label' => __('messages.subscriptions'), 'badge' => 0];
         $rows[] = ['href' => route('search-history.index'), 'icon' => 'clock', 'label' => __('messages.search_history'), 'badge' => 0];
-    }
-    if (! $staff) {
-        $rows[] = ['href' => route('compare.index'), 'icon' => 'compare', 'label' => __('messages.compare'), 'badge' => 0];
     }
     $rows[] = ['href' => route('settings'), 'icon' => 'cog', 'label' => __('messages.settings'), 'badge' => 0];
     if ($owns) {
@@ -57,17 +50,13 @@
     if ($canTopUp) {
         $rows[] = ['href' => route('campaigns.index'), 'icon' => 'image', 'label' => __('ads.nav'), 'badge' => 0];
     }
-    if ($user->isAdmin()) {
-        foreach (\App\Support\AdminNavigation::areas() as $area) {
-            $rows[] = ['href' => $area['url'], 'icon' => $area['icon'], 'label' => $area['label'], 'badge' => 0];
-        }
-    }
 @endphp
 
 <div class="profile-phone lg:hidden">
     <style>
         .profile-phone { background: var(--color-surface); min-height: calc(100dvh - var(--phone-nav-space, 4.5rem) - env(safe-area-inset-top, 0px)); }
         .profile-logout-row { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding: 12px 16px 4px; }
+        .profile-account-pair { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
         .profile-account-link {
             display: inline-flex;
             align-items: center;
@@ -147,10 +136,18 @@
                 {{ __('messages.switch_account') }}
             </button>
         @endif
-        <a href="{{ route('login', ['add' => 1]) }}" class="profile-account-link">
-            <x-icon name="plus" />
-            {{ __('messages.add_profile') }}
-        </a>
+        <div class="profile-account-pair">
+            @if($user->isAdmin())
+                <a href="{{ route('admin.home') }}" class="profile-account-link">
+                    <x-icon name="dashboard" />
+                    {{ __('admin.title') }}
+                </a>
+            @endif
+            <a href="{{ route('login', ['add' => 1]) }}" class="profile-account-link">
+                <x-icon name="plus" />
+                {{ __('messages.add_profile') }}
+            </a>
+        </div>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="profile-logout">
