@@ -27,9 +27,8 @@ class AdminNavigation
                 'label' => __('admin.area_admin'),
                 'description' => __('admin.area_admin_hint'),
                 'icon' => 'dashboard',
-                'url' => route('admin.dashboard', ['area' => self::ADMIN]),
+                'url' => route('admin.dashboard'),
                 'items' => [
-                    self::dashboardItem(self::ADMIN),
                     ['route' => 'admin.users.index', 'label' => __('admin.nav_users'), 'icon' => 'user'],
                     ['route' => 'admin.listings.index', 'label' => __('admin.nav_listings'), 'icon' => 'list'],
                     ['route' => 'admin.reports.index', 'label' => __('admin.nav_reports'), 'icon' => 'flag'],
@@ -42,7 +41,6 @@ class AdminNavigation
                 'icon' => 'bell',
                 'url' => route('admin.companies.index'),
                 'items' => [
-                    self::dashboardItem(self::MARKETING),
                     ['route' => 'admin.companies.index', 'label' => __('admin.nav_companies'), 'icon' => 'building'],
                     ['route' => 'admin.leads.index', 'label' => __('admin.nav_leads'), 'icon' => 'user'],
                     ['route' => 'admin.emailer.create', 'label' => __('admin.nav_emailer'), 'icon' => 'send'],
@@ -56,9 +54,8 @@ class AdminNavigation
                 'label' => __('admin.area_developer'),
                 'description' => __('admin.area_developer_hint'),
                 'icon' => 'activity',
-                'url' => route('admin.dashboard', ['area' => self::DEVELOPER]),
+                'url' => route('admin.imports.index'),
                 'items' => [
-                    self::dashboardItem(self::DEVELOPER),
                     ['route' => 'admin.imports.index', 'label' => __('admin.nav_imports'), 'icon' => 'share'],
                     ['route' => 'admin.settings.index', 'label' => __('admin.nav_settings'), 'icon' => 'cog'],
                     ['route' => 'admin.api-keys.index', 'label' => __('admin.nav_api_keys'), 'icon' => 'link'],
@@ -73,7 +70,6 @@ class AdminNavigation
                 'icon' => 'store',
                 'url' => route('admin.sales'),
                 'items' => [
-                    self::dashboardItem(self::SALES),
                     ['route' => 'admin.sales', 'label' => __('admin.area_sales'), 'icon' => 'store'],
                     ['route' => 'admin.sponsorships.index', 'label' => __('admin.sales_active_heading'), 'icon' => 'megaphone'],
                     ['route' => 'admin.payments.index', 'label' => __('admin.sales_payments_heading'), 'icon' => 'receipt'],
@@ -138,11 +134,7 @@ class AdminNavigation
         }
 
         if ($name === 'admin.dashboard') {
-            $area = request()->route('area');
-
-            return in_array($area, [self::MARKETING, self::DEVELOPER, self::SALES], true)
-                ? $area
-                : self::ADMIN;
+            return self::ADMIN;
         }
 
         foreach (self::routeAreas() as $prefix => $key) {
@@ -200,19 +192,6 @@ class AdminNavigation
         }
 
         return $current === $expected;
-    }
-
-    /**
-     * @return array{route: string, params: array{area: string}, label: string, icon: string}
-     */
-    private static function dashboardItem(string $area): array
-    {
-        return [
-            'route' => 'admin.dashboard',
-            'params' => ['area' => $area],
-            'label' => __('admin.nav_dashboard'),
-            'icon' => 'dashboard',
-        ];
     }
 
     /**

@@ -83,24 +83,27 @@ class AdminPanelTest extends TestCase
             ->assertSee(__('admin.dashboard_heading'));
     }
 
-    public function test_admin_entry_lets_you_choose_a_section(): void
+    public function test_admin_entry_opens_the_shared_menu(): void
     {
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)
             ->get(route('admin.home'))
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee(__('admin.choose_area'))
+            ->assertSee(__('admin.dashboard_heading'))
             ->assertSee(__('admin.area_admin'))
             ->assertSee(__('admin.area_marketing'))
             ->assertSee(__('admin.area_developer'))
             ->assertSee(__('admin.area_sales'))
-            ->assertSee(route('admin.dashboard', ['area' => 'admin']), false)
-            ->assertSee(route('admin.dashboard', ['area' => 'developer']), false)
-            ->assertSee(route('admin.companies.index'), false)
+            ->assertSee(route('admin.users.index'), false)
+            ->assertSee(route('admin.leads.index'), false)
+            ->assertSee(route('admin.imports.index'), false)
             ->assertSee(route('admin.sales'), false)
-            ->assertDontSee(route('admin.users.index'), false)
-            ->assertDontSee(route('admin.imports.index'), false);
+            ->assertDontSee(__('admin.all_areas'));
 
         $menu = $this->blade('<x-admin-menu />');
         $menu->assertSee(__('admin.area_marketing'))
@@ -114,77 +117,47 @@ class AdminPanelTest extends TestCase
             ->assertDontSee(route('admin.leads.index'), false);
     }
 
-    public function test_each_admin_section_shows_only_its_own_links(): void
+    public function test_every_admin_page_shows_the_full_menu(): void
     {
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)
             ->get(route('admin.listings.index'))
             ->assertOk()
+            ->assertSee(route('admin.dashboard'), false)
             ->assertSee(route('admin.users.index'), false)
             ->assertSee(route('admin.reports.index'), false)
-            ->assertSee(route('admin.dashboard', ['area' => 'admin']), false)
-            ->assertDontSee(route('admin.leads.index'), false)
-            ->assertDontSee(route('admin.imports.index'), false)
-            ->assertDontSee(route('admin.sponsorships.index'), false)
-            ->assertDontSee(route('admin.payments.index'), false)
-            ->assertDontSee(route('admin.campaigns.index'), false);
+            ->assertSee(route('admin.leads.index'), false)
+            ->assertSee(route('admin.imports.index'), false)
+            ->assertSee(route('admin.sales'), false)
+            ->assertSee(__('admin.area_marketing'))
+            ->assertDontSee('sticky top-0 z-20', false);
 
         $this->actingAs($admin)
             ->get(route('admin.companies.index'))
             ->assertOk()
-            ->assertSee(route('admin.dashboard', ['area' => 'marketing']), false)
-            ->assertSee(route('admin.leads.index'), false)
-            ->assertDontSee(route('admin.users.index'), false)
-            ->assertDontSee(route('admin.logs.index'), false)
-            ->assertDontSee('sticky top-0 z-20', false);
-
-        $this->actingAs($admin)
-            ->get(route('admin.dashboard', ['area' => 'developer']))
-            ->assertOk()
-            ->assertSee(__('admin.dashboard_heading'))
-            ->assertSee(route('admin.imports.index'), false)
-            ->assertSee(route('admin.settings.index'), false)
-            ->assertSee(route('admin.api-keys.index'), false)
+            ->assertSee(route('admin.users.index'), false)
             ->assertSee(route('admin.logs.index'), false)
-            ->assertSee('/pulse', false)
-            ->assertDontSee(route('admin.leads.index'), false)
-            ->assertDontSee(route('admin.companies.index'), false);
-
-        $this->actingAs($admin)
-            ->get(route('admin.dashboard', ['area' => 'marketing']))
-            ->assertOk()
-            ->assertSee(__('admin.dashboard_heading'))
-            ->assertSee(route('admin.leads.index'), false)
-            ->assertSee(route('admin.emailer.create'), false)
-            ->assertDontSee(route('admin.imports.index'), false)
-            ->assertDontSee(route('admin.logs.index'), false);
-
-        $this->actingAs($admin)
-            ->get(route('admin.dashboard', ['area' => 'sales']))
-            ->assertOk()
-            ->assertSee(__('admin.dashboard_heading'))
-            ->assertSee(route('admin.payments.index'), false)
-            ->assertDontSee(route('admin.imports.index'), false);
+            ->assertSee(route('admin.leads.index'), false);
 
         $this->actingAs($admin)
             ->get(route('admin.sales'))
             ->assertOk()
             ->assertSee(__('admin.sales_empty'))
-            ->assertSee(route('admin.dashboard', ['area' => 'sales']), false)
+            ->assertSee(route('admin.dashboard'), false)
             ->assertSee(route('admin.sponsorships.index'), false)
             ->assertSee(route('admin.payments.index'), false)
             ->assertSee(route('admin.campaigns.index'), false)
             ->assertSee(route('admin.campaign-prices.edit'), false)
-            ->assertDontSee(route('admin.users.index'), false)
-            ->assertDontSee(route('admin.leads.index'), false);
+            ->assertSee(route('admin.users.index'), false)
+            ->assertSee(route('admin.leads.index'), false);
 
         $this->actingAs($admin)
             ->get(route('admin.sponsorships.index'))
             ->assertOk()
             ->assertSee(__('admin.sales_active_empty'))
             ->assertSee(route('admin.payments.index'), false)
-            ->assertDontSee(route('admin.users.index'), false);
+            ->assertSee(route('admin.users.index'), false);
     }
 
     public function test_admin_can_update_company_profile(): void

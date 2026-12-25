@@ -1,10 +1,8 @@
 @php
-    use App\Support\AdminNavigation;
     use App\Support\CookieConsent;
     $cookieConsent = CookieConsent::fromRequest();
     $activeTheme = $cookieConsent->guestTheme(auth()->user()?->theme ?: 'light');
-    $adminArea = AdminNavigation::current();
-    $adminHeading = $adminArea['label'] ?? __('admin.title');
+    $adminHeading = __('admin.title');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
@@ -22,7 +20,7 @@
             <div class="flex flex-col lg:sticky lg:top-0 lg:h-screen">
                 <div class="flex items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-4">
                     <div class="min-w-0">
-                        <a href="{{ route('admin.home') }}" class="text-lg font-bold text-brand-600">{{ $adminHeading }}</a>
+                        <a href="{{ route('admin.dashboard') }}" class="text-lg font-bold text-brand-600">{{ $adminHeading }}</a>
                         <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ config('app.name') }}</p>
                     </div>
                     <x-theme-switch />
