@@ -13,18 +13,20 @@
         ? __('messages.transmission_semi_short')
         : ListingPresenter::transmissionLabel($listing->transmission);
 
-    $facts = [
+    $facts = array_filter([
         __('messages.year') => $listing->year,
         __('messages.mileage') => $listing->mileage ? number_format($listing->mileage).' '.__('messages.km') : null,
         __('messages.fuel_type') => $fuel,
         __('messages.euro_standard') => ListingPresenter::euroLabel($listing->euro_standard),
         __('messages.transmission') => $gearbox,
         __('messages.power') => $listing->engine_power_hp ? $listing->engine_power_hp.' '.__('messages.hp') : null,
-    ];
+    ], fn ($value) => filled($value));
 @endphp
 
-<div {{ $attributes->class(['listing-card-facts']) }}>
-    @foreach($facts as $label => $value)
-        <span title="{{ $label }}{{ filled($value) ? ': '.$value : '' }}">{{ filled($value) ? $value : '—' }}</span>
-    @endforeach
-</div>
+@if($facts !== [])
+    <div {{ $attributes->class(['listing-card-facts']) }}>
+        @foreach($facts as $label => $value)
+            <span title="{{ $label }}: {{ $value }}">{{ $value }}</span>
+        @endforeach
+    </div>
+@endif
