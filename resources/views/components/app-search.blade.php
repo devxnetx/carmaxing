@@ -104,7 +104,7 @@
         .app-search-clear { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px; border: 1px solid var(--color-border); border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--color-text-muted); }
         .app-search-clear.is-on { border-color: var(--color-brand-600); color: var(--color-link); }
         .app-search-go { flex: 1; min-height: 48px; border-radius: 10px; }
-        .app-search-switch { padding: 12px 16px; border-bottom: 1px solid var(--color-border); }
+        .app-search-switch { padding: 23px 16px 12px; border-bottom: 1px solid var(--color-border); }
         .app-search-country { padding: 0 16px 14px; border-bottom: 1px solid var(--color-border); }
         @media (max-width: 1023px) {
             body:has(.app-search) { background: var(--color-surface); }

@@ -1,4 +1,4 @@
-<footer class="mt-12 hidden border-t border-[var(--color-border)] bg-[var(--color-surface)] lg:block">
+<footer class="mt-12 hidden lg:block">
     <div class="mx-auto max-w-7xl px-4 py-5 lg:py-8">
         <div class="flex flex-col items-center text-center">
             <a href="{{ route('home') }}" class="inline-block hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }}">

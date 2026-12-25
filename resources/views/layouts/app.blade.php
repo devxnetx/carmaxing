@@ -48,6 +48,8 @@
         @media (max-width: 1023px) {
             header.site-header { display: none !important; }
         }
+        .site-brand { display: flex; align-items: center; height: 2.25rem; line-height: 1; }
+        .site-brand img { display: block; }
     </style>
     @vite(['resources/css/app.css'])
     <style>
@@ -83,7 +85,7 @@
     <header class="site-header sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         <div class="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4">
             <div class="flex min-w-0 items-center gap-5">
-                <a href="{{ route('home') }}" class="shrink-0 hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }}">
+                <a href="{{ route('home') }}" class="site-brand shrink-0 hover:opacity-90" aria-label="{{ config('app.name', 'CARMAXING') }}">
                     <x-logo size="sm" />
                 </a>
                 <nav class="flex items-center gap-1" aria-label="{{ __('messages.menu') }}">

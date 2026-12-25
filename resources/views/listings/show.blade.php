@@ -158,23 +158,33 @@
                     __('messages.euro_standard') => ListingPresenter::euroLabel($listing->euro_standard),
                     __('messages.color') => $listing->color_exterior,
                 ];
-                // The tiles above already show the rest.
-                $technicalSpecs = array_filter([
+                $basicSpecs = [
                     __('messages.brand') => $listing->brand->name,
                     __('messages.model') => $listing->model->name,
-                    __('messages.body_type') => ListingPresenter::bodyLabel($listing->body_type),
+                    __('messages.year') => $listing->year,
+                    __('messages.location') => $listing->locationLabel(),
+                    __('messages.mileage') => $listing->mileage ? number_format($listing->mileage).' '.__('messages.km') : null,
+                    __('messages.fuel_type') => ListingPresenter::fuelLabel($listing->fuel_type),
+                    __('messages.power') => $listing->engine_power_hp ? $listing->engine_power_hp.' '.__('messages.hp') : null,
+                    __('messages.displacement') => $listing->engine_displacement_cc ? number_format($listing->engine_displacement_cc).' '.__('messages.cc') : null,
+                    __('messages.transmission') => ListingPresenter::transmissionLabel($listing->transmission),
                     __('messages.drivetrain') => ListingPresenter::drivetrainLabel($listing->drivetrain),
-                    __('messages.condition') => $listing->condition === 'new' ? __('messages.condition_new') : ($listing->condition === 'used' ? __('messages.condition_used') : null),
-                    __('messages.first_registration') => $listing->first_registration_date?->format('d.m.Y'),
-                    __('messages.registration_type') => ListingPresenter::registrationLabel($listing->registration_type),
-                    __('messages.warranty') => $listing->warranty_until?->format('d.m.Y'),
+                    __('messages.body_type') => ListingPresenter::bodyLabel($listing->body_type),
+                ];
+                $detailSpecs = [
+                    __('messages.color') => $listing->color_exterior,
+                    __('messages.interior') => $listing->color_interior,
                     __('messages.doors') => $listing->doors,
                     __('messages.seats') => $listing->seats,
-                    __('messages.interior') => $listing->color_interior,
+                    __('messages.euro_standard') => ListingPresenter::euroLabel($listing->euro_standard),
+                    __('messages.registration_type') => ListingPresenter::registrationLabel($listing->registration_type),
+                    __('messages.condition') => $listing->condition === 'new' ? __('messages.condition_new') : ($listing->condition === 'used' ? __('messages.condition_used') : null),
+                    __('messages.vin') => $listing->vin,
                     __('messages.wltp_consumption') => $listing->wltp_consumption ? $listing->wltp_consumption.' l/100km' : null,
                     __('messages.battery_capacity') => $listing->battery_capacity_kwh ? $listing->battery_capacity_kwh.' kWh' : null,
-                    __('messages.vin') => $listing->vin,
-                ], fn ($value) => filled($value));
+                    __('messages.warranty') => $listing->warranty_until?->format('d.m.Y'),
+                    __('messages.first_registration') => $listing->first_registration_date?->format('d.m.Y'),
+                ];
             @endphp
 
             <dl class="spec-tiles card" style="order:5">
@@ -188,15 +198,44 @@
 
             <div class="card p-4 sm:p-5" style="order:6">
                 <h2 class="section-title">{{ __('messages.technical_data') }}</h2>
-                <dl class="spec-list">
-                    @foreach($technicalSpecs as $label => $value)
-                        <div>
-                            <dt>{{ $label }}</dt>
-                            <dd>{{ $value }}</dd>
-                        </div>
-                    @endforeach
-                </dl>
+                <div class="tech-data">
+                    <div>
+                        <h3>{{ __('messages.basic_data') }}</h3>
+                        <dl class="spec-list">
+                            @foreach($basicSpecs as $label => $value)
+                                @if(filled($value))
+                                    <div>
+                                        <dt>{{ $label }}</dt>
+                                        <dd>{{ $value }}</dd>
+                                    </div>
+                                @endif
+                            @endforeach
+                        </dl>
+                    </div>
+                    <div>
+                        <h3>{{ __('messages.specifications') }}</h3>
+                        <dl class="spec-list">
+                            @foreach($detailSpecs as $label => $value)
+                                @if(filled($value))
+                                    <div>
+                                        <dt>{{ $label }}</dt>
+                                        <dd>{{ $value }}</dd>
+                                    </div>
+                                @endif
+                            @endforeach
+                        </dl>
+                    </div>
+                </div>
             </div>
+            <style>
+                .tech-data { display: grid; gap: 1.5rem; margin-top: 1rem; }
+                .tech-data h3 { margin-bottom: 0.25rem; color: var(--color-text-muted); font-size: 0.8125rem; font-weight: 600; }
+                .tech-data .spec-list { margin-top: 0; }
+                @media (min-width: 768px) {
+                    .tech-data { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+                    .tech-data .spec-list { columns: 1; }
+                }
+            </style>
 
             @if($listing->has_vin || filled($listing->vin))
                 <div class="vin-banner" style="order:6">
