@@ -56,7 +56,9 @@
                     <a href="{{ route('payments.topups.invoice', $invoice) }}" class="btn-secondary">{{ __('messages.payment_invoice') }}</a>
                     @if($desk->canWithdraw($invoice))
                         <a href="{{ route('payments.withdraw', $invoice) }}" class="btn-secondary">{{ __('messages.withdraw_button') }}</a>
-                        <span class="text-xs text-[var(--color-text-muted)]">{{ __('messages.withdraw_until', ['date' => $invoice->withdrawalDeadline()->format('d.m.Y')]) }}</span>
+                        <span class="text-xs text-[var(--color-text-muted)]">{{ __('messages.withdraw_until', ['date' => $invoice->withdrawalDeadline()->format('d.m.Y')]) }} · {{ trans_choice('messages.withdraw_days', $invoice->refundDaysLeft(), ['count' => $invoice->refundDaysLeft()]) }}</span>
+                    @elseif($invoice->customer_type === 'b2c' && ! $invoice->inRefundPeriod() && $invoice->remainingGrossCents() > 0 && ! $desk->openRefund($invoice))
+                        <span class="text-xs text-[var(--color-text-muted)]">{{ __('messages.withdraw_over', ['date' => $invoice->withdrawalDeadline()->format('d.m.Y')]) }}</span>
                     @endif
                 </div>
             </article>

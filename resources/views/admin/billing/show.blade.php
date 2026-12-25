@@ -5,6 +5,7 @@
 @php
     $money = fn (int $cents) => \App\Support\Money::euros($cents);
     $time = fn ($date) => $date?->copy()->timezone('Europe/Sofia')->format('d.m.Y H:i');
+    $everything = \App\Support\Money::amount($refundable);
     $rows = array_filter([
         __('admin.billing_issued') => $time($invoice->issued_at),
         __('admin.billing_method') => $invoice->isBankTransfer() ? __('messages.wallet_method_bank') : __('messages.wallet_method_card'),
@@ -53,6 +54,12 @@
 
         <section class="card p-5">
             <h2 class="text-lg font-semibold">{{ __('admin.billing_refund') }}</h2>
+            @if(! $open && $invoice->inRefundPeriod() && $invoice->remainingGrossCents() > 0)
+                <p class="mt-3 rounded-lg bg-[var(--color-surface-3)] p-3 text-sm">
+                    <span class="font-semibold">{{ trans_choice('admin.billing_refund_days', $invoice->refundDaysLeft(), ['count' => $invoice->refundDaysLeft()]) }}</span>
+                    · {{ __('admin.billing_refund_until', ['date' => $invoice->withdrawalDeadline()->format('d.m.Y')]) }}
+                </p>
+            @endif
             @if($open)
                 <p class="mt-2 text-sm">{{ $open->source === \App\Models\WalletRefund::WITHDRAWAL ? __('admin.billing_refund_withdrawal', ['date' => $time($open->created_at)]) : __('admin.billing_refund_unclear') }}</p>
                 <p class="mt-3 text-2xl font-bold">{{ $money((int) $open->gross_cents) }}</p>
@@ -69,17 +76,24 @@
                         <button type="submit" class="btn-primary w-full" :disabled="sent">{{ __('admin.billing_refund_send', ['amount' => $money((int) $open->gross_cents)]) }}</button>
                     </form>
                 @endif
+            @elseif(! $invoice->inRefundPeriod() && $invoice->remainingGrossCents() > 0)
+                <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('admin.billing_refund_closed', ['date' => $invoice->withdrawalDeadline()->format('d.m.Y')]) }}</p>
             @elseif($refundable < 1)
                 <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ $invoice->remainingGrossCents() === 0 ? __('admin.billing_refund_all_done') : __('admin.billing_refund_spent') }}</p>
             @else
                 <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('admin.billing_refund_hint') }}</p>
-                <form method="POST" action="{{ route('admin.billing.refund', $invoice) }}" class="mt-4 space-y-4" x-data="{ sent: false }" @submit="sent = true">
+                <form method="POST" action="{{ route('admin.billing.refund', $invoice) }}" class="mt-4 space-y-4" x-data="{ sent: false, all: @js(old('amount') === null || old('amount') === $everything) }" @submit="sent = true">
                     @csrf
-                    <label class="block text-sm">{{ __('admin.billing_refund_amount') }}
-                        <input name="amount" value="{{ old('amount', \App\Support\Money::amount($refundable)) }}" required inputmode="decimal" class="input mt-1 w-full">
+                    <input type="hidden" name="amount" value="{{ $everything }}" :disabled="! all">
+                    <div class="space-y-2 text-sm">
+                        <label class="flex items-start gap-2"><input type="radio" :value="true" x-model.boolean="all" class="mt-1"><span>{{ __('admin.billing_refund_everything', ['amount' => $money($refundable)]) }}</span></label>
+                        <label class="flex items-start gap-2"><input type="radio" :value="false" x-model.boolean="all" class="mt-1"><span>{{ __('admin.billing_refund_part') }}</span></label>
+                    </div>
+                    <label class="block text-sm" x-show="! all" x-cloak>{{ __('admin.billing_refund_amount') }}
+                        <input name="amount" value="{{ old('amount') === $everything ? '' : old('amount') }}" required disabled :disabled="all" inputmode="decimal" class="input mt-1 w-full">
                         <span class="mt-1 block text-xs text-[var(--color-text-muted)]">{{ __('admin.billing_refund_max', ['amount' => $money($refundable)]) }}</span>
-                        @error('amount')<span class="mt-1 block text-red-600">{{ $message }}</span>@enderror
                     </label>
+                    @error('amount')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
                     <label class="block text-sm">{{ __('admin.billing_refund_reason') }}
                         <input name="reason" value="{{ old('reason', \App\Services\Wallet\WalletRefundService::DEFAULT_REASON) }}" required maxlength="190" class="input mt-1 w-full">
                         <span class="mt-1 block text-xs text-[var(--color-text-muted)]">{{ __('admin.billing_refund_reason_hint') }}</span>
@@ -94,7 +108,7 @@
                         <input type="checkbox" name="confirmed" value="1" required class="mt-1">
                         <span>{{ $byHand ? __('admin.billing_refund_confirm_hand') : __('admin.billing_refund_confirm') }}</span>
                     </label>
-                    <button type="submit" class="btn-primary w-full" :disabled="sent">{{ __('admin.billing_refund_submit') }}</button>
+                    <button type="submit" class="btn-primary w-full" :disabled="sent" x-text="all ? @js(__('admin.billing_refund_send', ['amount' => $money($refundable)])) : @js(__('admin.billing_refund_submit'))">{{ __('admin.billing_refund_send', ['amount' => $money($refundable)]) }}</button>
                 </form>
             @endif
 

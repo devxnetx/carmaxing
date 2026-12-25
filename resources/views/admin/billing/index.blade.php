@@ -94,6 +94,7 @@
                 <option value="">{{ __('admin.billing_show_all') }}</option>
                 <option value="card" @selected($show === 'card')>{{ __('messages.wallet_method_card') }}</option>
                 <option value="bank" @selected($show === 'bank')>{{ __('messages.wallet_method_bank') }}</option>
+                <option value="refundable" @selected($show === 'refundable')>{{ __('admin.billing_show_refundable') }}</option>
                 <option value="refunded" @selected($show === 'refunded')>{{ __('admin.billing_show_refunded') }}</option>
                 @if($stats['tests'])<option value="test" @selected($show === 'test')>{{ __('admin.billing_show_test') }}</option>@endif
             </select>
@@ -103,7 +104,7 @@
     @if($invoices->isEmpty())
         <div class="card p-8 text-sm text-[var(--color-text-muted)]">{{ $search !== '' || $show ? __('admin.billing_nothing_found') : __('admin.billing_empty') }}</div>
     @else
-        <x-admin-table :headers="[__('messages.invoice'), __('admin.billing_customer'), __('admin.billing_method'), __('admin.billing_amount'), __('messages.status'), '']">
+        <x-admin-table :headers="[__('messages.invoice'), __('admin.billing_customer'), __('admin.billing_method'), __('admin.billing_amount'), __('messages.status'), __('admin.billing_refund_period'), '']">
             @foreach($invoices as $invoice)
                 <tr class="bg-[var(--color-surface)]">
                     <td class="px-4 py-3">
@@ -124,6 +125,17 @@
                         @endif
                         @if($invoice->is_test)<div class="mt-1 text-xs text-amber-700">{{ __('admin.billing_test') }}</div>@endif
                         @if($invoice->mail_failed_at)<div class="mt-1 text-xs text-red-600">{{ __('admin.billing_mail_failed') }}</div>@endif
+                    </td>
+                    <td class="px-4 py-3">
+                        @if($invoice->remainingGrossCents() === 0)
+                            —
+                        @elseif($invoice->inRefundPeriod())
+                            @php($left = $desk->refundable($invoice))
+                            <div class="font-medium">{{ trans_choice('admin.billing_refund_days', $invoice->refundDaysLeft(), ['count' => $invoice->refundDaysLeft()]) }}</div>
+                            <div class="mt-1 text-xs text-[var(--color-text-muted)]">{{ $left > 0 ? __('admin.billing_refund_left', ['amount' => $money($left)]) : __('admin.billing_refund_nothing_left') }}</div>
+                        @else
+                            <span class="text-[var(--color-text-muted)]">{{ __('admin.billing_refund_over', ['date' => $invoice->withdrawalDeadline()->format('d.m.Y')]) }}</span>
+                        @endif
                     </td>
                     <td class="px-4 py-3 text-right"><x-admin-action icon="receipt" :href="route('payments.topups.invoice', $invoice)">PDF</x-admin-action></td>
                 </tr>

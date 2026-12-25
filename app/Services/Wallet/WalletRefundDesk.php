@@ -86,8 +86,13 @@ class WalletRefundDesk
         return $refund;
     }
 
+    /** Only starting a refund has a deadline. One that was asked for in time can still be completed later. */
     public function refund(Invoice $invoice, int $grossCents, string $reason, User $admin, ?string $bankReference = null): WalletRefund
     {
+        if (! $invoice->inRefundPeriod()) {
+            throw new PromotionCheckoutException('refund_closed');
+        }
+
         if ($this->needsBankReference($invoice) && trim((string) $bankReference) === '') {
             throw new PromotionCheckoutException('refund_bank_reference');
         }

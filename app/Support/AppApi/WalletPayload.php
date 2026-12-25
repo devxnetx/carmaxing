@@ -67,6 +67,7 @@ final class WalletPayload
             'refund_requested' => $invoice->refunds->contains(fn (WalletRefund $refund) => in_array($refund->status, WalletRefund::OPEN, true)),
             'can_withdraw' => $canWithdraw,
             'withdraw_until' => $canWithdraw ? $invoice->withdrawalDeadline()->toIso8601String() : null,
+            'withdraw_days_left' => $canWithdraw ? $invoice->refundDaysLeft() : null,
             'withdraw_amount_label' => $canWithdraw ? Money::euros($desk->refundable($invoice)) : null,
             'withdraw_statement' => $canWithdraw ? __('messages.withdraw_statement', [
                 'name' => $invoice->customer_name,
