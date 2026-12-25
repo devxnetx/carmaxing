@@ -27,7 +27,7 @@ class CatalogController extends Controller
     public function show(): JsonResponse
     {
         $payload = Cache::remember(
-            'app-api:catalog:v2:'.app()->getLocale(),
+            CatalogCache::key('app-api:catalog:v3:'.app()->getLocale()),
             3600,
             fn () => $this->payload(),
         );
@@ -40,17 +40,20 @@ class CatalogController extends Controller
     {
         $brands = VehicleBrand::query()
             ->with(['models' => fn ($query) => $query->orderBy('sort_order')->orderBy('name')])
+            ->orderBy('is_other')
             ->orderBy('name')
             ->get()
             ->map(fn (VehicleBrand $brand) => [
                 'id' => $brand->id,
                 'name' => $brand->name,
                 'slug' => $brand->slug,
+                'is_other' => (bool) $brand->is_other,
                 'models' => $brand->models->map(fn ($model) => [
                     'id' => $model->id,
                     'name' => $model->name,
                     'parent_id' => $model->parent_id,
                     'type' => $model->type,
+                    'is_other' => (bool) $model->is_other,
                 ])->values()->all(),
             ])
             ->values()

@@ -122,7 +122,7 @@ class ListingApiController extends Controller
     public function catalog(): JsonResponse
     {
         return response()->json([
-            'brands' => VehicleBrand::query()->with(['models' => fn ($q) => $q->with('children')])->orderBy('name')->get(),
+            'brands' => VehicleBrand::query()->with(['models' => fn ($q) => $q->with('children')])->orderBy('is_other')->orderBy('name')->get(),
             'fuel_types' => array_keys(ListingFields::FUELS),
             'transmissions' => array_keys(ListingFields::TRANSMISSIONS),
             'drivetrains' => array_keys(ListingFields::DRIVETRAINS),
@@ -137,6 +137,7 @@ class ListingApiController extends Controller
             'external_id' => ['nullable', 'string', 'max:100'],
             'brand_id' => ['exists:vehicle_brands,id'],
             'model_id' => ['exists:vehicle_models,id', ListingFields::modelRule((int) $request->input('brand_id'))],
+            ...ListingFields::customNameRules($request),
             'car_variant' => ['nullable', 'string', 'max:120'],
             'ad_name' => ['nullable', 'string', 'max:160'],
             'title' => ['nullable', 'string', 'max:255'],
@@ -168,6 +169,7 @@ class ListingApiController extends Controller
         }
 
         $data = $request->validate($rules, [
+            ...ListingFields::customNameMessages(),
             'mileage.max' => __('messages.mileage_max'),
             'price.max' => __('messages.price_max'),
             'engine_power_hp.max' => __('messages.engine_power_max'),
@@ -177,6 +179,8 @@ class ListingApiController extends Controller
             'body_type.in' => __('messages.value_not_allowed'),
             'euro_standard.in' => __('messages.value_not_allowed'),
         ]);
+
+        $data = ListingFields::keepCustomNames($data);
 
         if ($request->boolean('price_on_request')) {
             $data['price'] = 0;

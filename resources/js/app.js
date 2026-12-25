@@ -251,12 +251,20 @@ function normalizeIdList(values) {
     return [...new Set((values || []).map(Number).filter((id) => !Number.isNaN(id) && id > 0))];
 }
 
-Alpine.data('listingBrandModel', (initialBrandId = null, initialModelId = null) => ({
+Alpine.data('listingBrandModel', (initialBrandId = null, initialModelId = null, otherBrandId = null) => ({
     brandId: initialBrandId ? String(initialBrandId) : '',
     modelId: initialModelId ? String(initialModelId) : '',
     series: [],
     flatModels: [],
     loading: false,
+
+    get brandIsOther() {
+        return Boolean(otherBrandId) && this.brandId === String(otherBrandId);
+    },
+
+    get modelIsOther() {
+        return this.flatModels.some((model) => model.is_other && String(model.id) === String(this.modelId));
+    },
 
     async init() {
         if (this.brandId) {
@@ -289,6 +297,12 @@ Alpine.data('listingBrandModel', (initialBrandId = null, initialModelId = null) 
             this.flatModels = data.flat_models || [];
         } finally {
             this.loading = false;
+        }
+
+        // An unlisted brand has only one choice of model, so there is nothing to pick.
+        if (this.brandIsOther && !this.modelId) {
+            await this.$nextTick();
+            this.modelId = String(this.flatModels.find((model) => model.is_other)?.id ?? '');
         }
     },
 }));

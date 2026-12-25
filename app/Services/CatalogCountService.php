@@ -96,7 +96,7 @@ class CatalogCountService
     {
         $place = in_array($place, ['bg', 'abroad', 'all'], true) ? $place : 'all';
         $regionId = $regionId && $place !== 'abroad' ? $regionId : null;
-        $key = 'app-api:search-counts:'.$place.':'.($regionId ?? 0);
+        $key = CatalogCache::key('app-api:search-counts:'.app()->getLocale().':'.$place.':'.($regionId ?? 0));
 
         return Cache::remember($key, $this->ttlSeconds(), function () use ($place, $regionId) {
             $brandCounts = $this->loadGroupedCounts('brand_id', $place, $regionId);
@@ -104,6 +104,7 @@ class CatalogCountService
 
             $brands = VehicleBrand::query()
                 ->with(['models' => fn ($query) => $query->orderBy('sort_order')->orderBy('name')])
+                ->orderBy('is_other')
                 ->orderBy('name')
                 ->get()
                 ->map(fn (VehicleBrand $brand) => [
@@ -157,7 +158,7 @@ class CatalogCountService
     public function brandModelsResponse(VehicleBrand $brand, SearchScope $scope): array
     {
         return Cache::remember(
-            "catalog:response:{$scope->value}:brand-models:{$brand->id}",
+            CatalogCache::key("catalog:response:{$scope->value}:brand-models:{$brand->id}"),
             $this->ttlSeconds(),
             fn () => $this->buildBrandModelsResponse($brand, $scope),
         );
@@ -255,7 +256,7 @@ class CatalogCountService
     {
         $query = match ($scope) {
             SearchScope::Listings => Listing::query()->inMarket(),
-            SearchScope::Imports => AuctionLot::query(),
+            SearchScope::Imports => AuctionLot::query()->open(),
             SearchScope::Auctions => Tender::query()
                 ->where('status', TenderStatus::Active)
                 ->where('ends_at', '>', now()),
@@ -275,7 +276,7 @@ class CatalogCountService
     {
         $query = match ($scope) {
             SearchScope::Listings => Listing::query()->inMarket(),
-            SearchScope::Imports => AuctionLot::query(),
+            SearchScope::Imports => AuctionLot::query()->open(),
             SearchScope::Auctions => Tender::query()
                 ->where('status', TenderStatus::Active)
                 ->where('ends_at', '>', now()),

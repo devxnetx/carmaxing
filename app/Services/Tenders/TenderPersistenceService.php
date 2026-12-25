@@ -21,7 +21,7 @@ class TenderPersistenceService
 
     public function create(Request $request, User $user): Tender
     {
-        $data = $request->validate($this->rules());
+        $data = ListingFields::keepCustomNames($request->validate($this->rules(), ListingFields::customNameMessages()));
 
         $location = LocationCatalog::normalizeListingLocation(
             $data['location_type'],
@@ -65,6 +65,7 @@ class TenderPersistenceService
         return [
             'brand_id' => ['required', 'exists:vehicle_brands,id'],
             'model_id' => ['required', 'exists:vehicle_models,id', ListingFields::modelRule((int) request()->input('brand_id'))],
+            ...ListingFields::customNameRules(request()),
             'car_variant' => ['nullable', 'string', 'max:120'],
             'description' => ['nullable', 'string'],
             'year' => ['required', 'integer', 'min:1950', 'max:'.(date('Y') + 1)],

@@ -2,13 +2,23 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasOtherName;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class VehicleModel extends Model
 {
-    protected $fillable = ['brand_id', 'parent_id', 'name', 'slug', 'type', 'sort_order'];
+    use HasOtherName;
+
+    private const OTHER_LABEL = 'messages.other_model';
+
+    protected $fillable = ['brand_id', 'parent_id', 'name', 'slug', 'type', 'is_other', 'sort_order'];
+
+    protected function casts(): array
+    {
+        return ['is_other' => 'boolean'];
+    }
 
     public function brand(): BelongsTo
     {

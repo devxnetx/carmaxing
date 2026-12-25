@@ -9,6 +9,7 @@ use App\Models\VehicleFeatureCategory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 final class CatalogCache
 {
@@ -18,7 +19,8 @@ final class CatalogCache
     public static function brands(): Collection
     {
         /** @var array<int, array<string, mixed>> $rows */
-        $rows = Cache::remember('catalog:brands', self::TTL_SECONDS, fn () => VehicleBrand::query()
+        $rows = Cache::remember(self::key('catalog:brands'), self::TTL_SECONDS, fn () => VehicleBrand::query()
+            ->orderBy('is_other')
             ->orderBy('name')
             ->get()
             ->map(fn (VehicleBrand $brand) => $brand->getAttributes())
@@ -79,9 +81,17 @@ final class CatalogCache
         return self::hydrateModels(VehicleBrand::class, $rows);
     }
 
+    /** Makes every cached list that holds brand or model names go stale at once. */
+    public static function key(string $name): string
+    {
+        return $name.':'.Cache::get('catalog:version', '1');
+    }
+
     public static function clear(): void
     {
-        foreach (['catalog:brands', 'catalog:regions', 'catalog:feature_categories', 'catalog:popular_brands'] as $key) {
+        Cache::forever('catalog:version', Str::random(8));
+
+        foreach (['catalog:regions', 'catalog:feature_categories', 'catalog:popular_brands'] as $key) {
             Cache::forget($key);
         }
     }

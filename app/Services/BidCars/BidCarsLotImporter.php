@@ -79,6 +79,22 @@ class BidCarsLotImporter
             'bid_cars_import_run_id' => $importRun?->id,
         ];
 
+        // Bid.cars sends the seconds that are left. Zero or nothing means it did not say,
+        // so an end time that we already know stays.
+        if ((int) $attributes['time_left_seconds'] > 0) {
+            $attributes['auction_ends_at'] = now()->addSeconds($attributes['time_left_seconds']);
+        } elseif ($attributes['time_left_seconds'] !== null && $attributes['time_left_seconds'] < 0) {
+            $attributes['auction_ends_at'] = now()->subSeconds(abs($attributes['time_left_seconds']));
+            $attributes['time_left_seconds'] = 0;
+        }
+
+        // The status can say that it is over without a time. The first time we hear it counts.
+        if (AuctionLot::statusMeansEnded($attributes['search_status'])) {
+            $known = $attributes['auction_ends_at']
+                ?? AuctionLot::query()->where('external_lot', $lot)->first()?->auction_ends_at;
+            $attributes['auction_ends_at'] = $known?->isPast() ? $known : now();
+        }
+
         return AuctionLot::query()->updateOrCreate(
             ['external_lot' => $lot],
             $attributes,

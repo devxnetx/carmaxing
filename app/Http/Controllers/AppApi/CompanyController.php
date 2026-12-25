@@ -59,7 +59,7 @@ class CompanyController extends Controller
         $brands = VehicleBrand::query()
             ->whereIn('id', $brandIds)
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'is_other']);
 
         $listingsQuery = Listing::query()
             ->inMarket()

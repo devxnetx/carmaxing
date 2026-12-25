@@ -2,8 +2,11 @@
 
 namespace App\Support;
 
+use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
 use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class ListingFields
@@ -88,6 +91,60 @@ class ListingFields
         }
 
         return $model->parent !== null && (int) $model->parent->brand_id === $brandId;
+    }
+
+    /**
+     * A seller who picks "Other" has to type the name.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function customNameRules(Request $request): array
+    {
+        $name = ['nullable', 'string', 'max:60', 'regex:/^[\pL\pN#][\pL\pN\s\-.,\/&+\'!()#]*$/u'];
+
+        return [
+            'custom_brand' => [Rule::requiredIf(self::isOther(VehicleBrand::class, $request->input('brand_id'))), ...$name],
+            'custom_model' => [Rule::requiredIf(self::isOther(VehicleModel::class, $request->input('model_id'))), ...$name],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function customNameMessages(): array
+    {
+        return [
+            'custom_brand.required' => __('messages.custom_brand_required'),
+            'custom_model.required' => __('messages.custom_model_required'),
+            'custom_brand.regex' => __('messages.custom_name_invalid'),
+            'custom_model.regex' => __('messages.custom_name_invalid'),
+        ];
+    }
+
+    /**
+     * Keeps a typed name only next to "Other", so it can't outlive a later change.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function keepCustomNames(array $data): array
+    {
+        foreach (['brand' => VehicleBrand::class, 'model' => VehicleModel::class] as $part => $class) {
+            $typed = $data["custom_{$part}"] ?? null;
+            unset($data["custom_{$part}"]);
+
+            if (array_key_exists("{$part}_id", $data)) {
+                $data["custom_{$part}"] = is_string($typed) && self::isOther($class, $data["{$part}_id"])
+                    ? Str::squish($typed)
+                    : null;
+            }
+        }
+
+        return $data;
+    }
+
+    /** @param  class-string<VehicleBrand|VehicleModel>  $class */
+    private static function isOther(string $class, mixed $id): bool
+    {
+        return is_numeric($id) && $class::query()->whereKey((int) $id)->where('is_other', true)->exists();
     }
 
     public static function modelRule(int $brandId): Closure

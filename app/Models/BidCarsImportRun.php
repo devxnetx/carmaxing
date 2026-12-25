@@ -27,6 +27,7 @@ class BidCarsImportRun extends Model
         'errors',
         'started_at',
         'completed_at',
+        'stale_alerted_at',
     ];
 
     protected function casts(): array
@@ -36,12 +37,26 @@ class BidCarsImportRun extends Model
             'errors' => 'array',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
+            'stale_alerted_at' => 'datetime',
         ];
     }
 
     public function lots(): HasMany
     {
         return $this->hasMany(AuctionLot::class, 'bid_cars_import_run_id');
+    }
+
+    /** The last good import, when it is too long ago. Null while imports run, or if none ever did. */
+    public static function overdue(): ?self
+    {
+        $last = self::query()
+            ->where('status', self::STATUS_COMPLETED)
+            ->orderByDesc('completed_at')
+            ->first();
+
+        $limit = now()->subHours((int) config('us_auctions.alert_after_hours'));
+
+        return $last?->completed_at?->lt($limit) ? $last : null;
     }
 
     public function isFinished(): bool

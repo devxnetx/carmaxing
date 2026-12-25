@@ -5,6 +5,7 @@ use App\Http\Controllers\AdClickController;
 use App\Http\Controllers\Admin\AccountingExportController;
 use App\Http\Controllers\AdRailController;
 use App\Http\Controllers\AndroidDownloadController;
+use App\Http\Controllers\AuctionLotController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\CatalogPageController;
@@ -70,6 +71,7 @@ Route::get('/search/form', [SearchController::class, 'form'])->name('search.form
 Route::get('/search', [SearchController::class, 'index'])->name('search');
 Route::get('/search/count', [SearchController::class, 'count'])->middleware('throttle:120,1')->name('search.count');
 Route::get('/search-imports', [SearchController::class, 'imports'])->name('search.imports');
+Route::get('/us-auctions/{lot:external_lot}', AuctionLotController::class)->name('us-auctions.show');
 Route::get('/search-auctions', [SearchController::class, 'auctions'])->name('search.auctions');
 
 Route::get('/compare', [CompareController::class, 'index'])->name('compare.index');

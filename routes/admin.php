@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AdPricingController;
 use App\Http\Controllers\Admin\ApiKeyController;
 use App\Http\Controllers\Admin\AreaController;
 use App\Http\Controllers\Admin\BillingController;
+use App\Http\Controllers\Admin\CatalogController;
 use App\Http\Controllers\Admin\CompanyController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -104,6 +105,14 @@ Route::middleware(['auth', 'onboarding', 'admin'])
 
         Route::get('/api-keys', [ApiKeyController::class, 'index'])->name('api-keys.index');
         Route::delete('/api-keys/{apiKey}', [ApiKeyController::class, 'revoke'])->name('api-keys.revoke');
+
+        Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog.index');
+        Route::post('/catalog', [CatalogController::class, 'storeBrand'])->name('catalog.brands.store');
+        Route::post('/catalog/typed', [CatalogController::class, 'adopt'])->name('catalog.adopt');
+        Route::get('/catalog/{brand}', [CatalogController::class, 'show'])->name('catalog.show');
+        Route::delete('/catalog/{brand}', [CatalogController::class, 'destroyBrand'])->name('catalog.brands.destroy');
+        Route::post('/catalog/{brand}/models', [CatalogController::class, 'storeModel'])->name('catalog.models.store');
+        Route::delete('/catalog/{brand}/models/{model}', [CatalogController::class, 'destroyModel'])->scopeBindings()->name('catalog.models.destroy');
 
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::put('/reports/{report}', [ReportController::class, 'resolve'])->name('reports.resolve');

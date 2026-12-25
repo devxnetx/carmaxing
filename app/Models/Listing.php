@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ListingStatus;
+use App\Models\Concerns\HasCustomVehicleName;
 use App\Services\AuctionNotifier;
 use App\Services\ListingChat;
 use App\Services\ListingLifecycle;
@@ -19,11 +20,13 @@ use Illuminate\Support\Str;
 
 class Listing extends Model
 {
+    use HasCustomVehicleName;
+
     /** @var array<int, Lock> */
     private static array $numberLocks = [];
 
     protected $fillable = [
-        'user_id', 'company_id', 'brand_id', 'model_id', 'car_variant', 'ad_name', 'title', 'slug', 'description',
+        'user_id', 'company_id', 'brand_id', 'model_id', 'custom_brand', 'custom_model', 'car_variant', 'ad_name', 'title', 'slug', 'description',
         'status', 'price', 'currency', 'price_negotiable', 'price_on_request', 'pricing_type',
         'auction_start_price', 'auction_ends_at', 'accepted_bid_id',
         'auction_ending_notified_at', 'auction_closed_notified_at', 'year', 'month', 'mileage',
@@ -117,14 +120,7 @@ class Listing extends Model
     {
         $this->loadMissing(['brand', 'model.parent']);
 
-        $parts = array_filter([
-            $this->brand?->name,
-            $this->model?->parent?->name,
-            $this->model?->name,
-            $this->car_variant,
-        ]);
-
-        return implode(' ', $parts);
+        return implode(' ', array_filter([...$this->vehicleNameParts(), $this->car_variant]));
     }
 
     public function composeDisplayTitle(): string
@@ -146,7 +142,7 @@ class Listing extends Model
             return trim($this->model->parent->name.' '.$this->model->name);
         }
 
-        return $this->model?->name ?? '';
+        return $this->modelLabel();
     }
 
     public function breadcrumbAdName(): string
