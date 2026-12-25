@@ -448,6 +448,24 @@ class Listing extends Model
             ->whereDoesntHave('company', fn (Builder $seller) => $seller->whereNotNull('suspended_at'));
     }
 
+    /** Ads with a price a buyer can compare. The other ads store 0 and show "negotiable" instead. */
+    public function scopeWithPrice(Builder $query): Builder
+    {
+        return $query->where('price', '>', 0)
+            ->where('price_on_request', false)
+            ->where(fn (Builder $type) => $type->whereNull('pricing_type')->orWhere('pricing_type', '!=', 'negotiable'));
+    }
+
+    /** Sorts by price, and keeps the ads without a price at the end in both directions. */
+    public function scopeOrderByPrice(Builder $query, string $direction = 'asc'): Builder
+    {
+        return $query
+            ->orderByRaw("CASE WHEN price > 0 AND price_on_request = ? AND COALESCE(pricing_type, '') <> 'negotiable' THEN 0 ELSE 1 END", [false])
+            ->orderBy('price', $direction)
+            ->orderByDesc('published_at')
+            ->orderByDesc('id');
+    }
+
     public function sellerSuspended(): bool
     {
         $this->loadMissing(['user', 'company']);

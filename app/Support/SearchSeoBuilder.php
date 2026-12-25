@@ -128,11 +128,11 @@ class SearchSeoBuilder
 
         foreach (['negotiable', 'priced', 'auction'] as $type) {
             if ($request->input('pricing_type') === $type) {
-                $labels[] = __('messages.pricing_'.$type);
+                $labels[] = __($type === 'negotiable' ? 'messages.search_no_price' : 'messages.pricing_'.$type);
             }
         }
 
-        foreach (['price_negotiable' => 'negotiable', 'has_vin' => 'has_vin_label', 'has_video' => 'has_video_label'] as $key => $text) {
+        foreach (['include_unpriced' => 'search_include_unpriced', 'price_negotiable' => 'search_price_negotiable', 'has_vin' => 'has_vin_label', 'has_video' => 'has_video_label'] as $key => $text) {
             if ($request->boolean($key)) {
                 $labels[] = __('messages.'.$text);
             }

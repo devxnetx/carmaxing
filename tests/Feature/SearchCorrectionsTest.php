@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\ListingStatus;
+use App\Models\Company;
 use App\Models\Listing;
 use App\Models\User;
 use App\Models\VehicleBrand;
@@ -108,6 +109,44 @@ class SearchCorrectionsTest extends TestCase
             ->assertSeeInOrder(['Търгът приключва след', '2 дни 3 ч'])
             ->assertSee('10,000 €')
             ->assertDontSee('лв');
+    }
+
+    #[Test]
+    public function test_cars_without_a_price_come_last_and_a_price_limit_leaves_them_out(): void
+    {
+        $cheap = $this->listing('Cheap', ['price' => 3000]);
+        $dear = $this->listing('Dear', ['price' => 30000, 'price_negotiable' => true]);
+        $none = $this->listing('No price', ['price' => 0, 'price_on_request' => true, 'price_negotiable' => true, 'pricing_type' => 'negotiable']);
+        $old = $this->listing('Old no price', ['price' => 0, 'price_on_request' => true, 'published_at' => now()->subDay()]);
+
+        $ids = fn (array $filters) => collect($this->getJson('/api/app/listings?'.http_build_query($filters))->assertOk()->json('data'))->pluck('id')->all();
+
+        $this->assertSame([$cheap->id, $dear->id, $none->id, $old->id], $ids(['sort' => 'price_asc']));
+        $this->assertSame([$dear->id, $cheap->id, $none->id, $old->id], $ids(['sort' => 'price_desc']));
+
+        $this->assertSame([$cheap->id], $ids(['price_to' => 10000]));
+        $this->assertSame([$cheap->id], $ids(['price_from' => 1, 'price_to' => 10000]));
+        $this->assertSame([$dear->id], $ids(['price_from' => 10000]));
+        $this->assertSame([$cheap->id, $none->id, $old->id], $ids(['price_to' => 10000, 'include_unpriced' => 1, 'sort' => 'price_asc']));
+
+        $this->assertSame([$none->id, $old->id], $ids(['pricing_type' => 'negotiable', 'price_to' => 10000]));
+        $this->assertSame([$dear->id], $ids(['price_negotiable' => 1]));
+
+        $this->get(route('search.form', ['price_to' => 10000, 'include_unpriced' => 1]))
+            ->assertOk()
+            ->assertSee(__('messages.search_include_unpriced'));
+    }
+
+    #[Test]
+    public function test_a_dealer_page_sorts_cars_without_a_price_last(): void
+    {
+        $company = Company::query()->create(['user_id' => User::factory()->create()->id, 'name' => 'Dealer', 'slug' => 'dealer']);
+        $none = $this->listing('No price', ['company_id' => $company->id, 'price' => 0, 'price_on_request' => true]);
+        $cheap = $this->listing('Cheap', ['company_id' => $company->id, 'price' => 3000]);
+
+        $data = $this->getJson("/api/app/companies/{$company->id}?sort=price_asc")->assertOk()->json('listings.data');
+        $this->assertSame([$cheap->id, $none->id], array_column($data, 'id'));
+        $this->get(route('company.show', ['company' => $company, 'sort' => 'price_asc']))->assertOk();
     }
 
     /** @param  array<string, mixed>  $extra */

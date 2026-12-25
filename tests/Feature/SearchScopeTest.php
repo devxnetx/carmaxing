@@ -21,7 +21,7 @@ class SearchScopeTest extends TestCase
             ->assertSee(__('messages.clear_search'))
             ->assertSee('app-search-bar', false)
             ->assertSee('name="pricing_type"', false)
-            ->assertSee(__('messages.pricing_negotiable'), false)
+            ->assertSee(__('messages.search_no_price'), false)
             ->assertSee(__('messages.pricing_auction'), false)
             ->assertDontSee('search-scope-tabs', false)
             ->assertDontSee(__('messages.search_scope_imports'), false);

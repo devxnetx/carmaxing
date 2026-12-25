@@ -172,7 +172,7 @@
                     <label class="label" for="search-pricing">{{ __('messages.pricing_type') }}</label>
                     <select id="search-pricing" name="pricing_type" class="input" x-model="pricingType">
                         <option value="" @selected($searchPricingType === '')>{{ __('messages.pricing_all') }}</option>
-                        <option value="negotiable" @selected($searchPricingType === 'negotiable')>{{ __('messages.pricing_negotiable') }}</option>
+                        <option value="negotiable" @selected($searchPricingType === 'negotiable')>{{ __('messages.search_no_price') }}</option>
                         <option value="priced" @selected($searchPricingType === 'priced')>{{ __('messages.pricing_priced') }}</option>
                         <option value="auction" @selected($searchPricingType === 'auction')>{{ __('messages.pricing_auction') }}</option>
                     </select>
@@ -203,6 +203,12 @@
                     <input type="number" name="price_from" min="0" inputmode="numeric" value="{{ $filters['price_from'] ?? '' }}" class="input" placeholder="{{ __('messages.from') }}" aria-label="{{ __('messages.price_from') }}" @disabled($searchPricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
                     <input type="number" name="price_to" min="0" inputmode="numeric" value="{{ $filters['price_to'] ?? '' }}" class="input" placeholder="{{ __('messages.to') }}" aria-label="{{ __('messages.price_to') }}" @disabled($searchPricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
                 </div>
+                @if($scope === SearchScope::Listings)
+                    <label class="feature-option mt-1.5" x-show="pricingType === ''" @if($searchPricingType !== '') x-cloak @endif>
+                        <input type="checkbox" name="include_unpriced" value="1" @checked($filters['include_unpriced'] ?? false) @disabled($searchPricingType !== '') :disabled="pricingType !== ''">
+                        <span>{{ __('messages.search_include_unpriced') }}</span>
+                    </label>
+                @endif
             </div>
 
             @if($scope === SearchScope::Listings)
@@ -355,7 +361,7 @@
             </div>
 
             <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-                <label class="feature-option"><input type="checkbox" name="price_negotiable" value="1" @checked($filters['price_negotiable'] ?? false)> <span>{{ __('messages.negotiable') }}</span></label>
+                <label class="feature-option"><input type="checkbox" name="price_negotiable" value="1" @checked($filters['price_negotiable'] ?? false)> <span>{{ __('messages.search_price_negotiable') }}</span></label>
                 <label class="feature-option"><input type="checkbox" name="has_vin" value="1" @checked($filters['has_vin'] ?? false)> <span>{{ __('messages.has_vin_label') }}</span></label>
                 <label class="feature-option"><input type="checkbox" name="has_video" value="1" @checked($filters['has_video'] ?? false)> <span>{{ __('messages.has_video_label') }}</span></label>
             </div>

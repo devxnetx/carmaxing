@@ -25,8 +25,8 @@ class ListingSearchService
         $sort = $request->input('sort', 'newest');
 
         match ($sort) {
-            'price_asc' => $query->orderBy('price'),
-            'price_desc' => $query->orderByDesc('price'),
+            'price_asc' => $query->orderByPrice(),
+            'price_desc' => $query->orderByPrice('desc'),
             'year_desc' => $query->orderByDesc('year'),
             'mileage_asc' => $query->orderBy('mileage'),
             default => $query->orderByDesc('published_at'),
@@ -91,7 +91,7 @@ class ListingSearchService
         SearchMakeFilter::apply($query, $request);
 
         SearchFilterHelper::applyRange($query, $request, 'year', 'year');
-        SearchFilterHelper::applyRange($query, $request, 'price', 'price');
+        $this->applyPriceRange($query, $request);
         SearchFilterHelper::applyRange($query, $request, 'mileage', 'mileage');
 
         $this->whereAllowed($query, 'fuel_type', $request->input('fuel_type'), ListingFields::FUELS);
@@ -116,7 +116,7 @@ class ListingSearchService
         $this->applyPricingTypeFilter($query, $request);
 
         if ($request->boolean('price_negotiable')) {
-            $query->where('price_negotiable', true);
+            $query->withPrice()->where('price_negotiable', true);
         }
 
         if ($request->boolean('has_vin')) {
@@ -159,6 +159,27 @@ class ListingSearchService
         }
     }
 
+    /** A minimum or a maximum price leaves out the ads without a price, unless the buyer asks for them too. */
+    private function applyPriceRange(Builder $query, Request $request): void
+    {
+        [$from, $to] = SearchFilterHelper::range($request, 'price');
+
+        if (($from === null && $to === null) || $request->input('pricing_type') === 'negotiable') {
+            return;
+        }
+
+        $query->where(function (Builder $prices) use ($request) {
+            $prices->where(function (Builder $priced) use ($request) {
+                $priced->withPrice();
+                SearchFilterHelper::applyRange($priced, $request, 'price', 'price');
+            });
+
+            if ($request->boolean('include_unpriced')) {
+                $prices->orWhereNot(fn (Builder $unpriced) => $unpriced->withPrice());
+            }
+        });
+    }
+
     private function applyPricingTypeFilter(Builder $query, Request $request): void
     {
         $type = $this->textInput($request, 'pricing_type') ?? '';
@@ -166,7 +187,6 @@ class ListingSearchService
         if ($type === 'negotiable') {
             $query->where(function (Builder $inner) {
                 $inner->where('pricing_type', 'negotiable')
-                    ->orWhere('price_negotiable', true)
                     ->orWhere('price_on_request', true);
             });
 

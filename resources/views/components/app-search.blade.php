@@ -186,7 +186,7 @@
         <button type="button" class="app-search-row" @click="togglePanel('price')">
             <span class="app-search-copy">
                 <span class="app-search-label">{{ __('messages.price') }}</span>
-                <span class="app-search-value" x-show="pricingType === 'negotiable'" @if($pricingType !== 'negotiable') x-cloak @endif>{{ __('messages.pricing_negotiable') }}</span>
+                <span class="app-search-value" x-show="pricingType === 'negotiable'" @if($pricingType !== 'negotiable') x-cloak @endif>{{ __('messages.search_no_price') }}</span>
                 <span class="app-search-value" x-show="pricingType === 'priced'" @if($pricingType !== 'priced') x-cloak @endif>{{ __('messages.pricing_priced') }}@if($priceValue !== '') · {{ $priceValue }}@endif</span>
                 <span class="app-search-value" x-show="pricingType === 'auction'" @if($pricingType !== 'auction') x-cloak @endif>{{ __('messages.pricing_auction') }}@if($priceValue !== '') · {{ $priceValue }}@endif</span>
                 <span class="app-search-value" x-show="pricingType === ''" @if($pricingType !== '') x-cloak @endif>{{ $priceValue !== '' ? $priceValue : __('messages.pricing_all') }}</span>
@@ -197,7 +197,7 @@
             <label class="label">{{ __('messages.pricing_type') }}</label>
             <select name="pricing_type" class="input" x-model="pricingType">
                 <option value="" @selected($pricingType === '')>{{ __('messages.pricing_all') }}</option>
-                <option value="negotiable" @selected($pricingType === 'negotiable')>{{ __('messages.pricing_negotiable') }}</option>
+                <option value="negotiable" @selected($pricingType === 'negotiable')>{{ __('messages.search_no_price') }}</option>
                 <option value="priced" @selected($pricingType === 'priced')>{{ __('messages.pricing_priced') }}</option>
                 <option value="auction" @selected($pricingType === 'auction')>{{ __('messages.pricing_auction') }}</option>
             </select>
@@ -205,6 +205,10 @@
                 <input type="number" name="price_from" value="{{ $priceFrom }}" class="input" placeholder="{{ __('messages.from') }}" @disabled($pricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
                 <input type="number" name="price_to" value="{{ $priceTo }}" class="input" placeholder="{{ __('messages.to') }}" @disabled($pricingType === 'negotiable') :disabled="pricingType === 'negotiable'">
             </div>
+            <label class="feature-option mt-2" x-show="pricingType === ''" @if($pricingType !== '') x-cloak @endif>
+                <input type="checkbox" name="include_unpriced" value="1" @checked($filters['include_unpriced'] ?? false) @disabled($pricingType !== '') :disabled="pricingType !== ''">
+                <span>{{ __('messages.search_include_unpriced') }}</span>
+            </label>
         </div>
     </div>
 
