@@ -49,6 +49,7 @@ use App\Http\Controllers\TenderBidController;
 use App\Http\Controllers\TenderController;
 use App\Http\Controllers\TenderRulesController;
 use App\Http\Controllers\WalletController;
+use App\Http\Controllers\WithdrawalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/android', AndroidDownloadController::class)->name('android.download');
@@ -129,6 +130,7 @@ Route::get('/promote/cancel', [ListingPromotionController::class, 'cancel'])->na
 Route::get('/wallet/success', [WalletController::class, 'success'])->name('wallet.success');
 Route::get('/wallet/cancel', [WalletController::class, 'cancel'])->name('wallet.cancel');
 Route::get('/payments/invoices/{invoice}', [PaymentHistoryController::class, 'topupInvoice'])->name('payments.topups.invoice');
+Route::get('/wallet/proforma/{topup}/pdf', [WalletController::class, 'proformaPdf'])->name('wallet.proforma.pdf');
 Route::get('/payments/credit-notes/{creditNote}', [PaymentHistoryController::class, 'creditNote'])->name('payments.credit-notes.download');
 Route::get('/accounting/package/{year}/{month}', [AccountingExportController::class, 'download'])
     ->whereNumber(['year', 'month'])
@@ -140,6 +142,10 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/spending', [SpendingController::class, 'index'])->name('spending.index');
     Route::get('/wallet', [WalletController::class, 'show'])->name('wallet.show');
     Route::post('/wallet', [WalletController::class, 'store'])->name('wallet.checkout');
+    Route::get('/wallet/proforma/{topup}', [WalletController::class, 'proforma'])->name('wallet.proforma');
+    Route::post('/wallet/proforma/{topup}/cancel', [WalletController::class, 'cancelProforma'])->name('wallet.proforma.cancel');
+    Route::get('/payments/invoices/{invoice}/withdraw', [WithdrawalController::class, 'show'])->name('payments.withdraw');
+    Route::post('/payments/invoices/{invoice}/withdraw', [WithdrawalController::class, 'store'])->name('payments.withdraw.store');
     Route::get('/campaigns', [AdCampaignController::class, 'index'])->name('campaigns.index');
     Route::get('/campaigns/create', [AdCampaignController::class, 'create'])->name('campaigns.create');
     Route::post('/campaigns', [AdCampaignController::class, 'store'])->name('campaigns.store');

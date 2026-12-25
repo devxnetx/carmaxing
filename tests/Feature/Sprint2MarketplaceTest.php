@@ -188,11 +188,16 @@ class Sprint2MarketplaceTest extends TestCase
         $privateCar = $this->published($private, 'Private', now());
         $this->actingAs($private)
             ->post(route('listings.bump', $privateCar))
-            ->assertSessionHas('error', __('messages.bump_company_only'));
+            ->assertRedirect(route('wallet.show'))
+            ->assertSessionHas('error', __('messages.wallet_insufficient'));
+
+        $private->forceFill(['wallet_balance_cents' => 100])->save();
+        $this->actingAs($private)->post(route('listings.bump', $privateCar))->assertRedirect(route('dashboard'));
+        $this->assertSame(0, $private->fresh()->wallet_balance_cents);
     }
 
     #[Test]
-    public function test_an_ad_lasts_six_months_with_one_free_renewal_then_a_company_payment(): void
+    public function test_an_ad_lasts_six_months_with_one_free_renewal_then_a_payment(): void
     {
         $owner = User::factory()->create([
             'account_type' => AccountType::Company,
@@ -245,7 +250,7 @@ class Sprint2MarketplaceTest extends TestCase
 
         $this->actingAs($private)
             ->post(route('listings.renew', $ended))
-            ->assertSessionHas('error', __('messages.listing_renewal_company_only'));
+            ->assertSessionHas('error', __('messages.wallet_insufficient'));
 
         $hidden = $this->published($private, 'Hidden', now());
         $hidden->forceFill(['expires_at' => now()->subHour()])->save();

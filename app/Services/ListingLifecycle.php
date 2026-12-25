@@ -89,10 +89,6 @@ class ListingLifecycle
     {
         $this->assertOwner($user, $listing);
 
-        if (! $user->isCompany()) {
-            throw new PromotionCheckoutException('bump_company_only');
-        }
-
         if (! $listing->status->isPublic()) {
             throw new PromotionCheckoutException('boost_not_published');
         }
@@ -106,7 +102,7 @@ class ListingLifecycle
             $listing->refresh();
             $this->assertOwner($locked, $listing);
 
-            if (! $locked->isCompany() || ! $listing->status->isPublic() || $listing->adExpired()) {
+            if (! $listing->status->isPublic() || $listing->adExpired()) {
                 throw new PromotionCheckoutException('listing_expired');
             }
 
@@ -145,10 +141,6 @@ class ListingLifecycle
                 $listing->setRawAttributes($current->getAttributes(), true);
 
                 return;
-            }
-
-            if (! $locked->isCompany()) {
-                throw new PromotionCheckoutException('listing_renewal_company_only');
             }
 
             $this->ledger->debit($locked, $this->renewalPriceCents(), WalletTransaction::LISTING_RENEWAL, __('messages.renew_spent', [

@@ -24,6 +24,10 @@ final class Money
             return self::euros($grossCents);
         }
 
-        return self::euros($netCents).' + '.$rate.'% VAT ('.self::euros($grossCents).' total)';
+        return __('messages.price_with_vat', [
+            'net' => self::euros($netCents),
+            'rate' => $rate,
+            'gross' => self::euros($grossCents),
+        ]);
     }
 }

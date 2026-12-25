@@ -4,18 +4,23 @@ namespace App\Services\Wallet;
 
 use App\Enums\AccountType;
 use App\Mail\FiscalDocumentMail;
+use App\Mail\ProformaMail;
 use App\Models\BillingProfile;
 use App\Models\CompanySetting;
 use App\Models\Invoice;
+use App\Models\StripeAlert;
 use App\Models\User;
 use App\Models\WalletTopup;
 use App\Models\WalletTransaction;
 use App\Services\Accounting\FiscalDocument;
 use App\Services\Accounting\FiscalNumbers;
+use App\Services\Accounting\VatTurnover;
 use App\Services\Promotions\PromotionCheckout;
 use App\Services\Promotions\PromotionCheckoutException;
+use App\Support\ActingProfile;
 use App\Support\Money;
 use App\Support\WalletAmounts;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
@@ -27,6 +32,7 @@ class WalletTopupService
         private FiscalNumbers $numbers,
         private FiscalDocument $documents,
         private PromotionCheckout $returns,
+        private VatTurnover $turnover,
     ) {}
 
     /** @return array{net: int, vat: int, gross: int, rate: int, label: string} */
@@ -38,53 +44,23 @@ class WalletTopupService
         return $quote;
     }
 
-    public function start(User $user, int $netCents, ?string $returnUrl): string
+    /**
+     * Card payment. Returns the Stripe page.
+     *
+     * @param  array{name?: mixed, address?: mixed}  $billing
+     */
+    public function start(User $user, int $netCents, ?string $returnUrl, array $billing = [], bool $startNow = false): string
     {
-        if (! config('services.stripe.secret')) {
-            throw new PromotionCheckoutException('boost_not_configured');
-        }
-
-        if (! $user->isCompany()) {
-            throw new PromotionCheckoutException('wallet_company_only');
-        }
-
-        if ($netCents < WalletAmounts::MIN_CENTS || $netCents > WalletAmounts::MAX_CENTS) {
-            throw new PromotionCheckoutException('wallet_amount');
-        }
-
-        $billing = $this->billing($user);
-        $quote = CompanySetting::current()->quote($netCents);
+        $details = $this->check($user, $netCents, WalletTopup::CARD, $billing, $startNow);
         $return = $this->returns->appReturnUrl($returnUrl);
-
-        $topup = WalletTopup::query()->create([
-            'user_id' => $user->id,
-            'net_cents' => $quote['net'],
-            'vat_rate' => $quote['rate'],
-            'vat_cents' => $quote['vat'],
-            'gross_cents' => $quote['gross'],
-            'status' => WalletTopup::PENDING,
-            ...$billing,
-        ]);
-
-        BillingProfile::query()->updateOrCreate(
-            ['user_id' => $user->id],
-            [
-                'customer_type' => $billing['customer_type'],
-                'customer_name' => $billing['customer_name'],
-                'eik' => $billing['customer_eik'],
-                'vat_number' => $billing['customer_vat_number'],
-                'mol' => $billing['customer_mol'],
-                'address' => $billing['customer_address'],
-                'country_code' => $billing['customer_country'],
-            ],
-        );
+        $topup = $this->open($user, $netCents, WalletTopup::CARD, $details, $startNow);
 
         $lines = [
-            ['name' => 'Wallet Balance Top-Up', 'amount' => $quote['net']],
+            ['name' => 'Зареждане на баланс CARMAXING', 'amount' => (int) $topup->net_cents],
         ];
 
-        if ($quote['vat'] > 0) {
-            $lines[] = ['name' => 'VAT '.$quote['rate'].'%', 'amount' => $quote['vat']];
+        if ($topup->vat_cents > 0) {
+            $lines[] = ['name' => 'ДДС '.$topup->vat_rate.'%', 'amount' => (int) $topup->vat_cents];
         }
 
         $success = route('wallet.success').'?session_id={CHECKOUT_SESSION_ID}';
@@ -98,7 +74,7 @@ class WalletTopupService
         try {
             $session = $this->gateway->createSession($topup, $lines, $success, $cancel);
         } catch (\Throwable $exception) {
-            $topup->delete();
+            $topup->update(['status' => WalletTopup::CANCELED]);
 
             throw $exception;
         }
@@ -106,6 +82,71 @@ class WalletTopupService
         $topup->update(['stripe_checkout_session_id' => $session['id']]);
 
         return $session['url'];
+    }
+
+    /**
+     * Bank transfer. Makes a pro forma. The invoice comes only after the money does.
+     *
+     * @param  array{name?: mixed, address?: mixed}  $billing
+     */
+    public function startBankTransfer(User $user, int $netCents, array $billing = [], bool $startNow = false): WalletTopup
+    {
+        $details = $this->check($user, $netCents, WalletTopup::BANK_TRANSFER, $billing, $startNow);
+        $settings = CompanySetting::current();
+        $topup = DB::transaction(function () use ($user, $netCents, $details, $startNow) {
+            $topup = $this->open($user, $netCents, WalletTopup::BANK_TRANSFER, $details, $startNow);
+            $topup->update([
+                'proforma_number' => $this->numbers->nextProforma(),
+                'expires_at' => now('Europe/Sofia')->addDays((int) config('invoicing.proforma_days'))->endOfDay()->utc(),
+            ]);
+
+            return $topup;
+        });
+
+        if ($settings->bank_transfer_mode === CompanySetting::BANK_MANUAL) {
+            $topup->update(['bank_details' => [
+                'holder' => (string) $settings->company_name,
+                'bank' => (string) $settings->company_bank_name,
+                'iban' => (string) $settings->company_iban,
+                'bic' => '',
+                'reference' => $topup->proforma_number,
+            ]]);
+        } else {
+            try {
+                $transfer = $this->gateway->bankTransfer($topup);
+            } catch (\Throwable $exception) {
+                report($exception);
+                $topup->update(['status' => WalletTopup::CANCELED]);
+
+                throw new PromotionCheckoutException('wallet_bank_unavailable');
+            }
+
+            $topup->update([
+                'stripe_payment_intent_id' => $transfer['intent'],
+                'bank_details' => [
+                    'holder' => $transfer['holder'],
+                    'bank' => '',
+                    'iban' => $transfer['iban'],
+                    'bic' => $transfer['bic'],
+                    'reference' => $transfer['reference'] ?: $topup->proforma_number,
+                ],
+            ]);
+
+            // Money left over from an earlier transfer can pay the new one at once.
+            if ($transfer['status'] === 'succeeded') {
+                return $this->confirmIntent($transfer['intent']) ?? $topup;
+            }
+
+            if ($transfer['iban'] === '') {
+                $this->cancelTopup($topup);
+
+                throw new PromotionCheckoutException('wallet_bank_unavailable');
+            }
+        }
+
+        $this->emailProforma($topup);
+
+        return $topup;
     }
 
     public function confirm(string $sessionId): ?WalletTopup
@@ -126,68 +167,35 @@ class WalletTopupService
             return $existing;
         }
 
-        $issued = false;
+        return $this->complete($existing, $remote);
+    }
 
-        $topup = DB::transaction(function () use ($sessionId, $remote, &$issued) {
-            $topup = WalletTopup::query()
-                ->where('stripe_checkout_session_id', $sessionId)
-                ->lockForUpdate()
-                ->first();
+    /** A bank transfer reached Stripe. */
+    public function confirmIntent(string $intentId): ?WalletTopup
+    {
+        $existing = $intentId === '' ? null : WalletTopup::query()->where('stripe_payment_intent_id', $intentId)->first();
 
-            if (! $topup || $topup->status === WalletTopup::PAID) {
-                return $topup;
-            }
-
-            $user = User::query()->whereKey($topup->user_id)->lockForUpdate()->first();
-            $sofia = now()->timezone('Europe/Sofia');
-            $invoice = Invoice::query()->create([
-                'user_id' => $topup->user_id,
-                'number' => $this->numbers->next(),
-                'issue_date' => $sofia->toDateString(),
-                'tax_event_date' => $sofia->toDateString(),
-                'issued_at' => now(),
-                'currency' => 'EUR',
-                'net_cents' => $topup->net_cents,
-                'vat_rate' => $topup->vat_rate,
-                'vat_cents' => $topup->vat_cents,
-                'gross_cents' => $topup->gross_cents,
-                'payment_method' => 'STRIPE_CARD',
-                'customer_type' => $topup->customer_type,
-                'customer_name' => $topup->customer_name,
-                'customer_eik' => $topup->customer_eik,
-                'customer_vat_number' => $topup->customer_vat_number,
-                'customer_mol' => $topup->customer_mol,
-                'customer_address' => $topup->customer_address,
-                'customer_country' => $topup->customer_country,
-                'customer_email' => $user->email,
-                'stripe_checkout_session_id' => $sessionId,
-                'stripe_payment_intent_id' => $remote['payment_intent'] ?? null,
-                'stripe_charge_id' => $remote['charge_id'] ?? null,
-                'stripe_balance_transaction_id' => $remote['balance_transaction_id'] ?? null,
-                'stripe_fee_cents' => $remote['fee_cents'] ?? null,
-                'stripe_net_cents' => $remote['net_cents'] ?? null,
-                'is_sample' => false,
-            ]);
-
-            $this->ledger->credit($user, (int) $topup->net_cents, WalletTransaction::TOPUP, 'Попълване на баланс', [
-                'invoice_id' => $invoice->id,
-            ]);
-
-            $topup->forceFill([
-                'status' => WalletTopup::PAID,
-                'invoice_id' => $invoice->id,
-            ])->save();
-
-            $issued = true;
-
-            return $topup;
-        });
-
-        if ($issued && $topup) {
-            $this->emailInvoice($topup);
+        if (! $existing || $existing->status === WalletTopup::PAID) {
+            return $existing;
         }
 
-        return $topup?->fresh(['invoice', 'user']);
+        $remote = $this->gateway->retrieveIntent($intentId);
+
+        if (($remote['status'] ?? '') !== 'succeeded') {
+            return $existing;
+        }
+
+        return $this->complete($existing, $remote);
+    }
+
+    /** A transfer reached our own bank account and an admin saw it on the statement. */
+    public function markReceived(WalletTopup $topup, CarbonInterface $receivedOn, string $bankReference): WalletTopup
+    {
+        if (! $topup->needsManualConfirmation() || $topup->status === WalletTopup::PAID) {
+            throw new PromotionCheckoutException('wallet_transfer_closed');
+        }
+
+        return $this->complete($topup, [], $receivedOn, $bankReference);
     }
 
     public function cancel(string $sessionId): void
@@ -202,29 +210,264 @@ class WalletTopupService
             ->update(['status' => WalletTopup::CANCELED]);
     }
 
+    /** Closes a pro forma or an open card page. A payment that already went through is kept. */
+    public function cancelTopup(WalletTopup $topup): void
+    {
+        if ($topup->status !== WalletTopup::PENDING) {
+            return;
+        }
+
+        try {
+            if ($topup->isBankTransfer() && $topup->stripe_payment_intent_id) {
+                $this->gateway->cancelIntent($topup->stripe_payment_intent_id);
+            } elseif ($topup->stripe_checkout_session_id) {
+                $this->gateway->expireSession($topup->stripe_checkout_session_id);
+            }
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+
+        WalletTopup::query()
+            ->whereKey($topup->id)
+            ->where('status', WalletTopup::PENDING)
+            ->update(['status' => WalletTopup::CANCELED]);
+        $topup->refresh();
+    }
+
+    /** Used when the VAT rate changes, because the old amounts would be wrong on the invoice. */
+    public function cancelAllOpen(): int
+    {
+        $open = WalletTopup::query()->where('status', WalletTopup::PENDING)->get();
+        $open->each(fn (WalletTopup $topup) => $this->cancelTopup($topup));
+
+        return $open->count();
+    }
+
+    /** Also closes pro formas with another VAT rate, for the day when VAT starts by itself. */
+    public function cancelExpiredProformas(): int
+    {
+        $rate = CompanySetting::current()->rate();
+        $expired = WalletTopup::query()
+            ->where('payment_method', WalletTopup::BANK_TRANSFER)
+            ->where('status', WalletTopup::PENDING)
+            ->where(fn ($query) => $query->where('expires_at', '<', now())->orWhere('vat_rate', '!=', $rate))
+            ->get();
+        $expired->each(fn (WalletTopup $topup) => $this->cancelTopup($topup));
+
+        return $expired->count();
+    }
+
+    public function sendInvoice(Invoice $invoice): void
+    {
+        $this->emailInvoice($invoice);
+    }
+
+    /** @return array{name: string, address: string} */
+    public function savedBilling(User $user): array
+    {
+        $profile = $user->isCompany() ? null : BillingProfile::query()->where('user_id', $user->id)->first();
+
+        return [
+            'name' => (string) ($profile?->customer_name ?: $user->name),
+            'address' => (string) $profile?->address,
+        ];
+    }
+
     /**
+     * @param  array{name?: mixed, address?: mixed}  $billing
+     * @return array<string, ?string>
+     */
+    private function check(User $user, int $netCents, string $method, array $billing, bool $startNow): array
+    {
+        if (! config('services.stripe.secret')) {
+            throw new PromotionCheckoutException('boost_not_configured');
+        }
+
+        if (! ActingProfile::canUseWallet($user)) {
+            throw new PromotionCheckoutException('wallet_staff');
+        }
+
+        if ($netCents < WalletAmounts::minimum($user) || $netCents > WalletAmounts::MAX_CENTS) {
+            throw new PromotionCheckoutException('wallet_amount');
+        }
+
+        if (! CompanySetting::current()->accepts($method)) {
+            throw new PromotionCheckoutException('wallet_seller_incomplete');
+        }
+
+        $details = $this->billing($user, $billing);
+
+        if ($details['customer_type'] === 'b2c' && ! $startNow) {
+            throw new PromotionCheckoutException('wallet_start_consent');
+        }
+
+        return $details;
+    }
+
+    /** @param  array<string, ?string>  $billing */
+    private function open(User $user, int $netCents, string $method, array $billing, bool $startNow): WalletTopup
+    {
+        $settings = CompanySetting::current();
+        $quote = $settings->quote($netCents);
+
+        $topup = WalletTopup::query()->create([
+            'user_id' => $user->id,
+            'net_cents' => $quote['net'],
+            'vat_rate' => $quote['rate'],
+            'vat_cents' => $quote['vat'],
+            'gross_cents' => $quote['gross'],
+            'status' => WalletTopup::PENDING,
+            'payment_method' => $method,
+            'seller' => $settings->seller(),
+            'start_consent_at' => $billing['customer_type'] === 'b2c' && $startNow ? now() : null,
+            ...$billing,
+        ]);
+        $topup->update(['order_number' => 'W'.str_pad((string) $topup->id, 9, '0', STR_PAD_LEFT)]);
+
+        BillingProfile::query()->updateOrCreate(
+            ['user_id' => $user->id],
+            [
+                'customer_type' => $billing['customer_type'],
+                'customer_name' => $billing['customer_name'],
+                'eik' => $billing['customer_eik'],
+                'vat_number' => $billing['customer_vat_number'],
+                'mol' => $billing['customer_mol'],
+                'address' => $billing['customer_address'],
+                'country_code' => $billing['customer_country'],
+            ],
+        );
+
+        return $topup;
+    }
+
+    /** @param  array<string, mixed>  $remote */
+    private function complete(WalletTopup $existing, array $remote, ?CarbonInterface $receivedOn = null, ?string $bankReference = null): ?WalletTopup
+    {
+        $invoice = null;
+
+        $topup = DB::transaction(function () use ($existing, $remote, $receivedOn, $bankReference, &$invoice) {
+            $topup = WalletTopup::query()->whereKey($existing->id)->lockForUpdate()->first();
+
+            if (! $topup || $topup->status === WalletTopup::PAID) {
+                return $topup;
+            }
+
+            $settings = CompanySetting::current();
+            $user = User::query()->whereKey($topup->user_id)->lockForUpdate()->first();
+            $today = now('Europe/Sofia')->toDateString();
+
+            if ($settings->rate() !== (int) $topup->vat_rate) {
+                $this->matchVatRate($topup, $settings->rate());
+            }
+
+            $invoice = Invoice::query()->create([
+                'user_id' => $topup->user_id,
+                'number' => $this->numbers->next(),
+                'order_number' => $topup->order_number,
+                'issue_date' => $today,
+                'tax_event_date' => $receivedOn?->toDateString() ?? $today,
+                'issued_at' => now(),
+                'currency' => 'EUR',
+                'net_cents' => $topup->net_cents,
+                'vat_rate' => $topup->vat_rate,
+                'vat_cents' => $topup->vat_cents,
+                'gross_cents' => $topup->gross_cents,
+                'seller' => $settings->seller(),
+                'payment_method' => $topup->isBankTransfer() ? Invoice::BANK_TRANSFER : Invoice::CARD,
+                'customer_type' => $topup->customer_type,
+                'customer_name' => $topup->customer_name,
+                'customer_eik' => $topup->customer_eik,
+                'customer_vat_number' => $topup->customer_vat_number,
+                'customer_mol' => $topup->customer_mol,
+                'customer_address' => $topup->customer_address,
+                'customer_country' => $topup->customer_country,
+                'customer_email' => $user->email,
+                'stripe_checkout_session_id' => $topup->stripe_checkout_session_id,
+                'stripe_payment_intent_id' => $remote['payment_intent'] ?? null,
+                'stripe_charge_id' => $remote['charge_id'] ?? null,
+                'stripe_balance_transaction_id' => $remote['balance_transaction_id'] ?? null,
+                'stripe_fee_cents' => $remote['fee_cents'] ?? null,
+                'stripe_net_cents' => $remote['net_cents'] ?? null,
+                'bank_reference' => $bankReference,
+                'is_sample' => false,
+                'is_test' => CompanySetting::testMode(),
+            ]);
+
+            $this->ledger->credit($user, (int) $topup->net_cents, WalletTransaction::TOPUP, 'Попълване на баланс', [
+                'invoice_id' => $invoice->id,
+            ]);
+
+            $topup->forceFill([
+                'status' => WalletTopup::PAID,
+                'invoice_id' => $invoice->id,
+            ])->save();
+
+            return $topup;
+        });
+
+        if ($invoice) {
+            $this->emailInvoice($invoice);
+            $this->turnover->warn();
+        }
+
+        return $topup?->fresh(['invoice', 'user']);
+    }
+
+    /**
+     * VAT was switched while the customer was paying. The paid amount can't change any more,
+     * so the VAT is taken out of it and an admin gets a message.
+     */
+    private function matchVatRate(WalletTopup $topup, int $rate): void
+    {
+        $gross = (int) $topup->gross_cents;
+        $net = (int) round($gross * 100 / (100 + $rate));
+        $topup->forceFill([
+            'net_cents' => $net,
+            'vat_rate' => $rate,
+            'vat_cents' => $gross - $net,
+        ])->save();
+
+        StripeAlert::notify(
+            'vat_rate_changed',
+            'topup-'.$topup->id,
+            'ДДС ставката се смени, докато клиентът плащаше поръчка '.$topup->order_number.'. ДДС е изваден от платените '.Money::euros($gross).' и в баланса влязоха '.Money::euros($net).'.',
+            (int) $topup->user_id,
+        );
+    }
+
+    /**
+     * @param  array{name?: mixed, address?: mixed}  $input
      * @return array{customer_type: string, customer_name: string, customer_eik: ?string, customer_vat_number: ?string, customer_mol: ?string, customer_address: ?string, customer_country: string}
      */
-    private function billing(User $user): array
+    private function billing(User $user, array $input): array
     {
         $user->loadMissing('company');
         $company = $user->company;
 
-        if ($user->account_type !== AccountType::Company || ! $company) {
+        if ($user->account_type !== AccountType::Company) {
+            $saved = $this->savedBilling($user);
+            $name = $this->line($input['name'] ?? $saved['name']);
+            $address = $this->line($input['address'] ?? $saved['address']);
+
+            // Чл. 114 ЗДДС wants the name and address of the buyer, also for a private person.
+            if (mb_strlen($name) < 5 || ! str_contains($name, ' ') || mb_strlen($address) < 5) {
+                throw new PromotionCheckoutException('wallet_billing_private');
+            }
+
             return [
                 'customer_type' => 'b2c',
-                'customer_name' => $user->name ?: $user->email,
+                'customer_name' => $name,
                 'customer_eik' => null,
                 'customer_vat_number' => null,
                 'customer_mol' => null,
-                'customer_address' => null,
+                'customer_address' => $address,
                 'customer_country' => 'BG',
             ];
         }
 
-        $name = trim((string) $company->name);
-        $eik = preg_replace('/\D/', '', (string) $company->eik) ?? '';
-        $address = trim((string) $company->address);
+        $name = trim((string) $company?->name);
+        $eik = preg_replace('/\D/', '', (string) $company?->eik) ?? '';
+        $address = trim((string) $company?->address);
 
         if ($name === '' || strlen($eik) !== 9 || $address === '') {
             throw new PromotionCheckoutException('wallet_billing');
@@ -243,33 +486,36 @@ class WalletTopupService
         ];
     }
 
-    private function emailInvoice(WalletTopup $topup): void
+    private function line(mixed $value): string
+    {
+        return is_string($value) ? mb_substr(trim((string) preg_replace('/\s+/u', ' ', $value)), 0, 190) : '';
+    }
+
+    private function emailInvoice(Invoice $invoice): void
     {
         try {
-            $topup->loadMissing('invoice');
-            $invoice = $topup->invoice;
-
-            if (! $invoice) {
-                return;
-            }
-
-            $date = $invoice->issued_at?->timezone('Europe/Sofia')->format('Y-m-d') ?? now()->format('Y-m-d');
-
             Mail::to($invoice->customer_email)->send(new FiscalDocumentMail(
                 $this->documents->invoicePdf($invoice),
-                $date.'_INV-'.$invoice->number.'.pdf',
+                $this->documents->invoiceName($invoice),
                 __('messages.wallet_invoice_subject', ['number' => $invoice->number]),
+                $invoice->customer_type === 'b2c' ? route('payments.withdraw', $invoice) : null,
+                $invoice->withdrawalDeadline()->format('d.m.Y'),
             ));
             $invoice->forceFill(['mail_failed_at' => null])->save();
-        } catch (\Throwable) {
+        } catch (\Throwable $exception) {
+            report($exception);
             $invoice->forceFill(['mail_failed_at' => now()])->save();
         }
     }
 
-    public function sendInvoice(Invoice $invoice): void
+    private function emailProforma(WalletTopup $topup): void
     {
-        $topup = WalletTopup::query()->where('invoice_id', $invoice->id)->first() ?? new WalletTopup;
-        $topup->setRelation('invoice', $invoice);
-        $this->emailInvoice($topup);
+        try {
+            $topup->loadMissing('user');
+            Mail::to($topup->user->email)->send(new ProformaMail($topup, $this->documents->proformaPdf($topup)));
+        } catch (\Throwable $exception) {
+            // The customer also sees the pro forma on the page and can download it there.
+            report($exception);
+        }
     }
 }

@@ -4,13 +4,9 @@
 
 @section('content')
 <div class="w-full">
-    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <h1 class="text-2xl font-bold">{{ __('ads.heading') }}</h1>
-            <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('ads.hint') }}</p>
-        </div>
+    <x-admin-heading :title="__('ads.heading')" :hint="__('ads.hint')">
         <a href="{{ route('admin.campaigns.create') }}" class="btn-primary">{{ __('ads.create') }}</a>
-    </div>
+    </x-admin-heading>
 
     @if($campaigns->isEmpty())
         <div class="card border border-dashed border-[var(--color-border)] p-8 text-sm text-[var(--color-text-muted)]">{{ __('ads.empty') }}</div>

@@ -44,6 +44,14 @@
                 <nav class="p-3">
                     <x-admin-nav />
                 </nav>
+                <script>
+                    // Keeps the open page visible in the long menu.
+                    (() => {
+                        const nav = document.currentScript.previousElementSibling;
+                        const active = nav.querySelector('.bg-brand-600');
+                        if (active) nav.scrollTop = active.offsetTop - nav.offsetTop - nav.clientHeight / 2;
+                    })();
+                </script>
                 <div class="border-t border-[var(--color-border)] p-4">
                     <a href="{{ route('home') }}" class="btn-secondary w-full text-sm">
                         <x-icon name="home" class="h-4 w-4" />

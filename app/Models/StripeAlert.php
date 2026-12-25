@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\WebsiteManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -9,6 +10,9 @@ use Throwable;
 class StripeAlert extends Model
 {
     public const UPDATED_AT = null;
+
+    /** Work for the person who runs the site, not for the accountant. */
+    private const FOR_MANAGER = ['transfer_too_small', 'transfer_unmatched', 'withdrawal_mail_failed'];
 
     protected $fillable = [
         'kind',
@@ -39,15 +43,20 @@ class StripeAlert extends Model
             'message' => $message,
         ]);
 
-        $email = (string) CompanySetting::current()->accountant_email;
+        $accountant = (string) CompanySetting::current()->accountant_email;
+        $emails = array_values(array_unique(array_filter(match (true) {
+            in_array($kind, self::FOR_MANAGER, true) => [WebsiteManager::email()],
+            str_starts_with($kind, 'vat_') => [WebsiteManager::email(), $accountant],
+            default => [$accountant],
+        })));
 
-        if ($email === '') {
+        if ($emails === []) {
             return;
         }
 
         try {
-            Mail::raw($message, function ($mail) use ($email, $kind) {
-                $mail->to($email)->subject('Carmaxing '.$kind);
+            Mail::raw($message, function ($mail) use ($emails, $kind) {
+                $mail->to($emails)->subject('Carmaxing '.$kind);
             });
         } catch (Throwable) {
             // The alert row is already saved for the admin page.

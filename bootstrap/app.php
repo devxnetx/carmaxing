@@ -77,6 +77,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('imports:reset-stale')->everyFifteenMinutes();
 
         $schedule->command('accounting:send-monthly')->monthlyOn(1, '08:00')->timezone('Europe/Sofia');
+        $schedule->command('wallet:close-expired-proformas')->dailyAt('00:20')->timezone('Europe/Sofia');
         $schedule->command('listings:warn-expiry')->dailyAt('08:10');
         $schedule->command('listings:warn-quiet')->dailyAt('08:20');
     })

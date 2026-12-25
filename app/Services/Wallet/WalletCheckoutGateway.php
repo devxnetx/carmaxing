@@ -21,4 +21,28 @@ interface WalletCheckoutGateway
      * @return array{id: string, net_cents: int, fee_cents: int, paid_at: ?string, charge_ids: list<string>}
      */
     public function payout(string $payoutId): array;
+
+    /**
+     * Opens a bank transfer and returns where the customer has to send the money.
+     *
+     * @return array{intent: string, status: string, holder: string, iban: string, bic: string, reference: string}
+     */
+    public function bankTransfer(WalletTopup $topup): array;
+
+    /**
+     * @return array{id: string, status: string, payment_intent: ?string, charge_id: ?string, balance_transaction_id: ?string, fee_cents: ?int, net_cents: ?int}
+     */
+    public function retrieveIntent(string $intentId): array;
+
+    /** Throws when Stripe can no longer cancel the payment, for example because it was just paid. */
+    public function cancelIntent(string $intentId): void;
+
+    public function expireSession(string $sessionId): void;
+
+    /**
+     * The key makes a repeated call return the first refund instead of sending the money twice.
+     *
+     * @return array{id: string, status: string}
+     */
+    public function refund(string $intentId, int $grossCents, string $key): array;
 }

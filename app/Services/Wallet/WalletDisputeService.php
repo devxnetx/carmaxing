@@ -93,11 +93,14 @@ class WalletDisputeService
         $dispute->refresh();
 
         if (! $won && $dispute->status === WalletDispute::LOST) {
+            // The refund service wants the total sent back so far, and part of it may be refunded already.
+            $refunded = (int) Invoice::query()->whereKey($dispute->invoice_id)->value('refunded_gross_cents');
             $this->refunds->apply(
                 (string) $dispute->stripe_charge_id,
-                (int) $dispute->amount_cents,
+                $refunded + (int) $dispute->amount_cents,
                 'dispute_'.$dispute->stripe_dispute_id,
                 $dispute->stripe_payment_intent_id,
+                'Плащането е върнато от банката на клиента след оспорване',
             );
         }
 

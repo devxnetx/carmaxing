@@ -33,6 +33,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Tests\Support\FakeWalletGateway;
 use Tests\TestCase;
 
 class WalletAccountingTest extends TestCase
@@ -44,7 +45,8 @@ class WalletAccountingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.stripe.secret' => 'sk_test_fake']);
+        config(['services.stripe.secret' => 'sk_live_fake']);
+        $this->fillSeller();
         $this->gateway = new FakeWalletGateway;
         $this->app->instance(WalletCheckoutGateway::class, $this->gateway);
     }
@@ -107,8 +109,8 @@ class WalletAccountingTest extends TestCase
         $topup = $this->startTopup($user, 10000);
 
         $this->assertSame([
-            ['name' => 'Wallet Balance Top-Up', 'amount' => 10000],
-            ['name' => 'VAT 20%', 'amount' => 2000],
+            ['name' => 'Зареждане на баланс CARMAXING', 'amount' => 10000],
+            ['name' => 'ДДС 20%', 'amount' => 2000],
         ], $this->gateway->lines);
         $this->assertStringContainsString('session_id={CHECKOUT_SESSION_ID}', (string) $this->gateway->successUrl);
         $this->assertStringNotContainsString('%7BCHECKOUT_SESSION_ID%7D', (string) $this->gateway->successUrl);
@@ -129,8 +131,8 @@ class WalletAccountingTest extends TestCase
         $this->assertStringContainsString(FiscalDocument::LINE, $html);
         $this->assertStringContainsString('120.00', $html);
         $this->assertMatchesRegularExpression(
-            '/^RF123\*0000000001\*\d{4}-\d{2}-\d{2}\*\d{2}:\d{2}:\d{2}\*120\.00$/',
-            $invoice->qrPayload(CompanySetting::current()),
+            '/^RF123\*W\d{9}\*ch_cs_wallet_\d+\*\d{4}-\d{2}-\d{2}\*\d{2}:\d{2}:\d{2}\*120\.00$/',
+            $invoice->qrPayload(),
         );
         Mail::assertSent(FiscalDocumentMail::class, 1);
 
@@ -221,24 +223,6 @@ class WalletAccountingTest extends TestCase
             ->assertSessionHas('error', __('messages.wallet_billing'));
 
         $this->assertSame(1, WalletTopup::query()->count());
-
-        $private = User::factory()->create(['account_type' => AccountType::Private]);
-
-        $this->actingAs($private)->get(route('wallet.show', ['amount' => 50]))
-            ->assertRedirect(route('dashboard'))
-            ->assertSessionHas('error', __('messages.wallet_company_only'));
-
-        $this->actingAs($private)->post(route('wallet.checkout'), [
-            'amount' => '50',
-        ])->assertRedirect(route('dashboard'))
-            ->assertSessionHas('error', __('messages.wallet_company_only'));
-
-        $this->actingAs($private, 'sanctum')
-            ->postJson('/api/app/wallet/checkout', ['amount_cents' => 5000])
-            ->assertForbidden()
-            ->assertJsonPath('code', 'wallet_company_only');
-
-        $this->assertNull(BillingProfile::query()->where('user_id', $private->id)->first());
     }
 
     public function test_a_boost_uses_the_balance_and_shows_up_as_spending(): void
@@ -390,7 +374,7 @@ class WalletAccountingTest extends TestCase
         $sample = app(AccountingPackage::class)->generateSample(2020, 1, $admin);
         $this->assertNotNull($sample);
         $this->assertTrue($sample->is_sample);
-        $this->assertSame('SAMPLE CUSTOMER', $sample->customer_name);
+        $this->assertSame('Примерен Клиент', $sample->customer_name);
         $this->assertSame('TEST-001', $sample->number);
         $this->assertSame(1, (int) DB::table('fiscal_counters')->where('name', 'documents')->value('last_number'));
         $this->assertNull(app(AccountingPackage::class)->generateSample(2020, 1, $admin));
@@ -404,20 +388,20 @@ class WalletAccountingTest extends TestCase
 
         $automatic = collect(Mail::sent(AccountingPackageMail::class))->first();
         $this->assertNotNull($automatic);
-        $automaticCsv = collect($automatic->files)->firstWhere('name', 'sales_ledger_2020_01.csv')['contents'];
-        $this->assertStringNotContainsString('SAMPLE CUSTOMER', $automaticCsv);
+        $automaticCsv = collect($automatic->files)->firstWhere('name', 'prodazhbi_2020_01.csv')['contents'];
+        $this->assertStringNotContainsString('Примерен Клиент', $automaticCsv);
 
         app(AccountingPackage::class)->send(2020, 1, true);
         $manual = collect(Mail::sent(AccountingPackageMail::class))->last();
-        $manualCsv = collect($manual->files)->firstWhere('name', 'sales_ledger_2020_01.csv')['contents'];
-        $this->assertStringContainsString('SAMPLE CUSTOMER', $manualCsv);
+        $manualCsv = collect($manual->files)->firstWhere('name', 'prodazhbi_2020_01.csv')['contents'];
+        $this->assertStringContainsString('Примерен Клиент', $manualCsv);
 
         $now = now('Europe/Sofia');
         $built = app(AccountingPackage::class)->build((int) $now->year, (int) $now->month, false);
-        $current = collect($built['files'])->firstWhere('name', 'sales_ledger_'.$now->format('Y_m').'.csv')['contents'];
+        $current = collect($built['files'])->firstWhere('name', 'prodazhbi_'.$now->format('Y_m').'.csv')['contents'];
         $this->assertStringContainsString('0000000001', $current);
-        $this->assertStringNotContainsString('SAMPLE CUSTOMER', $current);
-        $this->assertStringContainsString('It is not an NRA-certified file.', $built['body']);
+        $this->assertStringNotContainsString('Примерен Клиент', $current);
+        $this->assertStringContainsString('Фактури: 1', $built['body']);
         $this->assertSame(3000, $user->fresh()->wallet_balance_cents);
     }
 
@@ -501,7 +485,7 @@ class WalletAccountingTest extends TestCase
 
         $invoice->forceFill(['mail_failed_at' => now()])->save();
         $this->actingAs($admin)
-            ->post(route('admin.accounting.invoices.resend', $invoice))
+            ->post(route('admin.billing.resend', $invoice))
             ->assertRedirect();
         $this->assertNull($invoice->fresh()->mail_failed_at);
         Mail::assertSent(FiscalDocumentMail::class);
@@ -543,19 +527,18 @@ class WalletAccountingTest extends TestCase
         $this->confirm($this->startTopup($user, 3000));
 
         $invoice = Invoice::query()->firstOrFail();
-        $settings = CompanySetting::current();
 
         $this->assertSame('2026-12-31', $invoice->issue_date->toDateString());
         $this->assertSame('2026-12-31', $invoice->issued_at->timezone('Europe/Sofia')->format('Y-m-d'));
         $this->assertSame('23:30:00', $invoice->issued_at->timezone('Europe/Sofia')->format('H:i:s'));
-        $this->assertStringContainsString('2026-12-31*23:30:00', $invoice->qrPayload($settings));
+        $this->assertStringContainsString('2026-12-31*23:30:00', $invoice->qrPayload());
 
         $december = app(AccountingPackage::class)->build(2026, 12, false);
-        $decemberCsv = collect($december['files'])->firstWhere('name', 'sales_ledger_2026_12.csv')['contents'];
+        $decemberCsv = collect($december['files'])->firstWhere('name', 'prodazhbi_2026_12.csv')['contents'];
         $this->assertStringContainsString($invoice->number, $decemberCsv);
 
         $january = app(AccountingPackage::class)->build(2027, 1, false);
-        $januaryCsv = (string) (collect($january['files'])->firstWhere('name', 'sales_ledger_2027_01.csv')['contents'] ?? '');
+        $januaryCsv = (string) (collect($january['files'])->firstWhere('name', 'prodazhbi_2027_01.csv')['contents'] ?? '');
         $this->assertStringNotContainsString($invoice->number, $januaryCsv);
 
         DB::table('invoices')->where('id', $invoice->id)->update(['issued_at' => '2026-12-31 23:30:00']);
@@ -570,6 +553,17 @@ class WalletAccountingTest extends TestCase
             $this->assertNotNull(User::query()->find($user->id));
             $this->assertSame(1, Invoice::query()->whereKey($invoice->id)->count());
         }
+    }
+
+    private function fillSeller(): void
+    {
+        CompanySetting::current()->update([
+            'company_eik' => '123456789',
+            'company_mol' => 'Иван Иванов',
+            'company_address' => 'София',
+            'nra_eshop_number' => 'RF123',
+            'virtual_pos_number' => '01-STR-EUR',
+        ]);
     }
 
     private function saveCompany(bool $vat = true): void
@@ -670,54 +664,5 @@ class WalletAccountingTest extends TestCase
         ]);
 
         return [$owner, $listing];
-    }
-}
-
-class FakeWalletGateway implements WalletCheckoutGateway
-{
-    /** @var list<array{name: string, amount: int}> */
-    public array $lines = [];
-
-    public ?string $successUrl = null;
-
-    public ?string $cancelUrl = null;
-
-    /** @var list<string> */
-    public array $chargeIds = [];
-
-    public function createSession(WalletTopup $topup, array $lines, string $successUrl, string $cancelUrl): array
-    {
-        $this->lines = $lines;
-        $this->successUrl = $successUrl;
-        $this->cancelUrl = $cancelUrl;
-
-        return [
-            'id' => 'cs_wallet_'.$topup->id,
-            'url' => 'https://checkout.stripe.test/wallet',
-        ];
-    }
-
-    public function retrieve(string $sessionId): array
-    {
-        return [
-            'id' => $sessionId,
-            'payment_status' => 'paid',
-            'payment_intent' => 'pi_'.$sessionId,
-            'charge_id' => 'ch_'.$sessionId,
-            'balance_transaction_id' => 'txn_'.$sessionId,
-            'fee_cents' => 100,
-            'net_cents' => 11900,
-        ];
-    }
-
-    public function payout(string $payoutId): array
-    {
-        return [
-            'id' => $payoutId,
-            'net_cents' => 11900,
-            'fee_cents' => 100,
-            'paid_at' => now()->toIso8601String(),
-            'charge_ids' => $this->chargeIds,
-        ];
     }
 }

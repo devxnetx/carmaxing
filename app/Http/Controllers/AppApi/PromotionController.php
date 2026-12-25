@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Models\Listing;
 use App\Models\PromotionPlan;
+use App\Models\WalletTopup;
 use App\Services\Promotions\PromotionCheckout;
 use App\Services\Promotions\PromotionCheckoutException;
 use App\Support\ActingProfile;
+use App\Support\AppApi\WalletPayload;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\URL;
 
 class PromotionController extends Controller
 {
@@ -23,26 +24,23 @@ class PromotionController extends Controller
     public function history(Request $request): JsonResponse
     {
         $user = $request->user();
-        $topups = Invoice::query()
+        $proformas = WalletTopup::query()
+            ->where('user_id', $user->id)
+            ->where('payment_method', WalletTopup::BANK_TRANSFER)
+            ->where('status', WalletTopup::PENDING)
+            ->latest('id')
+            ->get()
+            ->map(fn (WalletTopup $topup) => WalletPayload::proforma($topup));
+        $invoices = Invoice::query()
             ->where('user_id', $user->id)
             ->where('is_sample', false)
+            ->with(['creditNotes', 'refunds', 'user'])
             ->orderByDesc('issued_at')
             ->get()
-            ->map(fn (Invoice $invoice) => [
-                'id' => 'invoice-'.$invoice->id,
-                'kind' => 'topup',
-                'plan_name' => __('messages.wallet_topup_title'),
-                'listing_title' => null,
-                'price_label' => Money::euros((int) $invoice->gross_cents),
-                'paid_at' => $invoice->issued_at?->toIso8601String(),
-                'ends_at' => null,
-                'state' => 'topup',
-                'invoice_number' => $invoice->number,
-                'invoice_url' => URL::temporarySignedRoute('payments.topups.invoice', now()->addHour(), $invoice),
-            ]);
+            ->map(fn (Invoice $invoice) => WalletPayload::invoice($invoice));
 
         return response()->json([
-            'data' => $topups->values()->all(),
+            'data' => [...$proformas, ...$invoices],
         ]);
     }
 
@@ -90,7 +88,7 @@ class PromotionController extends Controller
             $this->checkout->start(ActingProfile::principal($request->user()), $listing, $plan);
         } catch (PromotionCheckoutException $exception) {
             $status = match ($exception->translationKey) {
-                'boost_forbidden', 'boost_company_only' => 403,
+                'boost_forbidden' => 403,
                 'boost_not_configured' => 503,
                 default => 422,
             };
