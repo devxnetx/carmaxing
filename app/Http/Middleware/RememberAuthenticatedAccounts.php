@@ -18,10 +18,25 @@ class RememberAuthenticatedAccounts
             AuthenticatedAccounts::sync($user);
         }
 
-        if (AuthenticatedAccounts::adding() && ! $request->is('login', 'login/*', 'auth/*')) {
+        if (AuthenticatedAccounts::adding() && $this->leavesAddFlow($request)) {
             $request->session()->forget(AuthenticatedAccounts::ADDING_KEY);
         }
 
         return $next($request);
+    }
+
+    private function leavesAddFlow(Request $request): bool
+    {
+        if ($request->is('login', 'login/*', 'auth/*')) {
+            return false;
+        }
+
+        if ($request->prefetch() || $request->ajax() || $request->expectsJson()) {
+            return false;
+        }
+
+        $destination = strtolower((string) $request->headers->get('Sec-Fetch-Dest', ''));
+
+        return $destination === '' || $destination === 'document';
     }
 }

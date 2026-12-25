@@ -37,6 +37,10 @@ class SocialAuthController extends Controller
 
         $currentUser = Auth::user();
 
+        if ($appRedirect === null && request()->boolean('add') && $currentUser instanceof User) {
+            AuthenticatedAccounts::beginAdd();
+        }
+
         if ($appRedirect === null && $currentUser instanceof User && ! AuthenticatedAccounts::adding()) {
             return $this->postLoginRedirect($currentUser);
         }

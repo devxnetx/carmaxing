@@ -4,8 +4,11 @@
 
 @section('content')
 @php
-    $redirect = request('redirect');
-    $authQuery = $redirect ? '?redirect='.urlencode($redirect) : '';
+    $authParams = array_filter([
+        'redirect' => request('redirect'),
+        'add' => \App\Support\AuthenticatedAccounts::adding() ? 1 : null,
+    ]);
+    $authQuery = $authParams === [] ? '' : '?'.http_build_query($authParams);
 @endphp
 <div class="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 py-12">
     <div class="mb-4 flex items-center gap-2 lg:hidden">
