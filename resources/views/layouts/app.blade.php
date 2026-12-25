@@ -86,6 +86,7 @@
                 width: 160px;
             }
             .site-rail-left { left: calc(50vw - 640px - 176px); }
+            .site-rail-right { right: calc(50vw - 640px - 176px); }
             .site-rail-stick { width: 160px; }
         }
         @media print {
@@ -111,6 +112,9 @@
     @if($showRails)
         <div class="site-rail site-rail-left">
             <div class="site-rail-stick" data-rail-url="{{ route('ads.rail') }}"></div>
+        </div>
+        <div class="site-rail site-rail-right">
+            <div class="site-rail-stick"></div>
         </div>
     @endif
     <header class="site-header sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]">

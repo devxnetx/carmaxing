@@ -326,7 +326,7 @@ class AdCampaignTest extends TestCase
         $home = $this->get(route('home'))
             ->assertOk()
             ->assertSee('site-rail-left', false)
-            ->assertDontSee('site-rail-right', false)
+            ->assertSee('site-rail-right', false)
             ->assertSee(route('ads.rail'), false)
             ->assertDontSee('https://profitshare.bg/l/rails', false);
 
