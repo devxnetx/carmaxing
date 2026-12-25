@@ -157,8 +157,9 @@
                         </a>
                         <form method="POST" action="{{ route('listings.sold', $listing) }}">
                             @csrf
-                            @include('listings.auction-cancel-reason')
+                            {{-- @include('listings.auction-cancel-reason') --}}
                             <button type="submit" class="btn-secondary w-full">
+                                <x-icon name="sold" class="h-4 w-4" />
                                 {{ __('messages.mark_sold') }}
                             </button>
                         </form>
@@ -256,8 +257,11 @@
                             </a>
                             <form method="POST" action="{{ route('listings.sold', $listing) }}">
                                 @csrf
-                                @include('listings.auction-cancel-reason')
-                                <button type="submit" class="desk-car-menu-link">{{ __('messages.mark_sold') }}</button>
+                                {{-- @include('listings.auction-cancel-reason') --}}
+                                <button type="submit" class="desk-car-menu-link">
+                                    <x-icon name="sold" class="h-4 w-4" />
+                                    {{ __('messages.mark_sold') }}
+                                </button>
                             </form>
                         @endif
                     </div>

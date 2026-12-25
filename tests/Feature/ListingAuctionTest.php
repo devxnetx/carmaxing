@@ -452,10 +452,15 @@ class ListingAuctionTest extends TestCase
 
         $this->actingAs($seller)->get(route('listings.show', $listing))
             ->assertOk()
-            ->assertSee(__('messages.mark_sold'), false);
+            ->assertSee(__('messages.mark_sold'), false)
+            ->assertSee('M10 13h4', false)
+            ->assertSee('m8.5 12.5 2.5 2.5 4.5-5', false)
+            ->assertDontSee(__('messages.auction_cancel_reason'), false);
         $this->actingAs($seller)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee(__('messages.mark_sold'), false);
+            ->assertSee(__('messages.mark_sold'), false)
+            ->assertSee('m8.5 12.5 2.5 2.5 4.5-5', false)
+            ->assertDontSee(__('messages.auction_cancel_reason'), false);
 
         $this->actingAs(User::factory()->create())
             ->post(route('listings.sold', $listing))
