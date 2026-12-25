@@ -28,9 +28,18 @@ class ScheduleController extends Controller
         $data = $this->validated($request, [
             'start' => ['required', 'date_format:Y-m-d'],
             'end' => ['required', 'date_format:Y-m-d', 'after:start'],
+            'count_start' => ['nullable', 'date_format:Y-m-d'],
+            'count_end' => ['nullable', 'date_format:Y-m-d'],
+            'view' => ['nullable', 'in:month,week'],
         ]);
 
-        return response()->json($this->calendar->summaryBetween($data['start'], $data['end']));
+        return response()->json($this->calendar->summaryBetween(
+            $data['start'],
+            $data['end'],
+            $data['count_start'] ?? null,
+            $data['count_end'] ?? null,
+            $data['view'] ?? 'month',
+        ));
     }
 
     public function store(Request $request): JsonResponse
@@ -42,9 +51,23 @@ class ScheduleController extends Controller
 
     public function update(Request $request, ScheduleEntry $entry): JsonResponse
     {
-        $entry->update($this->attributes($request));
+        $entry->update($this->attributes($request, $entry));
 
         return response()->json(['id' => $entry->id]);
+    }
+
+    public function complete(Request $request, ScheduleEntry $entry): JsonResponse
+    {
+        $data = $this->validated($request, [
+            'occurrence_on' => ['required', 'date_format:Y-m-d'],
+            'completed' => ['required', 'boolean'],
+        ]);
+
+        $entry->update([
+            'completed_keys' => $this->keys($entry->completed_keys ?? [], $data['occurrence_on'], $request->boolean('completed')),
+        ]);
+
+        return response()->json(['ok' => true]);
     }
 
     public function destroy(ScheduleEntry $entry): JsonResponse
@@ -57,7 +80,7 @@ class ScheduleController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function attributes(Request $request): array
+    private function attributes(Request $request, ?ScheduleEntry $existing = null): array
     {
         $data = $this->validated($request, [
             'type' => ['required', 'in:event,expense'],
@@ -65,9 +88,12 @@ class ScheduleController extends Controller
             'description' => ['nullable', 'string', 'max:5000'],
             'amount' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'currency' => ['nullable', 'in:EUR,USD'],
+            'color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
             'repeats_monthly' => ['sometimes', 'boolean'],
+            'completed' => ['sometimes', 'boolean'],
+            'occurrence_on' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
         $repeats = $request->boolean('repeats_monthly');
@@ -87,16 +113,51 @@ class ScheduleController extends Controller
             }
         }
 
+        $occurrence = $data['occurrence_on'] ?? $data['starts_on'];
+        $keys = $this->keys($existing?->completed_keys ?? [], $occurrence, $request->boolean('completed'));
+
         return [
             'type' => $data['type'],
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'amount_cents' => $cents,
             'currency' => $cents === null ? 'EUR' : ($data['currency'] ?? 'EUR'),
+            'color' => $this->color($data['color'] ?? null, $existing),
             'starts_on' => $data['starts_on'],
             'ends_on' => $data['ends_on'],
             'repeats_monthly' => $repeats,
+            'completed_keys' => $keys,
         ];
+    }
+
+    /**
+     * @param  array<int, string>  $keys
+     * @return array<int, string>
+     */
+    private function keys(array $keys, string $occurrence, bool $completed): array
+    {
+        $keys = array_values(array_filter($keys, fn (string $key) => $key !== $occurrence));
+
+        if ($completed) {
+            $keys[] = $occurrence;
+        }
+
+        return $keys;
+    }
+
+    private function color(?string $color, ?ScheduleEntry $existing = null): string
+    {
+        if (is_string($color) && preg_match('/^#[0-9a-fA-F]{6}$/', $color) === 1) {
+            return strtolower($color);
+        }
+
+        if ($existing !== null) {
+            return $existing->color();
+        }
+
+        $index = ScheduleEntry::query()->count() % count(ScheduleEntry::PALETTE);
+
+        return ScheduleEntry::PALETTE[$index];
     }
 
     /**

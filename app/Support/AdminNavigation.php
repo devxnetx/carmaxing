@@ -29,7 +29,6 @@ class AdminNavigation
                 'icon' => 'dashboard',
                 'url' => route('admin.dashboard'),
                 'items' => [
-                    ['route' => 'admin.schedule.index', 'label' => __('admin.nav_schedule'), 'icon' => 'clock'],
                     ['route' => 'admin.users.index', 'label' => __('admin.nav_users'), 'icon' => 'user'],
                     ['route' => 'admin.listings.index', 'label' => __('admin.nav_listings'), 'icon' => 'list'],
                     ['route' => 'admin.reports.index', 'label' => __('admin.nav_reports'), 'icon' => 'flag'],

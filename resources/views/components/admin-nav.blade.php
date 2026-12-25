@@ -15,6 +15,18 @@
     <span>{{ __('admin.nav_dashboard') }}</span>
 </a>
 
+<a
+    href="{{ route('admin.schedule.index') }}"
+    @class([
+        'flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition',
+        'bg-brand-600 text-white' => request()->routeIs('admin.schedule.*'),
+        'text-[var(--color-text)] hover:bg-[var(--color-surface-3)]' => ! request()->routeIs('admin.schedule.*'),
+    ])
+>
+    <x-icon name="clock" class="h-4 w-4 shrink-0" />
+    <span>{{ __('admin.nav_schedule') }}</span>
+</a>
+
 @foreach(AdminNavigation::areas() as $area)
     <p class="px-3 pb-1 pt-4 text-xs font-semibold text-[var(--color-text-muted)]">{{ $area['label'] }}</p>
     @foreach($area['items'] as $link)

@@ -37,6 +37,7 @@ Route::middleware(['auth', 'onboarding', 'admin'])
         Route::get('/schedule/events', [ScheduleController::class, 'events'])->name('schedule.events');
         Route::post('/schedule', [ScheduleController::class, 'store'])->name('schedule.store');
         Route::put('/schedule/{entry}', [ScheduleController::class, 'update'])->whereNumber('entry')->name('schedule.update');
+        Route::post('/schedule/{entry}/complete', [ScheduleController::class, 'complete'])->whereNumber('entry')->name('schedule.complete');
         Route::delete('/schedule/{entry}', [ScheduleController::class, 'destroy'])->whereNumber('entry')->name('schedule.destroy');
         Route::get('/sales', [PromotionPlanController::class, 'index'])->name('sales');
         Route::get('/sponsorships', [PromotionActivityController::class, 'sponsorships'])->name('sponsorships.index');

@@ -10,38 +10,49 @@ use Illuminate\Support\Collection;
 class ScheduleCalendar
 {
     /**
-     * Events that overlap a visible calendar range.
-     * `$endExclusive` is the day after the last visible day, matching FullCalendar.
-     * A multi-day item counts once. A monthly item counts once for each month on screen.
+     * Events overlapping the visible grid, with money counted on a tighter window.
+     * A month counts an item only in the month it starts, so a span into the next
+     * month does not add the same cost again. A week counts anything that overlaps it.
      *
-     * @return array{events: array<int, array<string, mixed>>, totals: array<int, array{currency: string, cents: int, label: string}>, totals_label: string}
+     * @return array{events: array<int, array<string, mixed>>, totals: array<int, array{currency: string, cents: int, label: string}>, totals_label: string, paid_label: string}
      */
-    public function summaryBetween(string $startDate, string $endExclusive): array
-    {
+    public function summaryBetween(
+        string $startDate,
+        string $endExclusive,
+        ?string $countStartDate = null,
+        ?string $countEndExclusive = null,
+        string $view = 'month',
+    ): array {
         $rangeStart = Carbon::createFromFormat('Y-m-d', $startDate)->startOfDay();
         $rangeEnd = Carbon::createFromFormat('Y-m-d', $endExclusive)->subDay()->startOfDay();
+        $countStart = Carbon::createFromFormat('Y-m-d', $countStartDate ?: $startDate)->startOfDay();
+        $countEnd = Carbon::createFromFormat('Y-m-d', $countEndExclusive ?: $endExclusive)->startOfDay();
         $totals = [];
+        $paid = [];
         $events = [];
 
         if ($rangeEnd->lt($rangeStart)) {
-            return [
-                'events' => [],
-                'totals' => [],
-                'totals_label' => '€0.00',
-            ];
+            return $this->emptyFeed();
         }
 
-        ScheduleEntry::query()->orderBy('id')->each(function (ScheduleEntry $entry) use ($rangeStart, $rangeEnd, &$events, &$totals) {
+        ScheduleEntry::query()->orderBy('id')->each(function (ScheduleEntry $entry) use ($rangeStart, $rangeEnd, $countStart, $countEnd, $view, &$events, &$totals, &$paid) {
             foreach ($this->occurrences($entry, $rangeStart, $rangeEnd) as $occurrence) {
-                $events[] = $this->payload($entry, $occurrence['start'], $occurrence['end']);
+                $counts = $this->counts($occurrence['start'], $occurrence['end'], $countStart, $countEnd, $view);
+                $complete = $entry->isCompleteOn($occurrence['start']->toDateString());
+                $events[] = $this->payload($entry, $occurrence['start'], $occurrence['end'], $counts, $complete);
 
-                if ($entry->amount_cents !== null) {
+                if ($counts && $entry->amount_cents !== null) {
                     $totals[$entry->currency] = ($totals[$entry->currency] ?? 0) + $entry->amount_cents;
+
+                    if ($complete) {
+                        $paid[$entry->currency] = ($paid[$entry->currency] ?? 0) + $entry->amount_cents;
+                    }
                 }
             }
         });
 
         ksort($totals);
+        ksort($paid);
 
         return [
             'events' => $events,
@@ -51,7 +62,30 @@ class ScheduleCalendar
                 'label' => ScheduleEntry::moneyLabel($cents, $currency),
             ])->values()->all(),
             'totals_label' => $this->totalsLabel($totals),
+            'paid_label' => $this->totalsLabel($paid),
         ];
+    }
+
+    /**
+     * @return array{events: array<int, mixed>, totals: array<int, mixed>, totals_label: string, paid_label: string}
+     */
+    private function emptyFeed(): array
+    {
+        return [
+            'events' => [],
+            'totals' => [],
+            'totals_label' => '€0.00',
+            'paid_label' => '€0.00',
+        ];
+    }
+
+    private function counts(Carbon $start, Carbon $end, Carbon $countStart, Carbon $countEnd, string $view): bool
+    {
+        if ($view === 'week') {
+            return $start->lt($countEnd) && $end->gte($countStart);
+        }
+
+        return $start->gte($countStart) && $start->lt($countEnd);
     }
 
     /**
@@ -100,12 +134,16 @@ class ScheduleCalendar
     /**
      * @return array<string, mixed>
      */
-    private function payload(ScheduleEntry $entry, Carbon $start, Carbon $end): array
+    private function payload(ScheduleEntry $entry, Carbon $start, Carbon $end, bool $counts, bool $complete): array
     {
         $title = $entry->title;
 
         if ($entry->amount_cents !== null) {
             $title .= ' · '.ScheduleEntry::moneyLabel($entry->amount_cents, $entry->currency);
+        }
+
+        if ($complete) {
+            $title = '✓ '.$title;
         }
 
         return [
@@ -117,6 +155,7 @@ class ScheduleCalendar
             'backgroundColor' => $entry->color(),
             'borderColor' => $entry->color(),
             'textColor' => '#ffffff',
+            'classNames' => $complete ? ['is-complete'] : [],
             'extendedProps' => [
                 'entryId' => $entry->id,
                 'type' => $entry->type,
@@ -124,9 +163,12 @@ class ScheduleCalendar
                 'description' => $entry->description,
                 'amount' => $entry->amount_cents === null ? null : Money::amount($entry->amount_cents),
                 'currency' => $entry->currency,
+                'color' => $entry->color(),
                 'startsOn' => $start->toDateString(),
                 'endsOn' => $end->toDateString(),
                 'repeatsMonthly' => $entry->repeats_monthly,
+                'completed' => $complete,
+                'counts' => $counts,
             ],
         ];
     }
