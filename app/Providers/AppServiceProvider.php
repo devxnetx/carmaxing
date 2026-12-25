@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use SocialiteProviders\Apple\Provider as AppleProvider;
 use SocialiteProviders\Manager\SocialiteWasCalled;
@@ -51,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         View::composer('components.footer', FooterComposer::class);
+
+        Vite::useStyleTagAttributes(fn () => ['fetchpriority' => 'high']);
 
         Listing::observe(ListingObserver::class);
         ListingPriceChange::observe(ListingPriceChangeObserver::class);

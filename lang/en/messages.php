@@ -465,6 +465,7 @@ return [
     'gallery_prev' => 'Previous photo',
     'gallery_next' => 'Next photo',
     'gallery_close' => 'Close gallery',
+    'gallery_photo' => 'Photo :number',
     'price_on_request' => 'On request',
     'price_on_request_help' => 'The price is hidden publicly — buyers see "On request" and contact you for a quote.',
     'pricing_type' => 'Price type',

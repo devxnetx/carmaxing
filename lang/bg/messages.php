@@ -465,6 +465,7 @@ return [
     'gallery_prev' => 'Предишна снимка',
     'gallery_next' => 'Следваща снимка',
     'gallery_close' => 'Затвори галерията',
+    'gallery_photo' => 'Снимка :number',
     'price_on_request' => 'При запитване',
     'price_on_request_help' => 'Цената не се показва публично — купувачите виждат „При запитване“ и пишат за оферта.',
     'pricing_type' => 'Тип цена',

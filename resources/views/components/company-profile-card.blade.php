@@ -33,7 +33,7 @@
             <div class="flex min-w-0 flex-1 items-center gap-4">
                 <div class="shrink-0">
                     @if($linked)
-                        <a href="{{ $profileUrl }}" class="dealer-logo h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl">
+                        <a href="{{ $profileUrl }}" class="dealer-logo h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl" aria-label="{{ $company->name }}">
                             @if($company->logoUrl())
                                 <img src="{{ $company->logoUrl() }}" alt="" class="h-full w-full object-cover">
                             @else

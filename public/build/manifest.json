@@ -23,18 +23,54 @@
     "file": "assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2",
     "src": "node_modules/@fontsource-variable/manrope/files/manrope-vietnamese-wght-normal.woff2"
   },
+  "node_modules/flatpickr/dist/esm/index.js": {
+    "file": "assets/index-BPBzpGOV.js",
+    "name": "index",
+    "src": "node_modules/flatpickr/dist/esm/index.js",
+    "isDynamicEntry": true
+  },
+  "node_modules/flatpickr/dist/esm/l10n/bg.js": {
+    "file": "assets/bg-UF6FMOuP.js",
+    "name": "bg",
+    "src": "node_modules/flatpickr/dist/esm/l10n/bg.js",
+    "isDynamicEntry": true
+  },
+  "node_modules/flatpickr/dist/flatpickr.min.css": {
+    "file": "assets/flatpickr-CksuuEqD.css",
+    "src": "node_modules/flatpickr/dist/flatpickr.min.css"
+  },
+  "node_modules/quill/dist/quill.snow.css": {
+    "file": "assets/quill-CfZ7kyuK.css",
+    "src": "node_modules/quill/dist/quill.snow.css"
+  },
+  "node_modules/quill/quill.js": {
+    "file": "assets/quill-CaVI24tv.js",
+    "name": "quill",
+    "src": "node_modules/quill/quill.js",
+    "isDynamicEntry": true
+  },
   "resources/css/app.css": {
-    "file": "assets/app-WnnVxmuY.css",
+    "file": "assets/app-Duu-M9-2.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
+  "resources/css/datepicker.css": {
+    "file": "assets/datepicker-Du4aWdlR.css",
+    "src": "resources/css/datepicker.css"
+  },
+  "resources/css/quill.css": {
+    "file": "assets/quill-CVeZGg4U.css",
+    "src": "resources/css/quill.css"
+  },
   "resources/js/app.js": {
-    "file": "assets/app-tw039-v6.js",
+    "file": "assets/app-BILnHWl0.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
-    "css": [
-      "assets/app-BOBurSe5.css"
+    "dynamicImports": [
+      "node_modules/flatpickr/dist/esm/index.js",
+      "node_modules/flatpickr/dist/esm/l10n/bg.js",
+      "node_modules/quill/quill.js"
     ]
   }
 }

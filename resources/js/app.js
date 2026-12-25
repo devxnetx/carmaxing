@@ -1,13 +1,32 @@
 import Alpine from 'alpinejs';
-import flatpickr from 'flatpickr';
-import { Bulgarian } from 'flatpickr/dist/esm/l10n/bg.js';
-import 'flatpickr/dist/flatpickr.min.css';
-import '../css/datepicker.css';
-import Quill from 'quill';
-import 'quill/dist/quill.snow.css';
-import '../css/quill.css';
 
 window.Alpine = Alpine;
+
+let flatpickrPromise;
+function loadFlatpickr() {
+    flatpickrPromise ??= Promise.all([
+        import('flatpickr'),
+        import('flatpickr/dist/esm/l10n/bg.js'),
+        import('flatpickr/dist/flatpickr.min.css'),
+        import('../css/datepicker.css'),
+    ]).then(([flatpickrMod, bgMod]) => ({
+        flatpickr: flatpickrMod.default,
+        Bulgarian: bgMod.Bulgarian,
+    }));
+
+    return flatpickrPromise;
+}
+
+let quillPromise;
+function loadQuill() {
+    quillPromise ??= Promise.all([
+        import('quill'),
+        import('quill/dist/quill.snow.css'),
+        import('../css/quill.css'),
+    ]).then(([quillMod]) => quillMod.default);
+
+    return quillPromise;
+}
 
 function persistThemeCookie(theme) {
     document.cookie = `theme=${theme};path=/;max-age=31536000;SameSite=Lax`;
@@ -525,10 +544,17 @@ function isoToDate(value) {
 
 Alpine.data('datePicker', (initial, locale) => ({
     picker: null,
+    fp: null,
     hasValue: Boolean(initial),
     closing: false,
 
-    init() {
+    async init() {
+        const { flatpickr, Bulgarian } = await loadFlatpickr();
+        if (!this.$el.isConnected) {
+            return;
+        }
+
+        this.fp = flatpickr;
         this.picker = flatpickr(this.$refs.display, {
             defaultDate: isoToDate(initial),
             dateFormat: 'd.m.Y',
@@ -545,7 +571,7 @@ Alpine.data('datePicker', (initial, locale) => ({
     },
 
     write(dates) {
-        const value = dates.length ? flatpickr.formatDate(dates[0], 'Y-m-d') : '';
+        const value = dates.length ? this.fp.formatDate(dates[0], 'Y-m-d') : '';
         this.$refs.value.value = value;
         this.hasValue = value !== '';
     },
@@ -577,7 +603,7 @@ Alpine.data('datePicker', (initial, locale) => ({
             return;
         }
 
-        const iso = flatpickr.formatDate(parsed, 'Y-m-d');
+        const iso = this.fp.formatDate(parsed, 'Y-m-d');
 
         if (iso !== this.$refs.value.value) {
             this.picker.setDate(parsed, true);
@@ -625,10 +651,17 @@ function isoToDateTime(value) {
 
 Alpine.data('dateTimePicker', (initial, locale) => ({
     picker: null,
+    fp: null,
     hasValue: Boolean(initial),
     closing: false,
 
-    init() {
+    async init() {
+        const { flatpickr, Bulgarian } = await loadFlatpickr();
+        if (!this.$el.isConnected) {
+            return;
+        }
+
+        this.fp = flatpickr;
         this.picker = flatpickr(this.$refs.display, {
             defaultDate: isoToDateTime(initial),
             enableTime: true,
@@ -647,7 +680,7 @@ Alpine.data('dateTimePicker', (initial, locale) => ({
     },
 
     write(dates) {
-        const value = dates.length ? flatpickr.formatDate(dates[0], 'Y-m-d H:i') : '';
+        const value = dates.length ? this.fp.formatDate(dates[0], 'Y-m-d H:i') : '';
         this.$refs.value.value = value;
         this.hasValue = value !== '';
     },
@@ -679,7 +712,7 @@ Alpine.data('dateTimePicker', (initial, locale) => ({
             return;
         }
 
-        const iso = flatpickr.formatDate(parsed, 'Y-m-d H:i');
+        const iso = this.fp.formatDate(parsed, 'Y-m-d H:i');
 
         if (iso !== this.$refs.value.value) {
             this.picker.setDate(parsed, true);
@@ -718,7 +751,12 @@ Alpine.data('dateTimePicker', (initial, locale) => ({
 Alpine.data('richTextEditor', (initial, labels) => ({
     quill: null,
 
-    init() {
+    async init() {
+        const Quill = await loadQuill();
+        if (!this.$el.isConnected) {
+            return;
+        }
+
         this.quill = new Quill(this.$refs.editor, {
             theme: 'snow',
             bounds: this.$el,
@@ -757,6 +795,10 @@ Alpine.data('richTextEditor', (initial, labels) => ({
     },
 
     sync() {
+        if (!this.quill) {
+            return;
+        }
+
         const html = this.quill.getSemanticHTML();
         this.$refs.input.value = html;
     },

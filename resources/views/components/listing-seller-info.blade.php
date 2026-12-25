@@ -15,7 +15,7 @@
 <div class="card listing-seller-card p-4 sm:p-5">
     <div class="flex items-center gap-3">
         @if($profileUrl)
-            <a href="{{ $profileUrl }}" class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--color-accent-soft)] text-brand-600">
+            <a href="{{ $profileUrl }}" class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--color-accent-soft)] text-brand-600" aria-label="{{ $sellerName }}">
         @else
             <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--color-accent-soft)] text-brand-600">
         @endif

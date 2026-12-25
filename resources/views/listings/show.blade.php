@@ -285,8 +285,10 @@
                         x-cloak
                         @click="open = !open"
                         :aria-expanded="open"
+                        aria-label="{{ __('messages.read_more') }}"
+                        :aria-label="open ? @js(__('messages.show_less')) : @js(__('messages.read_more'))"
                         x-text="open ? @js(__('messages.show_less')) : @js(__('messages.read_more'))"
-                    ></button>
+                    >{{ __('messages.read_more') }}</button>
                 </div>
             @endif
 
