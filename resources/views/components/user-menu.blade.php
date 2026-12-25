@@ -146,7 +146,7 @@
 
         <div class="account-drawer-body">
         <div class="border-b border-[var(--color-border)] px-4 py-3">
-            @if($companyMenu || $canUseWallet)
+            @if(($companyMenu || $canUseWallet) && ! $user->isAdmin())
                 <div class="mb-1 flex items-center justify-between gap-2">
                     <span class="text-sm font-semibold">{{ \App\Support\Money::euros((int) $walletUser->wallet_balance_cents) }}</span>
                     @if($canUseWallet)

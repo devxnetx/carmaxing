@@ -27,20 +27,32 @@
             <div class="profile-switch-card">
                 <h2>{{ __('messages.switch_account_title') }}</h2>
                 @foreach($accounts as $account)
+                    @php
+                        $company = $account->isCompany() ? $account->company : null;
+                        $title = $company ? (string) $company->name : (string) ($account->name ?: $account->email);
+                        $image = $company ? $company->logoUrl() : $account->avatarUrl();
+                        $labels = [$company ? __('messages.dealer_seller') : __('messages.profile_personal')];
+                        if ($account->isAdmin()) {
+                            $labels[] = __('admin.title');
+                        }
+                    @endphp
                     <form method="POST" action="{{ route('account.switch') }}">
                         @csrf
                         <input type="hidden" name="user" value="{{ $account->id }}">
                         <button type="submit" class="profile-switch-option {{ (int) $account->id === $currentId ? 'is-current' : '' }}">
                             <span class="profile-switch-mark">
-                                @if($avatar = $account->avatarUrl())
-                                    <img src="{{ $avatar }}" alt="">
+                                @if($image)
+                                    <img src="{{ $image }}" alt="">
                                 @else
-                                    {{ $account->initials() }}
+                                    {{ \App\Support\Initials::from($title) }}
                                 @endif
                             </span>
                             <span class="profile-switch-copy">
-                                <span class="profile-switch-kind">{{ $account->email }}</span>
-                                {{ $account->name }}
+                                <span class="profile-switch-kind">{{ implode(' · ', $labels) }}</span>
+                                {{ $title }}
+                                @if($account->email !== '' && $account->email !== $title)
+                                    <span class="profile-switch-kind">{{ $account->email }}</span>
+                                @endif
                             </span>
                         </button>
                     </form>

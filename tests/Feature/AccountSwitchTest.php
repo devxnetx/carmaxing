@@ -145,7 +145,7 @@ class AccountSwitchTest extends TestCase
             'name' => 'Switch Dealer',
             'slug' => 'switch-dealer',
         ]);
-        $other = User::factory()->create(['name' => 'Other Seller', 'email' => 'other@example.com']);
+        $other = User::factory()->admin()->create(['name' => 'Other Seller', 'email' => 'other@example.com']);
         $accounts = [AuthenticatedAccounts::SESSION_KEY => [$owner->id, $other->id]];
 
         $this->actingAs($owner)
@@ -153,6 +153,11 @@ class AccountSwitchTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('open-account-switch', false)
+            ->assertSee('Switch Dealer')
+            ->assertSee(__('messages.dealer_seller'))
+            ->assertSee(__('messages.profile_personal'))
+            ->assertSee(__('admin.title'))
+            ->assertSee('other@example.com')
             ->assertDontSee('data-profile-action="personal"', false)
             ->assertDontSee('data-profile-action="company"', false);
 

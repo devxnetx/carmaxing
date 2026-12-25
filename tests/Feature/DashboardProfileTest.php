@@ -164,6 +164,18 @@ class DashboardProfileTest extends TestCase
             ->assertDontSee(__('messages.member_since'))
             ->assertDontSee('Desk dealer about copy')
             ->assertDontSee('DeskCity');
+
+        $admin = User::factory()->admin()->create(['wallet_balance_cents' => 2500]);
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee(__('messages.balance'))
+            ->assertDontSee(__('messages.top_up'));
+
+        $this->actingAs($admin)
+            ->get(route('wallet.show'))
+            ->assertRedirect(route('dashboard'));
     }
 
     private function car(User $user, VehicleBrand $brand, VehicleModel $model, string $adName, ListingStatus $status, string $pricing): Listing

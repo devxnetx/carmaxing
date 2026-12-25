@@ -60,6 +60,11 @@ class WalletController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
+
+        if (! ActingProfile::canUseWallet($user)) {
+            return redirect()->route('dashboard')->with('error', __('messages.wallet_staff'));
+        }
+
         $cents = WalletAmounts::parse($request->input('amount'), $user);
 
         if ($cents === null) {

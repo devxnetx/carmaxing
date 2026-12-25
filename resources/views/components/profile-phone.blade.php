@@ -168,7 +168,7 @@
             @endif
         </div>
         <div class="profile-name">{{ $title }}</div>
-        @if($companyMenu || $canUseWallet)
+        @if(($companyMenu || $canUseWallet) && ! $user->isAdmin())
             <div class="profile-balance">
                 <span class="profile-balance-amount">{{ \App\Support\Money::euros((int) $walletUser->wallet_balance_cents) }}</span>
                 @if($canUseWallet)

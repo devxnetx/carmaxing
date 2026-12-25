@@ -125,7 +125,7 @@ class ActingProfile
     {
         $user ??= auth()->user();
 
-        if (! $user) {
+        if (! $user || $user->isAdmin()) {
             return false;
         }
 

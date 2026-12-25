@@ -40,12 +40,14 @@
                             @endif
                         </div>
                     @endif
-                    <div class="flex flex-wrap items-center gap-3 sm:justify-end">
-                        <span class="text-sm font-semibold">{{ __('messages.balance') }}: {{ \App\Support\Money::euros((int) $deskWallet->wallet_balance_cents) }}</span>
-                        @if($deskCanTopUp)
-                            <a href="{{ route('wallet.show') }}" class="btn-primary">{{ __('messages.top_up') }}</a>
-                        @endif
-                    </div>
+                    @unless($user->isAdmin())
+                        <div class="flex flex-wrap items-center gap-3 sm:justify-end">
+                            <span class="text-sm font-semibold">{{ __('messages.balance') }}: {{ \App\Support\Money::euros((int) $deskWallet->wallet_balance_cents) }}</span>
+                            @if($deskCanTopUp)
+                                <a href="{{ route('wallet.show') }}" class="btn-primary">{{ __('messages.top_up') }}</a>
+                            @endif
+                        </div>
+                    @endunless
                 </div>
             </x-slot:actions>
         </x-company-profile-card>

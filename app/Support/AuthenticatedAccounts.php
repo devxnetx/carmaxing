@@ -43,7 +43,7 @@ class AuthenticatedAccounts
         }
 
         $users = User::query()
-            ->with('socialAccounts')
+            ->with(['socialAccounts', 'company', 'roles'])
             ->whereIn('id', $ids)
             ->whereNull('suspended_at')
             ->get()
