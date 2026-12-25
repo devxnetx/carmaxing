@@ -32,7 +32,7 @@
                         <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">
                             {{ trans_choice('messages.saved_search_matches', $search->last_match_count) }}
                             @if($search->last_notified_at)
-                                · {{ __('messages.saved_search_last_alert', ['date' => $search->last_notified_at->format('d.m.Y H:i')]) }}
+                                · {{ __('messages.saved_search_last_alert', ['date' => $search->last_notified_at->timezone('Europe/Sofia')->format('d.m.Y H:i')]) }}
                             @endif
                         </p>
                     </div>

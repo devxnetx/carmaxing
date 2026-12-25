@@ -126,7 +126,7 @@
                 <tr class="border-t border-[var(--color-border)]">
                     <td class="px-4 py-3 font-medium">{{ $post->title }}</td>
                     <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ __('admin.site_news_target_'.$post->recipient_target) }}</td>
-                    <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $post->sent_at?->format('d.m.Y H:i') ?? '—' }}</td>
+                    <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $post->sent_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') ?? '—' }}</td>
                     <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ number_format($post->recipient_count) }}</td>
                     <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $post->sentBy?->name ?? '—' }}</td>
                 </tr>

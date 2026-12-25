@@ -38,7 +38,7 @@
                 <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $user->email }}</td>
                 <td class="px-4 py-3">{{ $user->account_type ? __('messages.account_'.$user->account_type->value) : '' }}</td>
                 <td class="px-4 py-3">{{ $user->listings_count }}</td>
-                <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $user->created_at?->format('d.m.Y') }}</td>
+                <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $user->created_at?->timezone('Europe/Sofia')->format('d.m.Y') }}</td>
                 <td class="px-4 py-3 text-right">
                     <x-admin-action icon="eye" :href="route('admin.users.show', $user)">{{ __('admin.view') }}</x-admin-action>
                 </td>

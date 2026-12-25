@@ -336,6 +336,7 @@ class ListingPayload
                 'minimum_bid' => $listing->nextBidMinimum(),
                 'open' => $open,
                 'accepted' => (bool) $listing->accepted_bid_id,
+                'share_text' => $open ? $listing->shareText() : null,
                 'poll_interval_ms' => self::auctionPollInterval($secondsLeft, $open),
             ],
             'bids' => $bids,

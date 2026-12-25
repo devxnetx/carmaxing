@@ -46,7 +46,7 @@
                 <td class="px-4 py-3">{{ $import->created_count }}</td>
                 <td class="px-4 py-3">{{ $import->updated_count }}</td>
                 <td class="px-4 py-3">{{ $import->failed_count }}</td>
-                <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $import->started_at?->format('d.m.Y H:i') ?: '—' }}</td>
+                <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $import->started_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') ?: '—' }}</td>
                 <td class="px-4 py-3">
                     @if($import->isActive())
                         <form method="POST" action="{{ route('admin.imports.cancel', $import) }}" onsubmit="return confirm(@js(__('admin.import_cancel_confirm')))">

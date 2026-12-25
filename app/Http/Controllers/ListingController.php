@@ -50,7 +50,7 @@ class ListingController extends Controller
         abort_if($listing->sellerSuspended() && ! auth()->user()?->isAdmin(), 404);
 
         if ($listing->status === ListingStatus::Published && ! $isOwner && ! $listing->sellerSuspended()) {
-            $listing->increment('views_count');
+            $listing->countUp('views_count');
             $this->recentlyViewed->record($listing, $request);
             app(ProductEvents::class)->record(ProductEvents::LISTING_VIEW, $listing->id, $request->user()?->id, app(ProductEvents::class)->source($request));
         }

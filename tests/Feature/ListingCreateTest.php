@@ -213,6 +213,24 @@ class ListingCreateTest extends TestCase
         ], [
             'Authorization' => 'Bearer '.$generated['plain_key'],
         ])->assertStatus(422)->assertJsonValidationErrors(['price', 'engine_power_hp']);
+
+        $key = ['Authorization' => 'Bearer '.$generated['plain_key']];
+        $ad = ['brand_id' => $model->brand_id, 'model_id' => $model->id, 'price' => 15000, 'year' => 2018];
+
+        foreach (['180.000', '180,000', '180 000', "180\u{00A0}000", '180000', 180000] as $mileage) {
+            $this->postJson('/api/v1/listings', [...$ad, 'mileage' => $mileage], $key)
+                ->assertCreated()
+                ->assertJsonPath('data.mileage', 180000);
+        }
+
+        $saved = Listing::query()->where('company_id', $company->id)->latest('id')->firstOrFail();
+        $this->putJson('/api/v1/listings/'.$saved->id, ['mileage' => '195.500'], $key)->assertOk();
+        $this->assertSame(195500, (int) $saved->fresh()->mileage);
+
+        foreach (['18.00', '180.0000', 'many', '10.000.000'] as $mileage) {
+            $this->postJson('/api/v1/listings', [...$ad, 'mileage' => $mileage], $key)
+                ->assertStatus(422)->assertJsonValidationErrors('mileage');
+        }
     }
 
     public function test_price_on_request_stores_zero_price(): void

@@ -42,7 +42,7 @@ class ListingContactController extends Controller
             'created_at' => now(),
         ]);
 
-        $listing->increment('inquiries_count');
+        $listing->countUp('inquiries_count');
         app(ProductEvents::class)->record(ProductEvents::MESSAGE, $listing->id, $request->user()->id, app(ProductEvents::class)->source($request));
 
         return back()->with('inquiry_sent', true);

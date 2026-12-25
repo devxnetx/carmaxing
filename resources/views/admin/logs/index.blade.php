@@ -35,7 +35,7 @@
                                     <span class="font-medium">{{ $file['filename'] }}</span>
                                     <span class="mt-0.5 block text-xs text-[var(--color-text-muted)]">
                                         {{ \App\Support\ApplicationLogReader::formatBytes($file['size']) }}
-                                        · {{ \Carbon\Carbon::createFromTimestamp($file['modified_at'])->format('d.m.Y H:i') }}
+                                        · {{ \Carbon\Carbon::createFromTimestamp($file['modified_at'])->timezone('Europe/Sofia')->format('d.m.Y H:i') }}
                                     </span>
                                 </a>
                             </li>

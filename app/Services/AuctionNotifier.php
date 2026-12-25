@@ -81,7 +81,7 @@ class AuctionNotifier
             $claimed = Listing::query()
                 ->whereKey($id)
                 ->whereNull($column)
-                ->update([$column => now()]);
+                ->toBase()->update([$column => now()]);
 
             if ($claimed === 0) {
                 continue;

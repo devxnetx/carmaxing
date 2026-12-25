@@ -15,9 +15,9 @@ class NewListingsDigestService
     /** @return Collection<int, Listing> */
     public function listingsForDay(?Carbon $day = null): Collection
     {
-        $day ??= now()->subDay();
-        $start = $day->copy()->startOfDay();
-        $end = $day->copy()->endOfDay();
+        $day ??= now('Europe/Sofia')->subDay();
+        $start = $day->copy()->startOfDay()->utc();
+        $end = $day->copy()->endOfDay()->utc();
 
         return Listing::query()
             ->where('status', ListingStatus::Published)

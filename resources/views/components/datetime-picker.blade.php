@@ -4,7 +4,7 @@
 ])
 
 @php
-    $initial = $value instanceof \DateTimeInterface ? $value->format('Y-m-d H:i') : (is_string($value) ? substr($value, 0, 16) : '');
+    $initial = $value instanceof \DateTimeInterface ? \Illuminate\Support\Carbon::instance($value)->timezone('Europe/Sofia')->format('Y-m-d H:i') : (is_string($value) ? substr($value, 0, 16) : '');
 
     if (! preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', (string) $initial)) {
         $initial = '';

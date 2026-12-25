@@ -40,7 +40,7 @@
                             {{ $search->label }}
                         </a>
                         <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">
-                            {{ __('messages.search_history_searched_at', ['date' => $search->searched_at->format('d.m.Y H:i')]) }}
+                            {{ __('messages.search_history_searched_at', ['date' => $search->searched_at->timezone('Europe/Sofia')->format('d.m.Y H:i')]) }}
                         </p>
                     </div>
                     <form method="POST" action="{{ route('search-history.destroy', $search) }}" onsubmit="return confirm('{{ __('messages.search_history_delete_confirm') }}')">

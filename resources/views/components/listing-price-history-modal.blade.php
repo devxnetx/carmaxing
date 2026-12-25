@@ -35,7 +35,7 @@
                         </div>
                         @if($change->created_at)
                             <div class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">
-                                {{ $change->created_at->format('d.m.Y H:i') }}
+                                {{ $change->created_at->timezone('Europe/Sofia')->format('d.m.Y H:i') }}
                             </div>
                         @endif
                     </div>

@@ -14,9 +14,9 @@ class PriceDigestService
     /** @return Collection<int, ListingPriceChange> */
     public function changesForDay(?Carbon $day = null): Collection
     {
-        $day ??= now()->subDay();
-        $start = $day->copy()->startOfDay();
-        $end = $day->copy()->endOfDay();
+        $day ??= now('Europe/Sofia')->subDay();
+        $start = $day->copy()->startOfDay()->utc();
+        $end = $day->copy()->endOfDay()->utc();
 
         return ListingPriceChange::query()
             ->whereBetween('created_at', [$start, $end])

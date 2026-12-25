@@ -40,7 +40,10 @@ class TenderSearchService
             'today' => $query
                 ->where('status', TenderStatus::Active)
                 ->where('starts_at', '<=', now())
-                ->whereDate('ends_at', today()),
+                ->whereBetween('ends_at', [
+                    now('Europe/Sofia')->startOfDay()->utc(),
+                    now('Europe/Sofia')->endOfDay()->utc(),
+                ]),
             'past' => $query->where(function (Builder $builder) {
                 $builder
                     ->where('ends_at', '<=', now())

@@ -9,7 +9,7 @@
         <span class="text-sm font-medium" x-text="label"></span>
         <div class="flex gap-2">
             <a :href="compareUrl" class="btn-primary btn-sm">{{ __('messages.compare_view') }}</a>
-            <button type="button" @click="clear(); $dispatch('compare-updated', { count: 0 })" class="btn-secondary btn-sm">{{ __('messages.compare_clear') }}</button>
+            <button type="button" @click="clear()" class="btn-secondary btn-sm">{{ __('messages.compare_clear') }}</button>
         </div>
     </div>
 </div>

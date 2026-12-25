@@ -9,6 +9,6 @@
     @if($listing->isAuction())
         <x-auction-countdown :listing="$listing" size="card" />
     @elseif($postedAt)
-        <time datetime="{{ $postedAt->toIso8601String() }}" title="{{ __('messages.listing_posted_ago', ['time' => $postedAt->format('d.m.Y H:i')]) }}">{{ $postedAt->copy()->locale(app()->getLocale())->diffForHumans() }}</time>
+        <time datetime="{{ $postedAt->toIso8601String() }}" title="{{ __('messages.listing_posted_ago', ['time' => $postedAt->copy()->timezone('Europe/Sofia')->format('d.m.Y H:i')]) }}">{{ $postedAt->copy()->locale(app()->getLocale())->diffForHumans() }}</time>
     @endif
 </div>

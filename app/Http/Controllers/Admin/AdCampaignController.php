@@ -9,6 +9,7 @@ use App\Services\Ads\AdCampaignReview;
 use App\Support\AdSpot;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -176,9 +177,15 @@ class AdCampaignController extends Controller
             'link' => $data['link'],
             'priority' => (int) $data['priority'],
             'is_paused' => request()->boolean('is_paused'),
-            'starts_at' => $data['starts_at'] ?: null,
-            'ends_at' => $data['ends_at'] ?: null,
+            'starts_at' => $this->utc($data['starts_at'] ?? null),
+            'ends_at' => $this->utc($data['ends_at'] ?? null),
             'impression_limit' => $impressions ? (int) $data['impression_limit'] : null,
         ];
+    }
+
+    /** The form is filled in with Bulgarian time. The database keeps UTC. */
+    private function utc(?string $local): ?Carbon
+    {
+        return $local ? Carbon::createFromFormat('Y-m-d H:i', $local, 'Europe/Sofia')->startOfMinute()->utc() : null;
     }
 }

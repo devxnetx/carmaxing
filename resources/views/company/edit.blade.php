@@ -192,7 +192,7 @@
 
         @if($company->mobile_bg_last_sync_at)
             <p class="text-sm text-[var(--color-text-muted)]">
-                {{ __('messages.mobile_bg_last_sync') }}: {{ $company->mobile_bg_last_sync_at->format('d.m.Y H:i') }}
+                {{ __('messages.mobile_bg_last_sync') }}: {{ $company->mobile_bg_last_sync_at->timezone('Europe/Sofia')->format('d.m.Y H:i') }}
             </p>
         @endif
 

@@ -50,7 +50,7 @@ class ListingLifecycle
         return Listing::query()
             ->where('status', ListingStatus::Published)
             ->whereNull('expires_at')
-            ->update(['expires_at' => now()->addMonths(self::MONTHS)]);
+            ->toBase()->update(['expires_at' => now()->addMonths(self::MONTHS)]);
     }
 
     public function publish(Listing $listing): void
@@ -113,7 +113,7 @@ class ListingLifecycle
                 'listing_id' => $listing->id,
             ]);
 
-            $listing->forceFill(['published_at' => now()])->save();
+            Listing::withoutTimestamps(fn () => $listing->forceFill(['published_at' => now()])->save());
             $user->wallet_balance_cents = $locked->wallet_balance_cents;
         });
     }
@@ -137,7 +137,7 @@ class ListingLifecycle
 
             if (! $current->free_renewal_used) {
                 $this->extend($current);
-                $current->save();
+                Listing::withoutTimestamps(fn () => $current->save());
                 $listing->setRawAttributes($current->getAttributes(), true);
 
                 return;
@@ -150,7 +150,7 @@ class ListingLifecycle
             ]);
 
             $this->extend($current);
-            $current->save();
+            Listing::withoutTimestamps(fn () => $current->save());
             $listing->setRawAttributes($current->getAttributes(), true);
             $user->wallet_balance_cents = $locked->wallet_balance_cents;
         });
@@ -171,7 +171,7 @@ class ListingLifecycle
                 $claimed = Listing::query()
                     ->whereKey($listing->id)
                     ->whereNull('expiry_warning_sent_at')
-                    ->update(['expiry_warning_sent_at' => now()]);
+                    ->toBase()->update(['expiry_warning_sent_at' => now()]);
 
                 if ($claimed !== 1) {
                     return;

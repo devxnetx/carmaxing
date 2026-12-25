@@ -30,7 +30,7 @@
             </div>
             <div>
                 <div class="text-xs uppercase tracking-wide text-[var(--color-text-muted)]">{{ __('admin.received_at') }}</div>
-                <div class="mt-1">{{ $message->created_at?->format('d.m.Y H:i') }}</div>
+                <div class="mt-1">{{ $message->created_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') }}</div>
             </div>
         </div>
 

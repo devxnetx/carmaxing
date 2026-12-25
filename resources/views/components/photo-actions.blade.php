@@ -1,14 +1,16 @@
 @props(['listing', 'favorited' => false])
 
 <div class="listing-card-actions">
-    <div x-data="compareButton('{{ $listing->slug }}', '{{ route('compare.add', $listing) }}')">
+    <div x-data="compareButton({{ $listing->id }}, '{{ route('compare.add', $listing) }}', '{{ route('compare.remove', $listing) }}')">
         <button
             type="button"
-            @click.prevent.stop="add()"
-            :disabled="loading"
+            @click.prevent.stop="toggle()"
             class="listing-card-action-btn"
+            :class="compared ? 'listing-card-action-btn-compared' : ''"
             title="{{ __('messages.compare_add') }}"
             aria-label="{{ __('messages.compare_add') }}"
+            :title="compared ? @js(__('messages.compare_remove')) : @js(__('messages.compare_add'))"
+            :aria-label="compared ? @js(__('messages.compare_remove')) : @js(__('messages.compare_add'))"
         >
             <x-icon name="compare" class="h-4 w-4" />
         </button>
@@ -17,7 +19,6 @@
         <button
             type="button"
             @click.prevent.stop="toggle()"
-            :disabled="loading"
             class="listing-card-action-btn"
             :class="favorited ? 'listing-card-action-btn-favorited' : ''"
             title="{{ $favorited ? __('messages.remove_from_favorites') : __('messages.add_to_favorites') }}"

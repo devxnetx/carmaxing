@@ -86,7 +86,7 @@ class ListingController extends Controller
 
         $viewer = auth('sanctum')->user();
         if (! $viewer || $viewer->id !== $listing->user_id) {
-            $listing->increment('views_count');
+            $listing->countUp('views_count');
             app(ProductEvents::class)->record(ProductEvents::LISTING_VIEW, $listing->id, $viewer?->id, 'app');
         }
 
@@ -167,7 +167,7 @@ class ListingController extends Controller
     public function phoneClick(string $id): Response
     {
         $listing = $this->publishedListing($id, []);
-        $listing->increment('phone_clicks_count');
+        $listing->countUp('phone_clicks_count');
         app(ProductEvents::class)->record(ProductEvents::PHONE, $listing->id, auth('sanctum')->id(), 'app');
 
         return response()->noContent();
@@ -224,7 +224,7 @@ class ListingController extends Controller
             'message' => $data['message'],
             'created_at' => now(),
         ]);
-        $listing->increment('inquiries_count');
+        $listing->countUp('inquiries_count');
         app(ProductEvents::class)->record(ProductEvents::MESSAGE, $listing->id, $request->user()->id, 'app');
 
         return response()->json(['message' => __('messages.inquiry_sent')]);

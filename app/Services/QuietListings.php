@@ -35,7 +35,7 @@ class QuietListings
                 $claimed = Listing::query()
                     ->whereKey($listing->id)
                     ->whereNull('quiet_mail_sent_at')
-                    ->update(['quiet_mail_sent_at' => now()]);
+                    ->toBase()->update(['quiet_mail_sent_at' => now()]);
 
                 if ($claimed !== 1) {
                     return;

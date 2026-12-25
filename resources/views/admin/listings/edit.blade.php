@@ -59,7 +59,7 @@
             <h2 class="font-semibold">{{ __('messages.auction_bids') }}</h2>
             <p class="mt-1 text-sm text-[var(--color-text-muted)]">
                 {{ __('messages.auction_start_price') }}: {{ number_format((int) $listing->auction_start_price) }} {{ __('messages.eur') }}
-                · {{ __('messages.auction_ends') }}: {{ $listing->auction_ends_at?->timezone(config('app.timezone'))->format('d.m.Y H:i') }}
+                · {{ __('messages.auction_ends') }}: {{ $listing->auction_ends_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') }}
             </p>
             @forelse($listing->bids->sortByDesc('amount') as $bid)
                 <div class="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3 text-sm">

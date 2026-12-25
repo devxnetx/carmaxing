@@ -78,7 +78,7 @@ class ListingBidService
             }
 
             if ($updates !== []) {
-                $locked->update($updates);
+                Listing::withoutTimestamps(fn () => $locked->update($updates));
             }
 
             $this->listingShow->forget($locked);

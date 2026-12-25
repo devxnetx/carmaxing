@@ -10,6 +10,7 @@ use App\Support\ActingProfile;
 use App\Support\AuctionIdentity;
 use App\Support\ListingFields;
 use App\Support\LocationCatalog;
+use App\Support\Mileage;
 use App\Support\RichText;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -29,7 +30,7 @@ class ListingPersistenceService
     public function persist(Listing $listing, Request $request, ?User $actingUser = null): Listing
     {
         $this->prepareLocation($request);
-        $this->prepareMileage($request);
+        Mileage::prepare($request);
         $this->prepareVin($request);
         $data = $request->validate($this->rules($request), [
             ...ListingFields::customNameMessages(),
@@ -184,47 +185,6 @@ class ListingPersistenceService
         $request->merge([
             'vin' => VinDuplicate::normalize(is_string($request->input('vin')) ? $request->input('vin') : null),
         ]);
-    }
-
-    private function prepareMileage(Request $request): void
-    {
-        if (! $request->exists('mileage')) {
-            return;
-        }
-
-        $value = $request->input('mileage');
-
-        if ($value === null || $value === '') {
-            return;
-        }
-
-        if (is_int($value) || (is_float($value) && is_finite($value))) {
-            if ($value > 9999999) {
-                $request->merge(['mileage' => '10000000']);
-
-                return;
-            }
-
-            if ($value < 0) {
-                return;
-            }
-
-            $request->merge(['mileage' => (int) round($value)]);
-
-            return;
-        }
-
-        if (! is_string($value)) {
-            return;
-        }
-
-        $cleaned = str_replace(["\u{00A0}", ' '], '', trim($value));
-
-        if (preg_match('/^\d{1,3}([.,]\d{3})+$/', $cleaned) === 1) {
-            $cleaned = str_replace([',', '.'], '', $cleaned);
-        }
-
-        $request->merge(['mileage' => $cleaned]);
     }
 
     private function priceIsRequired(Request $request): bool

@@ -12,6 +12,7 @@ use App\Support\AuctionIdentity;
 use App\Support\HtmlToPlainText;
 use App\Support\ListingFields;
 use App\Support\LocationCatalog;
+use App\Support\Mileage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -133,6 +134,8 @@ class ListingApiController extends Controller
 
     private function validateListing(Request $request, bool $partial = false): array
     {
+        Mileage::prepare($request);
+
         $rules = [
             'external_id' => ['nullable', 'string', 'max:100'],
             'brand_id' => ['exists:vehicle_brands,id'],

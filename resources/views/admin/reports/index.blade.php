@@ -31,7 +31,7 @@
                         <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-950 dark:text-red-200">{{ $report->reason }}</span>
-                            <span class="text-xs text-[var(--color-text-muted)]">{{ $report->created_at?->format('d.m.Y H:i') }}</span>
+                            <span class="text-xs text-[var(--color-text-muted)]">{{ $report->created_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') }}</span>
                         </div>
                         <a href="{{ route('admin.listings.edit', $report->listing) }}" class="mt-2 block font-medium hover:text-brand-600">{{ $report->listing?->title }}</a>
                         <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ $report->details ?: '—' }}</p>
@@ -75,7 +75,7 @@
                             <p class="mt-2 text-[var(--color-text-muted)]">{{ $report->admin_notes }}</p>
                         @endif
                         @if($report->reviewed_at)
-                            <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('admin.reviewed_at', ['date' => $report->reviewed_at->format('d.m.Y H:i')]) }}</p>
+                            <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('admin.reviewed_at', ['date' => $report->reviewed_at->timezone('Europe/Sofia')->format('d.m.Y H:i')]) }}</p>
                         @endif
                     </div>
                 @endif

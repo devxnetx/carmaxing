@@ -36,10 +36,10 @@
             <dd class="text-right font-medium">{{ number_format($listing->views_count) }}</dd>
             @if($listing->published_at)
                 <dt class="text-gray-500">{{ __('messages.published_at') }}</dt>
-                <dd class="text-right font-medium">{{ $listing->published_at->format('d.m.Y') }}</dd>
+                <dd class="text-right font-medium">{{ $listing->published_at->timezone('Europe/Sofia')->format('d.m.Y') }}</dd>
             @endif
             <dt class="text-gray-500">{{ __('messages.last_updated') }}</dt>
-            <dd class="text-right font-medium">{{ $listing->updated_at->format('d.m.Y H:i') }}</dd>
+            <dd class="text-right font-medium">{{ $listing->updated_at->timezone('Europe/Sofia')->format('d.m.Y H:i') }}</dd>
         </dl>
     </div>
 

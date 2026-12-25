@@ -39,7 +39,7 @@
                         @if($campaign->isImpression())
                             {{ number_format($campaign->impressions_served) }} / {{ number_format($campaign->impression_limit) }}
                         @else
-                            {{ $campaign->starts_at?->format('d.m.Y H:i') }} – {{ $campaign->ends_at?->format('d.m.Y H:i') }}
+                            {{ $campaign->starts_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') }} – {{ $campaign->ends_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') }}
                         @endif
                         <div class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('ads.clicks_progress', ['clicks' => number_format((int) $campaign->clicks), 'rate' => $campaign->clickRate() === null ? '—' : $campaign->clickRate().'%']) }}</div>
                         @if($campaign->is_paused)

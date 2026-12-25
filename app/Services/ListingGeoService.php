@@ -25,7 +25,7 @@ class ListingGeoService
 
         $listing->latitude = $coords['lat'] + (($listing->id % 17) - 8) * 0.008;
         $listing->longitude = $coords['lng'] + (($listing->id % 13) - 6) * 0.008;
-        $listing->saveQuietly();
+        Listing::withoutTimestamps(fn () => $listing->saveQuietly());
 
         $this->listingShow->forget($listing);
     }

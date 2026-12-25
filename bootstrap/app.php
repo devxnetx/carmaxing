@@ -68,8 +68,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('searches:notify')->hourly();
 
-        $schedule->command('digests:price-changes')->dailyAt('08:00');
-        $schedule->command('digests:new-listings')->dailyAt('08:05');
+        $schedule->command('digests:price-changes')->dailyAt('08:00')->timezone('Europe/Sofia');
+        $schedule->command('digests:new-listings')->dailyAt('08:05')->timezone('Europe/Sofia');
 
         $schedule->command('tenders:close-expired')->everyMinute();
         $schedule->command('auctions:notify')->everyMinute();
@@ -80,8 +80,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $schedule->command('accounting:send-monthly')->monthlyOn(1, '08:00')->timezone('Europe/Sofia');
         $schedule->command('wallet:close-expired-proformas')->dailyAt('00:20')->timezone('Europe/Sofia');
-        $schedule->command('listings:warn-expiry')->dailyAt('08:10');
-        $schedule->command('listings:warn-quiet')->dailyAt('08:20');
+        $schedule->command('listings:warn-expiry')->dailyAt('08:10')->timezone('Europe/Sofia');
+        $schedule->command('listings:warn-quiet')->dailyAt('08:20')->timezone('Europe/Sofia');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

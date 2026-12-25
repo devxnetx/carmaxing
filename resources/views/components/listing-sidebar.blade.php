@@ -2,7 +2,7 @@
 
 @php
     $shareUrl = route('listings.show', $listing);
-    $shareText = $listing->composeDisplayTitle();
+    $shareText = $listing->shareText();
     $banks = collect(config('leasing.banks'))->map(fn ($b) => [
         'slug' => $b['slug'],
         'name' => $b['name'],
@@ -260,15 +260,16 @@
                 .listing-links > * { flex: 0 0 auto; }
             </style>
         @endonce
-        <div class="listing-links" x-data="listingActions(@js($shareUrl), @js($shareText))">
+        <div class="listing-links" x-data="listingActions(@js($shareUrl), @js($shareText))" @auction-share.window="shareText = $event.detail || @js($listing->composeDisplayTitle())">
             @if($showLeasing)
                 <button type="button" class="link-action" @click="$dispatch('open-leasing')">
                     <x-icon name="calculator" class="h-4 w-4" /> {{ __('messages.leasing') }}
                 </button>
             @endif
-            <div x-data="compareButton('{{ $listing->slug }}', '{{ route('compare.add', $listing) }}')">
-                <button type="button" @click="add()" class="link-action" :disabled="loading">
-                    <x-icon name="compare" class="h-4 w-4" /> {{ __('messages.compare_add') }}
+            <div x-data="compareButton({{ $listing->id }}, '{{ route('compare.add', $listing) }}', '{{ route('compare.remove', $listing) }}')">
+                <button type="button" @click="toggle()" class="link-action" :aria-pressed="compared">
+                    <x-icon name="compare" class="h-4 w-4" />
+                    <span x-text="compared ? @js(__('messages.compare_remove')) : @js(__('messages.compare_add'))">{{ __('messages.compare_add') }}</span>
                 </button>
             </div>
             @unless(\App\Support\ActingProfile::belongsToSeller(auth()->user(), $listing))
@@ -333,9 +334,9 @@
                 <div><dt>{{ __('messages.ad_number') }}</dt><dd>#{{ $listing->displayAdNumber() }}</dd></div>
             @endif
             <div><dt>{{ __('messages.views') }}</dt><dd>{{ number_format($listing->views_count) }}</dd></div>
-            <div><dt>{{ __('messages.last_updated') }}</dt><dd>{{ $listing->updated_at->format('d.m.Y H:i') }}</dd></div>
+            <div><dt>{{ __('messages.last_updated') }}</dt><dd>{{ $listing->updated_at->timezone('Europe/Sofia')->format('d.m.Y H:i') }}</dd></div>
             @if($listing->published_at)
-                <div><dt>{{ __('messages.published_at') }}</dt><dd>{{ $listing->published_at->format('d.m.Y') }}</dd></div>
+                <div><dt>{{ __('messages.published_at') }}</dt><dd>{{ $listing->published_at->timezone('Europe/Sofia')->format('d.m.Y') }}</dd></div>
             @endif
         </dl>
 
@@ -540,6 +541,9 @@
                         document.querySelectorAll('[data-auction-clock]').forEach(function (clock) {
                             clock.dispatchEvent(new CustomEvent('auction-ends', { detail: data.auction.ends_at }));
                         });
+                    }
+                    if (data.auction) {
+                        window.dispatchEvent(new CustomEvent('auction-share', { detail: data.auction.share_text }));
                     }
                     announce(data);
                 }

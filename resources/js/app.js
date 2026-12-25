@@ -999,6 +999,10 @@ Alpine.data('favoriteButton', (favoriteUrl, initialFavorited, isAuthenticated, l
             return;
         }
 
+        if (this.loading) {
+            return;
+        }
+
         this.loading = true;
 
         try {
@@ -1084,6 +1088,7 @@ Alpine.data('listingGallery', (images = []) => ({
 }));
 
 Alpine.data('listingActions', (shareUrl, shareText) => ({
+    shareText,
     shareOpen: false,
     reportOpen: false,
 
@@ -1092,11 +1097,11 @@ Alpine.data('listingActions', (shareUrl, shareText) => ({
     },
 
     get whatsappUrl() {
-        return `https://wa.me/?text=${encodeURIComponent(shareText + ' ' + shareUrl)}`;
+        return `https://wa.me/?text=${encodeURIComponent(this.shareText + ' ' + shareUrl)}`;
     },
 
     get viberUrl() {
-        return `viber://forward?text=${encodeURIComponent(shareText + ' ' + shareUrl)}`;
+        return `viber://forward?text=${encodeURIComponent(this.shareText + ' ' + shareUrl)}`;
     },
 
     async copyLink() {
@@ -1576,14 +1581,34 @@ Alpine.data('leasingCalculator', (price, banks, config) => ({
     },
 }));
 
-Alpine.data('compareButton', (listingSlug, addUrl) => ({
+// The cars picked for comparison. Every Compare button and the tray read this list.
+Alpine.store('compare', {
+    ids: (document.body.dataset.compare || '').split(',').filter(Boolean).map(Number),
+});
+
+window.addEventListener('compare-updated', (event) => {
+    if (Array.isArray(event.detail?.ids)) {
+        Alpine.store('compare').ids = event.detail.ids.map(Number);
+    }
+});
+
+Alpine.data('compareButton', (listingId, addUrl, removeUrl) => ({
     loading: false,
 
-    async add() {
+    get compared() {
+        return this.$store.compare.ids.includes(listingId);
+    },
+
+    // The button stays enabled while it waits, because a disabled button loses keyboard focus.
+    async toggle() {
+        if (this.loading) {
+            return;
+        }
+
         this.loading = true;
 
         try {
-            const response = await fetch(addUrl, {
+            const response = await fetch(this.compared ? removeUrl : addUrl, {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -1613,10 +1638,16 @@ Alpine.data('compareTray', (compareUrl, stateUrl, labels) => ({
     },
 
     async init() {
-        await this.refresh();
         window.addEventListener('compare-updated', (event) => {
             this.count = event.detail?.count ?? this.count;
         });
+        // The browser's Back button can bring back a page from before the last change.
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) {
+                this.refresh();
+            }
+        });
+        await this.refresh();
     },
 
     async refresh() {
@@ -1624,7 +1655,7 @@ Alpine.data('compareTray', (compareUrl, stateUrl, labels) => ({
             const response = await fetch(this.stateUrl, { headers: { Accept: 'application/json' } });
             if (response.ok) {
                 const data = await response.json();
-                this.count = data.count ?? 0;
+                window.dispatchEvent(new CustomEvent('compare-updated', { detail: data }));
             }
         } catch {
             // ignore
@@ -1639,7 +1670,7 @@ Alpine.data('compareTray', (compareUrl, stateUrl, labels) => ({
                 Accept: 'application/json',
             },
         });
-        this.count = 0;
+        window.dispatchEvent(new CustomEvent('compare-updated', { detail: { count: 0, ids: [] } }));
     },
 }));
 

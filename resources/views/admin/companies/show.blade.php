@@ -85,7 +85,7 @@
                     @endif
                 </form>
                 @if($company->verified_at)
-                    <p class="mt-3 text-xs text-[var(--color-text-muted)]">{{ __('admin.verified_since', ['date' => $company->verified_at->format('d.m.Y')]) }}</p>
+                    <p class="mt-3 text-xs text-[var(--color-text-muted)]">{{ __('admin.verified_since', ['date' => $company->verified_at->timezone('Europe/Sofia')->format('d.m.Y')]) }}</p>
                 @endif
             </div>
 
@@ -147,7 +147,7 @@
 
                 @if($company->mobile_bg_last_sync_at)
                     <p class="mt-2 text-xs text-[var(--color-text-muted)]">
-                        {{ __('messages.mobile_bg_last_sync') }}: {{ $company->mobile_bg_last_sync_at->format('d.m.Y H:i') }}
+                        {{ __('messages.mobile_bg_last_sync') }}: {{ $company->mobile_bg_last_sync_at->timezone('Europe/Sofia')->format('d.m.Y H:i') }}
                     </p>
                 @endif
 

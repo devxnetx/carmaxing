@@ -282,6 +282,22 @@ class Listing extends Model
         return max((int) ($this->auction_start_price ?? 0), $this->highestBidAmount(), (int) $this->price);
     }
 
+    /** The text that goes out with the link when someone shares the ad. */
+    public function shareText(): string
+    {
+        $title = $this->composeDisplayTitle();
+
+        if (! $this->auctionIsOpen()) {
+            return $title;
+        }
+
+        return __('messages.share_auction', [
+            'title' => $title,
+            'price' => number_format($this->currentPriceAmount(), 0, '', app()->getLocale() === 'en' ? ',' : ' '),
+            'date' => $this->auction_ends_at->timezone('Europe/Sofia')->format('d.m.Y H:i'),
+        ]);
+    }
+
     public function nextBidMinimum(): int
     {
         $highest = $this->highestBidAmount();
@@ -413,7 +429,7 @@ class Listing extends Model
         }
 
         $this->tellBiddersAuctionStopped($reason);
-        $this->update(['auction_ends_at' => now()]);
+        static::withoutTimestamps(fn () => $this->update(['auction_ends_at' => now()]));
     }
 
     public function openAuction(): bool
@@ -446,6 +462,12 @@ class Listing extends Model
             'status' => ListingStatus::Archived,
             'archived_at' => now(),
         ]);
+    }
+
+    /** Counts a view, a phone tap or a message. The ad doesn't count as edited. */
+    public function countUp(string $column): void
+    {
+        static::withoutTimestamps(fn () => $this->increment($column));
     }
 
     public function publish(): void

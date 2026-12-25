@@ -33,7 +33,7 @@
                 </td>
                 <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $message->email }}</td>
                 <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $message->subject ?: '—' }}</td>
-                <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $message->created_at?->format('d.m.Y H:i') }}</td>
+                <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $message->created_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') }}</td>
                 <td class="px-4 py-3">
                     @if($message->isUnread())
                         <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{{ __('admin.unread') }}</span>

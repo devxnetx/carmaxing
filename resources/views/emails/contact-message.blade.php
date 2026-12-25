@@ -12,6 +12,6 @@
 ----------------------------------------
 
 {{ __('pages.contact.email_meta', [
-    'date' => $contactMessage->created_at?->format('d.m.Y H:i') ?? '',
+    'date' => $contactMessage->created_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') ?? '',
     'locale' => strtoupper((string) $contactMessage->locale),
 ]) }}

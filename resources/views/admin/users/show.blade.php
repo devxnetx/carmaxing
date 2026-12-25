@@ -17,7 +17,7 @@
                 <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                     <div><dt class="text-[var(--color-text-muted)]">{{ __('admin.account_type') }}</dt><dd class="font-medium">{{ $user->account_type?->value }}</dd></div>
                     <div><dt class="text-[var(--color-text-muted)]">{{ __('messages.phone') }}</dt><dd class="font-medium">{{ $user->phone ?: '—' }}</dd></div>
-                    <div><dt class="text-[var(--color-text-muted)]">{{ __('admin.joined') }}</dt><dd class="font-medium">{{ $user->created_at?->format('d.m.Y H:i') }}</dd></div>
+                    <div><dt class="text-[var(--color-text-muted)]">{{ __('admin.joined') }}</dt><dd class="font-medium">{{ $user->created_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') }}</dd></div>
                     <div><dt class="text-[var(--color-text-muted)]">{{ __('admin.listings') }}</dt><dd class="font-medium">{{ $user->listings_count }}</dd></div>
                     <div><dt class="text-[var(--color-text-muted)]">{{ __('messages.my_favorites') }}</dt><dd class="font-medium">{{ $user->favorites_count }}</dd></div>
                     <div><dt class="text-[var(--color-text-muted)]">{{ __('messages.saved_searches') }}</dt><dd class="font-medium">{{ $user->saved_searches_count }}</dd></div>

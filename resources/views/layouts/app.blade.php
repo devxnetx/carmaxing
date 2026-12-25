@@ -2,7 +2,8 @@
     use App\Support\CookieConsent;
     $cookieConsent = CookieConsent::fromRequest();
     $activeTheme = $cookieConsent->guestTheme(auth()->user()?->theme ?: 'light');
-    $compareCount = count(app(\App\Services\CompareService::class)->ids(request()));
+    $compareIds = app(\App\Services\CompareService::class)->ids(request());
+    $compareCount = count($compareIds);
     $favoriteCount = auth()->check() ? auth()->user()->favorites()->count() : 0;
     $messageCount = auth()->check() ? app(\App\Services\ListingChat::class)->unreadCount(auth()->user()) : 0;
     $chatInbox = request()->routeIs('messages.index', 'messages.show');
@@ -96,7 +97,7 @@
     <x-seo.website-jsonld />
     @stack('jsonld')
 </head>
-<body class="flex min-h-screen flex-col pb-16 lg:pb-0{{ $chatInbox ? ' chat-inbox' : '' }}">
+<body data-compare="{{ implode(',', $compareIds) }}" class="flex min-h-screen flex-col pb-16 lg:pb-0{{ $chatInbox ? ' chat-inbox' : '' }}">
     @if(!empty($staffInviteBanner) && $staffInviteBanner->company)
         <div class="relative z-[70] flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm" style="background:#facc15;color:#422006">
             <p class="min-w-0 flex-1 font-semibold">{{ __('messages.staff_invite_screen', ['company' => $staffInviteBanner->company->name]) }}</p>

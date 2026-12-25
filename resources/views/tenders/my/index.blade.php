@@ -50,7 +50,7 @@
                                 {{ $tender->current_high_bid_amount ? number_format($tender->current_high_bid_amount).' €' : '—' }}
                             </td>
                             <td class="px-3 py-3 text-[var(--color-text-muted)]">
-                                {{ $tender->status === \App\Enums\TenderStatus::Active ? $tender->ends_at->diffForHumans() : $tender->ends_at->format('d.m.Y H:i') }}
+                                {{ $tender->status === \App\Enums\TenderStatus::Active ? $tender->ends_at->diffForHumans() : $tender->ends_at->timezone('Europe/Sofia')->format('d.m.Y H:i') }}
                             </td>
                             <td class="px-3 py-3 text-right">
                                 <a href="{{ route('my.tenders.manage', $tender) }}" class="text-brand-600 hover:underline">{{ __('admin.manage') }}</a>

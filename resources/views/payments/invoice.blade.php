@@ -15,7 +15,7 @@
 </head>
 <body>
     <h1>{{ __('messages.invoice') }} {{ $promotion->invoice_number }}</h1>
-    <p class="muted">{{ $promotion->issued_at?->format('d.m.Y') }}</p>
+    <p class="muted">{{ $promotion->issued_at?->timezone('Europe/Sofia')->format('d.m.Y') }}</p>
 
     <table class="parties">
         <tr>
