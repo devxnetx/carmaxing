@@ -18,7 +18,9 @@ interface WalletCheckoutGateway
     public function retrieve(string $sessionId): array;
 
     /**
-     * @return array{id: string, net_cents: int, fee_cents: int, paid_at: ?string, charge_ids: list<string>}
+     * The fee is null and the charges are empty for a manual payout.
+     *
+     * @return array{id: string, net_cents: int, fee_cents: ?int, paid_at: ?string, charge_ids: list<string>, is_test: bool}
      */
     public function payout(string $payoutId): array;
 

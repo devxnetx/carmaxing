@@ -26,6 +26,10 @@ use Illuminate\Support\Facades\Mail;
 
 class WalletTopupService
 {
+    private const CHECK_DAYS = 30;
+
+    private const CHECK_LIMIT = 100;
+
     public function __construct(
         private WalletCheckoutGateway $gateway,
         private WalletLedger $ledger,
@@ -188,6 +192,37 @@ class WalletTopupService
         }
 
         return $this->complete($existing, $remote);
+    }
+
+    /**
+     * Asks Stripe about top-ups that are not finished here, for payments whose webhook never arrived.
+     *
+     * @return array{finished: int, failed: int}
+     */
+    public function checkStripe(bool $withCanceled = false): array
+    {
+        $result = ['finished' => 0, 'failed' => 0];
+        $topups = WalletTopup::query()
+            ->whereIn('status', $withCanceled ? [WalletTopup::PENDING, WalletTopup::CANCELED] : [WalletTopup::PENDING])
+            ->where('created_at', '>=', now()->subDays(self::CHECK_DAYS))
+            ->where(fn ($query) => $query->whereNotNull('stripe_checkout_session_id')->orWhereNotNull('stripe_payment_intent_id'))
+            ->latest('id')
+            ->limit(self::CHECK_LIMIT)
+            ->get();
+
+        foreach ($topups as $topup) {
+            try {
+                $checked = $topup->stripe_checkout_session_id
+                    ? $this->confirm($topup->stripe_checkout_session_id)
+                    : $this->confirmIntent((string) $topup->stripe_payment_intent_id);
+                $result['finished'] += $checked?->status === WalletTopup::PAID ? 1 : 0;
+            } catch (\Throwable $exception) {
+                report($exception);
+                $result['failed']++;
+            }
+        }
+
+        return $result;
     }
 
     /** A transfer reached our own bank account and an admin saw it on the statement. */

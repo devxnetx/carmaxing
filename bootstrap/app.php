@@ -81,6 +81,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('us-auctions:check-import')->hourly();
 
         $schedule->command('accounting:send-monthly')->monthlyOn(1, '08:00')->timezone('Europe/Sofia');
+        $schedule->command('wallet:check-stripe')->hourlyAt(25)->withoutOverlapping();
         $schedule->command('wallet:close-expired-proformas')->dailyAt('00:20')->timezone('Europe/Sofia');
         $schedule->command('listings:warn-expiry')->dailyAt('08:10')->timezone('Europe/Sofia');
         $schedule->command('listings:warn-quiet')->dailyAt('08:20')->timezone('Europe/Sofia');

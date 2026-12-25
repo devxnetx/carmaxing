@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Models\CompanySetting;
 use App\Models\WalletTopup;
 use App\Services\Wallet\WalletCheckoutGateway;
 
@@ -23,6 +24,8 @@ class FakeWalletGateway implements WalletCheckoutGateway
 
     /** @var list<string> */
     public array $canceled = [];
+
+    public bool $manualPayout = false;
 
     public ?\Throwable $refundError = null;
 
@@ -59,9 +62,10 @@ class FakeWalletGateway implements WalletCheckoutGateway
         return [
             'id' => $payoutId,
             'net_cents' => 11900,
-            'fee_cents' => 100,
+            'fee_cents' => $this->manualPayout ? null : 100,
             'paid_at' => now()->toIso8601String(),
-            'charge_ids' => $this->chargeIds,
+            'charge_ids' => $this->manualPayout ? [] : $this->chargeIds,
+            'is_test' => CompanySetting::testMode(),
         ];
     }
 

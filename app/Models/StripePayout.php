@@ -13,12 +13,14 @@ class StripePayout extends Model
         'net_cents',
         'currency',
         'paid_at',
+        'is_test',
     ];
 
     protected function casts(): array
     {
         return [
             'paid_at' => 'datetime',
+            'is_test' => 'boolean',
         ];
     }
 }

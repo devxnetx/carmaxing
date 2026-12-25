@@ -12,6 +12,7 @@ use App\Models\CompanySetting;
 use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\StripeAlert;
+use App\Models\StripePayout;
 use App\Models\User;
 use App\Models\WalletRefund;
 use App\Models\WalletTopup;
@@ -19,6 +20,7 @@ use App\Models\WalletTransaction;
 use App\Services\Accounting\AccountingPackage;
 use App\Services\Accounting\FiscalDocument;
 use App\Services\Accounting\VatTurnover;
+use App\Services\Wallet\StripeWalletCheckoutGateway;
 use App\Services\Wallet\WalletCheckoutGateway;
 use App\Services\Wallet\WalletLedger;
 use App\Services\Wallet\WalletRefundDesk;
@@ -30,6 +32,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
+use Stripe\ApiRequestor;
+use Stripe\HttpClient\ClientInterface;
 use Tests\Support\FakeWalletGateway;
 use Tests\TestCase;
 
@@ -404,6 +408,92 @@ class BillingTest extends TestCase
         $this->assertStringNotContainsString('T000000001', $real);
         $this->assertStringContainsString('T000000001', $fake);
         $this->assertSame(6000, app(VatTurnover::class)->current()['turnover']);
+    }
+
+    public function test_the_admin_sees_test_sales_while_stripe_is_in_test_mode(): void
+    {
+        $this->travelTo('2026-12-20 10:00:00');
+        config(['services.stripe.secret' => 'sk_test_fake']);
+        $this->buy($this->dealer(), '50');
+        $this->webhook('payout.paid', ['id' => 'po_test']);
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->get(route('admin.billing.index'))->assertOk()
+            ->assertSee(__('admin.billing_test_totals'))
+            ->assertViewHas('stats', fn (array $stats) => $stats['received'] === 5000);
+        // November is empty, so December opens.
+        $this->get(route('admin.accounting.exports'))->assertOk()
+            ->assertSee(__('admin.billing_test_totals'))
+            ->assertSee(__('admin.accounting_no_real_sales'))
+            ->assertSee('€119.00')
+            ->assertViewHas('month', 12)
+            ->assertViewHas('test', fn (array $test) => $test['gross'] === 5000 && $test['paid_out'] === 11900)
+            ->assertViewHas('real', fn (array $real) => $real['gross'] === 0 && $real['paid_out'] === 0);
+
+        config(['services.stripe.secret' => 'sk_live_fake']);
+        $this->get(route('admin.billing.index'))
+            ->assertDontSee(__('admin.billing_test_totals'))
+            ->assertViewHas('stats', fn (array $stats) => $stats['received'] === 0);
+
+        $this->travelTo('2027-01-05 10:00:00');
+        $this->buy($this->dealer(), '60');
+        $this->actingAs($admin)->get(route('admin.accounting.exports'))->assertViewHas('month', 1);
+        config(['services.stripe.secret' => 'sk_test_fake']);
+        $this->get(route('admin.accounting.exports'))->assertViewHas('month', 12);
+    }
+
+    public function test_a_manual_payout_is_saved_without_asking_for_its_payments(): void
+    {
+        $client = new class implements ClientInterface
+        {
+            /** @var list<string> */
+            public array $urls = [];
+
+            public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
+            {
+                $this->urls[] = $absUrl;
+
+                return [json_encode(['id' => 'po_1', 'object' => 'payout', 'amount' => 2500, 'automatic' => false, 'livemode' => false, 'arrival_date' => now()->getTimestamp()]), 200, []];
+            }
+        };
+        ApiRequestor::setHttpClient($client);
+
+        try {
+            $this->app->instance(WalletCheckoutGateway::class, new StripeWalletCheckoutGateway);
+            $this->webhook('payout.paid', ['id' => 'po_1']);
+        } finally {
+            ApiRequestor::setHttpClient(null);
+        }
+
+        $this->assertCount(1, $client->urls);
+        $payout = StripePayout::query()->sole();
+        $this->assertSame(2500, (int) $payout->net_cents);
+        $this->assertNull($payout->fee_cents);
+        $this->assertTrue($payout->is_test);
+    }
+
+    public function test_a_payment_with_a_lost_webhook_is_found_once(): void
+    {
+        $user = $this->dealer();
+        $form = ['amount' => '50', 'method' => 'card'];
+        $this->actingAs($user)->post(route('wallet.checkout'), $form);
+        $this->post(route('wallet.checkout'), $form);
+        WalletTopup::query()->latest('id')->first()->update(['status' => WalletTopup::CANCELED]);
+
+        $this->gateway->sessionStatus = 'unpaid';
+        $this->artisan('wallet:check-stripe')->assertSuccessful();
+        $this->assertSame(0, Invoice::query()->count());
+
+        $this->gateway->sessionStatus = 'paid';
+        $this->artisan('wallet:check-stripe')->assertSuccessful();
+        $this->assertSame(1, Invoice::query()->count());
+
+        $this->actingAs(User::factory()->admin()->create())->post(route('admin.billing.check-stripe'))
+            ->assertSessionHas('success', trans_choice('admin.billing_check_found', 1, ['count' => 1]));
+        $this->post(route('admin.billing.check-stripe'))
+            ->assertSessionHas('success', trans_choice('admin.billing_check_found', 0, ['count' => 0]));
+        $this->assertSame(2, Invoice::query()->count());
+        $this->assertSame(10000, (int) $user->fresh()->wallet_balance_cents);
     }
 
     public function test_the_accountant_gets_a_sales_journal_balances_and_the_nra_file(): void

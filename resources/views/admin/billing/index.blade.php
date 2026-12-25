@@ -10,12 +10,22 @@
 @section('content')
 <div class="w-full">
     <x-admin-heading :title="__('admin.nav_billing')" :hint="__('admin.billing_hint')">
-        <a href="{{ route('admin.accounting.exports') }}" class="btn-secondary">{{ __('admin.nav_accounting_exports') }}</a>
+        <div class="flex flex-wrap gap-3">
+            <form method="POST" action="{{ route('admin.billing.check-stripe') }}" x-data="{ busy: false }" @submit="busy = true">
+                @csrf
+                <button type="submit" class="btn-secondary" title="{{ __('admin.billing_check_hint') }}" :disabled="busy">{{ __('admin.billing_check') }}</button>
+            </form>
+            <a href="{{ route('admin.accounting.exports') }}" class="btn-secondary">{{ __('admin.nav_accounting_exports') }}</a>
+        </div>
     </x-admin-heading>
 
+    @if($testMode)
+        <p class="card mb-6 border-l-4 border-l-amber-500 p-4 text-sm">{{ __('admin.billing_test_totals') }}</p>
+    @endif
+
     <div class="mb-6 grid gap-3 sm:grid-cols-3">
-        <x-admin-stat :label="__('admin.billing_stat_received')" :value="$money($stats['received'])" :note="__('admin.billing_this_month')" />
-        <x-admin-stat :label="__('admin.billing_stat_refunded')" :value="$money($stats['refunded'])" :note="__('admin.billing_this_month')" />
+        <x-admin-stat :label="__('admin.billing_stat_received')" :value="$money($stats['received'])" :note="$testMode ? __('admin.billing_this_month_test') : __('admin.billing_this_month')" />
+        <x-admin-stat :label="__('admin.billing_stat_refunded')" :value="$money($stats['refunded'])" :note="$testMode ? __('admin.billing_this_month_test') : __('admin.billing_this_month')" />
         <x-admin-stat :label="__('admin.billing_stat_waiting')" :value="$money($stats['waiting'])" :note="trans_choice('admin.billing_stat_waiting_note', $proformas->count(), ['count' => $proformas->count()])" />
     </div>
 
