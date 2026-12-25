@@ -38,7 +38,7 @@
     var lastEvents = [];
     var requestId = 0;
     var calendar = null;
-    var summaryMode = false;
+    var summaryMode = true;
     var currentView = 'dayGridMonth';
 
     function parseIso(iso) {
@@ -472,6 +472,7 @@
     }, true);
 
     calendar.render();
+    applySummaryMode();
     requestAnimationFrame(paintTotal);
 
     document.getElementById('schedule-new').addEventListener('click', function () {

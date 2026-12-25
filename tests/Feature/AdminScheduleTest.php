@@ -36,6 +36,7 @@ class AdminScheduleTest extends TestCase
             ->assertSee('dayGridMonth', false)
             ->assertSee('dayGridWeek', false)
             ->assertSee('summary', false)
+            ->assertSee('is-summary', false)
             ->assertDontSee('listMonth', false)
             ->assertSee('schedule-modal-body', false)
             ->assertSee('schedule-total-paid', false)

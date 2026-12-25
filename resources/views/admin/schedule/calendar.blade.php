@@ -25,7 +25,7 @@
     ];
 @endphp
 
-<div class="schedule-board card p-4" id="schedule-board">
+<div class="schedule-board card p-4 is-summary" id="schedule-board">
     <div class="mb-4 flex flex-wrap items-center justify-end gap-3">
         <button type="button" class="btn-primary" id="schedule-new">{{ __('admin.schedule_new') }}</button>
     </div>
