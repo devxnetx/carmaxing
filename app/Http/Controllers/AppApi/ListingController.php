@@ -13,6 +13,7 @@ use App\Services\ListingBidService;
 use App\Services\ListingSearchService;
 use App\Services\NewestListingsService;
 use App\Services\ProductEvents;
+use App\Services\WiderSearch;
 use App\Support\ActingProfile;
 use App\Support\AppApi\ListingPayload;
 use Illuminate\Http\JsonResponse;
@@ -65,6 +66,13 @@ class ListingController extends Controller
                 ...$pinned->map(fn (Listing $listing) => ListingPayload::card($listing, isset($favorited[$listing->id])))->all(),
                 ...$payload['data'],
             ];
+        }
+
+        if ($page->total() === 0) {
+            $payload['wider'] = array_map(
+                fn (array $search) => ['key' => $search['key'], 'label' => $search['label'], 'count' => $search['count']],
+                app(WiderSearch::class)->suggestions($request),
+            );
         }
 
         return response()->json($payload);

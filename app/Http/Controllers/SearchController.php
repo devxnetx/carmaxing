@@ -12,6 +12,7 @@ use App\Services\ProductEvents;
 use App\Services\SearchFilterHelper;
 use App\Services\SearchHistoryService;
 use App\Services\TenderSearchService;
+use App\Services\WiderSearch;
 use App\Support\CatalogCache;
 use App\Support\LastPage;
 use App\Support\LocationCatalog;
@@ -114,6 +115,7 @@ class SearchController extends Controller
             'favoritedIds' => $favoritedIds,
             'searchSeo' => $searchSeo,
             'viewMode' => $viewMode,
+            'widerSearches' => $listings->isEmpty() ? app(WiderSearch::class)->suggestions($request) : [],
         ]));
     }
 

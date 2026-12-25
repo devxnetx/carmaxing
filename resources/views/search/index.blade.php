@@ -29,7 +29,17 @@
     />
 
     @if($listings->isEmpty())
-        <div class="card mt-6 p-12 text-center text-[var(--color-text-muted)]">{{ __('messages.no_results') }}</div>
+        <div class="card mt-6 px-5 py-10 text-center sm:p-12">
+            <p class="text-[var(--color-text-muted)]">{{ __('messages.no_results') }}</p>
+            @if($widerSearches !== [])
+                <p class="mt-4 font-semibold">{{ __('messages.wider_title') }}</p>
+                <div class="mt-3 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
+                    @foreach($widerSearches as $wider)
+                        <a href="{{ route('search', $wider['filters']) }}" class="btn-secondary w-full sm:w-auto">{{ $wider['label'] }} ({{ number_format($wider['count']) }})</a>
+                    @endforeach
+                </div>
+            @endif
+        </div>
     @elseif($viewMode === 'grid')
         <div class="listing-cards-grid mt-4">
             <x-listing-card-loop :listings="$promoted" :favorited-ids="$favoritedIds" />

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\ListingStatus;
 use App\Models\Company;
 use App\Models\Listing;
+use App\Models\Region;
 use App\Models\User;
 use App\Models\VehicleBrand;
 use App\Models\VehicleFeature;
@@ -135,6 +136,31 @@ class SearchCorrectionsTest extends TestCase
         $this->get(route('search.form', ['price_to' => 10000, 'include_unpriced' => 1]))
             ->assertOk()
             ->assertSee(__('messages.search_include_unpriced'));
+    }
+
+    #[Test]
+    public function test_an_empty_search_offers_wider_searches_that_have_cars(): void
+    {
+        [$sofia, $varna] = collect(['Sofia', 'Varna'])->map(fn ($name) => Region::query()->create(['name_bg' => $name, 'name_en' => $name, 'slug' => strtolower($name)]))->all();
+        $this->listing('Varna diesel', ['region_id' => $varna->id, 'city' => 'Varna', 'country_code' => 'BG']);
+        $this->listing('Sofia petrol', ['region_id' => $sofia->id, 'city' => 'Sofia', 'country_code' => 'BG', 'fuel_type' => 'petrol']);
+
+        $filters = ['location_type' => 'bg', 'region_id' => $sofia->id, 'city' => 'Sofia', 'fuel_type' => ['diesel'], 'price_to' => 20000];
+
+        $this->getJson('/api/app/listings?'.http_build_query($filters))
+            ->assertOk()
+            ->assertJsonPath('wider.*.key', ['place', 'fuel'])
+            ->assertJsonPath('wider.0.count', 1);
+
+        $this->get(route('search', $filters))
+            ->assertOk()
+            ->assertSee(__('messages.wider_place').' (1)')
+            ->assertSee(e(route('search', ['location_type' => 'bg', 'fuel_type' => ['diesel'], 'price_to' => 20000])), false)
+            ->assertSee(__('messages.wider_fuel').' (1)')
+            ->assertDontSee(__('messages.wider_price'));
+
+        $this->get(route('search', ['price_to' => 100]))->assertSee(__('messages.wider_price').' (2)');
+        $this->getJson('/api/app/listings?fuel_type[]=diesel')->assertJsonMissingPath('wider');
     }
 
     #[Test]
