@@ -38,6 +38,12 @@
         </div>
     </div>
 
+    <div class="mt-8">
+        <h2 class="mb-3 text-xl font-bold">{{ __('admin.nav_schedule') }}</h2>
+        <p class="mb-4 text-sm text-[var(--color-text-muted)]">{{ __('admin.schedule_intro') }}</p>
+        @include('admin.schedule.calendar')
+    </div>
+
     <div class="mt-6 grid gap-4 lg:grid-cols-2">
         <x-admin-line-chart :title="__('admin.chart_new_users')" :data="$stats['new_users_chart']" :days="30" />
         <x-admin-line-chart :title="__('admin.chart_new_listings')" :data="$stats['new_listings_chart']" :days="30" />

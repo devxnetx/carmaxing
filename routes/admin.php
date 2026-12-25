@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\ProductFunnelController;
 use App\Http\Controllers\Admin\PromotionActivityController;
 use App\Http\Controllers\Admin\PromotionPlanController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SiteNewsController;
 use App\Http\Controllers\Admin\UserController;
@@ -32,6 +33,11 @@ Route::middleware(['auth', 'onboarding', 'admin'])
         Route::get('/dashboard/{area?}', [DashboardController::class, 'index'])
             ->whereIn('area', ['admin', 'marketing', 'developer', 'sales'])
             ->name('dashboard');
+        Route::get('/schedule', [ScheduleController::class, 'index'])->name('schedule.index');
+        Route::get('/schedule/events', [ScheduleController::class, 'events'])->name('schedule.events');
+        Route::post('/schedule', [ScheduleController::class, 'store'])->name('schedule.store');
+        Route::put('/schedule/{entry}', [ScheduleController::class, 'update'])->whereNumber('entry')->name('schedule.update');
+        Route::delete('/schedule/{entry}', [ScheduleController::class, 'destroy'])->whereNumber('entry')->name('schedule.destroy');
         Route::get('/sales', [PromotionPlanController::class, 'index'])->name('sales');
         Route::get('/sponsorships', [PromotionActivityController::class, 'sponsorships'])->name('sponsorships.index');
         Route::get('/payments', [PromotionActivityController::class, 'payments'])->name('payments.index');

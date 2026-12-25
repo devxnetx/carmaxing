@@ -139,6 +139,7 @@ class AdminPanelTest extends TestCase
             ->assertSee(route('admin.imports.index'), false)
             ->assertSee(route('admin.sales'), false)
             ->assertSee(__('admin.area_marketing'))
+            ->assertSee('flex:0 0 16rem', false)
             ->assertDontSee('sticky top-0 z-20', false);
 
         $this->actingAs($admin)

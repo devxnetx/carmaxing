@@ -13,11 +13,27 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', $adminHeading) — {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        .admin-frame{display:flex;min-height:100vh;align-items:stretch}
+        .admin-sidebar{flex:0 0 16rem;width:16rem;background:var(--color-surface);border-right:1px solid var(--color-border)}
+        .admin-sidebar-col{position:sticky;top:0;display:flex;height:100vh;max-height:100vh;flex-direction:column}
+        .admin-sidebar-col nav{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.25rem}
+        .admin-main{display:flex;min-width:0;flex:1 1 auto;flex-direction:column}
+        .admin-main main{width:100%;min-width:0;flex:1 1 auto;padding:1.5rem 1rem}
+        @media (min-width:1024px){
+            .admin-main main{padding:2rem}
+        }
+        @media (max-width:1023px){
+            .admin-frame{flex-direction:column}
+            .admin-sidebar{flex:none;width:100%;border-right:0;border-bottom:1px solid var(--color-border)}
+            .admin-sidebar-col{position:static;height:auto;max-height:40vh}
+        }
+    </style>
 </head>
 <body class="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
-    <div class="flex min-h-screen">
-        <aside class="w-full shrink-0 border-b border-[var(--color-border)] bg-[var(--color-surface)] lg:w-64 lg:border-r lg:border-b-0">
-            <div class="flex flex-col lg:sticky lg:top-0 lg:h-screen">
+    <div class="admin-frame">
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-col">
                 <div class="flex items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-4">
                     <div class="min-w-0">
                         <a href="{{ route('admin.dashboard') }}" class="text-lg font-bold text-brand-600">{{ $adminHeading }}</a>
@@ -25,7 +41,7 @@
                     </div>
                     <x-theme-switch />
                 </div>
-                <nav class="flex-1 space-y-1 overflow-y-auto p-3">
+                <nav class="p-3">
                     <x-admin-nav />
                 </nav>
                 <div class="border-t border-[var(--color-border)] p-4">
@@ -37,10 +53,10 @@
             </div>
         </aside>
 
-        <div class="flex min-w-0 flex-1 flex-col">
+        <div class="admin-main">
             <x-flash-toasts />
 
-            <main class="w-full min-w-0 flex-1 px-4 py-6 lg:px-8 lg:py-8">
+            <main>
                 @yield('content')
             </main>
         </div>

@@ -29,6 +29,7 @@ class AdminNavigation
                 'icon' => 'dashboard',
                 'url' => route('admin.dashboard'),
                 'items' => [
+                    ['route' => 'admin.schedule.index', 'label' => __('admin.nav_schedule'), 'icon' => 'clock'],
                     ['route' => 'admin.users.index', 'label' => __('admin.nav_users'), 'icon' => 'user'],
                     ['route' => 'admin.listings.index', 'label' => __('admin.nav_listings'), 'icon' => 'list'],
                     ['route' => 'admin.reports.index', 'label' => __('admin.nav_reports'), 'icon' => 'flag'],
@@ -220,6 +221,7 @@ class AdminNavigation
     private static function routeAreas(): array
     {
         return [
+            'admin.schedule' => self::ADMIN,
             'admin.users' => self::ADMIN,
             'admin.listings' => self::ADMIN,
             'admin.reports' => self::ADMIN,
