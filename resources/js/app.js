@@ -481,6 +481,7 @@ Alpine.data('listingPhotos', (existing) => ({
         kind: 'saved',
         id: image.id,
         url: image.url,
+        original_url: image.original_url,
         name: '',
     })),
 
@@ -1122,6 +1123,7 @@ Alpine.data('tenderBidding', (config) => ({
     avatarColors: config.avatarColors || [],
     state: config.initialState,
     bidAmount: config.initialState.minimum_next_bid,
+    bidChosen: false,
     rulesAccepted: Boolean(config.initialState.rules_accepted),
     rulesModalOpen: false,
     rulesModalMode: 'read',
@@ -1191,7 +1193,7 @@ Alpine.data('tenderBidding', (config) => ({
     get bidCountLabel() {
         const count = this.state.bid_count ?? 0;
 
-        return count === 1 ? '1 bid' : `${count} bids`;
+        return (count === 1 ? this.labels.bidCountOne : this.labels.bidCountMany).replace(':count', String(count));
     },
 
     init() {
@@ -1251,7 +1253,12 @@ Alpine.data('tenderBidding', (config) => ({
             bid_history: Array.isArray(data.bid_history) ? [...data.bid_history] : [],
         };
         this.localSecondsRemaining = data.seconds_remaining;
-        this.bidAmount = data.minimum_next_bid;
+        // A refresh keeps the amount the person chose. It only rises when
+        // somebody else has already bid that much.
+        if (!this.bidChosen) {
+            this.bidAmount = data.minimum_next_bid;
+        }
+
         this.snapBidAmount();
 
         if (typeof data.rules_accepted === 'boolean') {
@@ -1290,6 +1297,7 @@ Alpine.data('tenderBidding', (config) => ({
     increaseBid() {
         const step = Number(this.state.bid_increment ?? 100);
         const min = Number(this.state.minimum_next_bid ?? 0);
+        this.bidChosen = true;
         this.bidAmount = Math.max(min, Number(this.bidAmount || min) + step);
         this.snapBidAmount();
     },
@@ -1297,6 +1305,7 @@ Alpine.data('tenderBidding', (config) => ({
     decreaseBid() {
         const step = Number(this.state.bid_increment ?? 100);
         const min = Number(this.state.minimum_next_bid ?? 0);
+        this.bidChosen = true;
         this.bidAmount = Math.max(min, Number(this.bidAmount || min) - step);
         this.snapBidAmount();
     },
@@ -1421,9 +1430,10 @@ Alpine.data('tenderBidding', (config) => ({
                 return;
             }
 
+            this.bidChosen = false;
             this.applyState(data.state);
         } catch {
-            this.error = 'Request failed';
+            this.error = this.labels.requestFailed;
         } finally {
             this.loading = false;
         }
@@ -1453,9 +1463,10 @@ Alpine.data('tenderBidding', (config) => ({
                 return;
             }
 
+            this.bidChosen = false;
             this.applyState(data.state);
         } catch {
-            this.error = 'Request failed';
+            this.error = this.labels.requestFailed;
         } finally {
             this.loading = false;
         }
@@ -1592,19 +1603,13 @@ Alpine.data('compareButton', (listingSlug, addUrl) => ({
     },
 }));
 
-Alpine.data('compareTray', (compareUrl, stateUrl) => ({
+Alpine.data('compareTray', (compareUrl, stateUrl, labels) => ({
     count: 0,
     compareUrl,
     stateUrl,
 
     get label() {
-        return this.count === 1
-            ? document.documentElement.lang.startsWith('bg')
-                ? '1 обява за сравнение'
-                : '1 car to compare'
-            : document.documentElement.lang.startsWith('bg')
-              ? `${this.count} обяви за сравнение`
-              : `${this.count} cars to compare`;
+        return (this.count === 1 ? labels.one : labels.many).replace(':count', String(this.count));
     },
 
     async init() {
@@ -1675,10 +1680,10 @@ Alpine.data('phoneReveal', (config) => ({
     handleClick() {
         if (!this.revealed) {
             this.revealed = true;
+            trackPhoneClick(this.trackUrl);
             return;
         }
 
-        trackPhoneClick(this.trackUrl);
         window.location.href = `tel:${this.tel}`;
     },
 }));
@@ -1793,7 +1798,8 @@ function initDealersMap() {
 
     const center = JSON.parse(container.dataset.center || '{}');
     const markers = JSON.parse(container.dataset.markers || '[]');
-    const listingsLabel = container.dataset.listingsLabel || 'listings';
+    const listingsLabel = container.dataset.listingsLabel;
+    const listingLabel = container.dataset.listingLabel;
 
     const map = window.L.map(container).setView([center.lat, center.lng], center.zoom || 8);
 
@@ -1805,7 +1811,7 @@ function initDealersMap() {
     const group = window.L.featureGroup();
 
     markers.forEach((marker) => {
-        const listingsText = `${new Intl.NumberFormat().format(marker.listings)} ${listingsLabel}`;
+        const listingsText = `${new Intl.NumberFormat().format(marker.listings)} ${marker.listings === 1 ? listingLabel : listingsLabel}`;
         const verifiedBadge = marker.verified ? ' ✓' : '';
         const cityLine = marker.city ? `<br><span class="text-sm">${marker.city}</span>` : '';
 

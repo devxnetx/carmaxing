@@ -104,7 +104,7 @@
                             <x-admin-listing-thumb :listing="$listing" />
                             <div class="min-w-0">
                                 <a href="{{ route('admin.listings.edit', $listing) }}" class="truncate font-medium hover:text-brand-600">{{ $listing->title }}</a>
-                                <div class="text-xs text-[var(--color-text-muted)]">{{ $listing->user?->name }} · {{ $listing->status->value }}</div>
+                                <div class="text-xs text-[var(--color-text-muted)]">{{ $listing->user?->name }} · {{ __('messages.listing_status_'.$listing->status->value) }}</div>
                             </div>
                         </div>
                         <a href="{{ route('listings.show', $listing) }}" class="shrink-0 text-xs text-brand-600 hover:underline" target="_blank">{{ __('admin.view') }}</a>
@@ -122,10 +122,10 @@
                     <div class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                         <div class="min-w-0">
                             <a href="{{ route('admin.users.show', $user) }}" class="truncate font-medium hover:text-brand-600">{{ $user->name }}</a>
-                            <div class="truncate text-xs text-[var(--color-text-muted)]">{{ $user->email }} · {{ $user->account_type?->value }}</div>
+                            <div class="truncate text-xs text-[var(--color-text-muted)]">{{ $user->email }} · {{ $user->account_type ? __('messages.account_'.$user->account_type->value) : '' }}</div>
                         </div>
                         @if($user->isAdmin())
-                            <span class="shrink-0 rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-medium text-brand-700 dark:bg-brand-950 dark:text-brand-300">Admin</span>
+                            <span class="shrink-0 rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-medium text-brand-700 dark:bg-brand-950 dark:text-brand-300">{{ __('admin.badge_admin') }}</span>
                         @endif
                     </div>
                 @endforeach

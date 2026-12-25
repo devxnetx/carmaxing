@@ -126,6 +126,9 @@
                         'statusActive' => __('tenders.bid_status_active_short'),
                         'statusOutbid' => __('tenders.bid_status_outbid_short'),
                         'statusWon' => __('tenders.bid_status_won_short'),
+                        'bidCountOne' => trans_choice('tenders.bid_count', 1, ['count' => ':count']),
+                        'bidCountMany' => trans_choice('tenders.bid_count', 2, ['count' => ':count']),
+                        'requestFailed' => __('messages.request_failed'),
                         'bidTooLow' => __('tenders.bid_too_low', ['min' => ':min']),
                     ],
                 ]))"

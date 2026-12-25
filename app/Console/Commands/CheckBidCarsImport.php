@@ -30,7 +30,7 @@ class CheckBidCarsImport extends Command
             ->get();
 
         foreach ($admins as $admin) {
-            Mail::to($admin->email)->send(new BidCarsImportOverdueMail($last->completed_at));
+            Mail::to($admin)->send(new BidCarsImportOverdueMail($last->completed_at));
         }
 
         $last->update(['stale_alerted_at' => now()]);

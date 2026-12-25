@@ -1,5 +1,5 @@
 <div
-    x-data="compareTray('{{ route('compare.index') }}', '{{ route('compare.state') }}')"
+    x-data="compareTray(@js(route('compare.index')), @js(route('compare.state')), @js(['one' => trans_choice('messages.compare_count', 1, ['count' => ':count']), 'many' => trans_choice('messages.compare_count', 2, ['count' => ':count'])]))"
     x-init="init()"
     x-show="count > 0"
     x-cloak

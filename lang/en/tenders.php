@@ -98,4 +98,8 @@ return [
         'Bidding periods run from 1 day up to 2 weeks, set by the seller.',
         'When bidding ends, the seller may accept a bid that meets any stated minimum price.',
     ],
+    'status_active' => 'Active',
+    'status_ended' => 'Ended',
+    'status_awarded' => 'Awarded',
+    'status_cancelled' => 'Cancelled',
 ];

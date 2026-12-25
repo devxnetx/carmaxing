@@ -26,15 +26,20 @@ class SettingsController extends Controller
 
     public function update(Request $request)
     {
-        $data = $request->validate([
-            'locale' => ['required', 'in:bg,en'],
-            'phone' => ['nullable', 'string', new BulgarianPhoneLocal],
-        ]);
-
         $user = $request->user();
-        $data['phone'] = filled($data['phone'] ?? null)
-            ? PhoneNumber::fromLocalPart($data['phone'])
-            : null;
+        $rules = ['locale' => ['required', 'in:bg,en']];
+
+        // Only private accounts have the phone field in this form.
+        if ($user->isPrivate()) {
+            $rules['phone'] = ['nullable', 'string', new BulgarianPhoneLocal];
+        }
+
+        $data = $request->validate($rules);
+
+        if (array_key_exists('phone', $data)) {
+            $data['phone'] = filled($data['phone']) ? PhoneNumber::fromLocalPart($data['phone']) : null;
+        }
+
         $user->update($data);
 
         cookie()->queue('locale', $data['locale'], 60 * 24 * 365);

@@ -32,11 +32,11 @@
                 <td class="px-4 py-3">
                     <a href="{{ route('admin.users.show', $user) }}" class="font-medium hover:text-brand-600">{{ $user->name }}</a>
                     @if($user->isAdmin())
-                        <span class="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-medium text-brand-700 dark:bg-brand-950 dark:text-brand-300">Admin</span>
+                        <span class="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-medium text-brand-700 dark:bg-brand-950 dark:text-brand-300">{{ __('admin.badge_admin') }}</span>
                     @endif
                 </td>
                 <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $user->email }}</td>
-                <td class="px-4 py-3">{{ $user->account_type?->value }}</td>
+                <td class="px-4 py-3">{{ $user->account_type ? __('messages.account_'.$user->account_type->value) : '' }}</td>
                 <td class="px-4 py-3">{{ $user->listings_count }}</td>
                 <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $user->created_at?->format('d.m.Y') }}</td>
                 <td class="px-4 py-3 text-right">

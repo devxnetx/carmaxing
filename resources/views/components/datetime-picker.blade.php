@@ -16,7 +16,7 @@
         x-ref="display"
         type="text"
         class="input pr-10"
-        placeholder="dd.mm.yyyy hh:mm"
+        placeholder="{{ __('messages.datetime_placeholder') }}"
         autocomplete="off"
         @keydown.enter.prevent="commitTyped()"
     >

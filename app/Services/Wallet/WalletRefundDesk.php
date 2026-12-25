@@ -68,7 +68,7 @@ class WalletRefundDesk
         $refund->load('invoice');
 
         try {
-            Mail::to($invoice->customer_email)->send(new WithdrawalMail($refund));
+            Mail::to($invoice->customer_email)->locale($invoice->user?->preferredLocale() ?? 'bg')->send(new WithdrawalMail($refund));
         } catch (\Throwable $exception) {
             report($exception);
             StripeAlert::notify('withdrawal_mail_failed', 'refund-'.$refund->id, 'Потвърждението за отказ по фактура '.$invoice->number.' не беше изпратено. Изпратете го на клиента днес.', (int) $invoice->user_id, $invoice->id);

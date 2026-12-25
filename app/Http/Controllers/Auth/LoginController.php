@@ -141,13 +141,14 @@ class LoginController extends Controller
         $user = User::query()->create([
             'name' => Str::headline(str_replace(['.', '_', '-'], ' ', $local)),
             'email' => $email,
+            'locale' => app()->getLocale(),
             'email_verified_at' => now(),
             ...app(Attribution::class)->columns(),
         ]);
         app(ProductEvents::class)->record(ProductEvents::ACCOUNT, null, $user->id, 'web');
 
         try {
-            Mail::to($user->email)->send(new WelcomeMail($user));
+            Mail::to($user)->send(new WelcomeMail($user));
         } catch (\Throwable) {
         }
 

@@ -54,6 +54,7 @@ use App\Http\Controllers\WithdrawalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/android', AndroidDownloadController::class)->name('android.download');
+Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [SitemapController::class, 'xml'])->name('sitemap');
 Route::get('/sitemap', [SitemapController::class, 'html'])->name('sitemap.page');
 

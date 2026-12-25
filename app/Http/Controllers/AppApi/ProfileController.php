@@ -140,12 +140,9 @@ class ProfileController extends Controller
         }
 
         $data = $request->validate($rules);
-        if ($user->isPrivate()) {
-            $data['phone'] = filled($data['phone'] ?? null)
-                ? PhoneNumber::fromLocalPart($data['phone'])
-                : null;
-        } else {
-            unset($data['phone']);
+
+        if (array_key_exists('phone', $data)) {
+            $data['phone'] = filled($data['phone']) ? PhoneNumber::fromLocalPart($data['phone']) : null;
         }
 
         $user->update($data);
@@ -270,7 +267,7 @@ class ProfileController extends Controller
 
     private function readyToPublish(Request $request): void
     {
-        abort_unless($request->user()->onboarding_completed_at, 403, 'Завършете профила преди да публикувате.');
+        abort_unless($request->user()->onboarding_completed_at, 403, __('messages.onboarding_required'));
     }
 
     private function vinConflict(Request $request, ?int $exceptId, bool $publishing): ?JsonResponse

@@ -54,7 +54,7 @@ class SavedSearchAlertService
                         continue;
                     }
 
-                    Mail::to($search->user->email)->send(new SavedSearchAlertMail(
+                    Mail::to($search->user)->send(new SavedSearchAlertMail(
                         $search,
                         max(0, $count - $search->last_match_count),
                         $count,

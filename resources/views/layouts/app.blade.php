@@ -57,7 +57,7 @@
     <title>{{ $socialTitle }}</title>
     <meta name="description" content="{{ $socialDescription }}">
     <link rel="canonical" href="{{ $socialUrl }}">
-    <link rel="sitemap" type="application/xml" title="Sitemap" href="{{ route('sitemap') }}">
+    <link rel="sitemap" type="application/xml" title="{{ __('messages.sitemap') }}" href="{{ route('sitemap') }}">
     <x-seo.social-meta
         :title="$socialTitle"
         :description="$socialDescription"

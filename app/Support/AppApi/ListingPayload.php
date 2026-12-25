@@ -15,6 +15,7 @@ use App\Support\LocationCatalog;
 use App\Support\Money;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\URL;
 
 class ListingPayload
 {
@@ -154,6 +155,9 @@ class ListingPayload
             'images' => $listing->images->map(fn (ListingImage $image) => [
                 'id' => $image->id,
                 'url' => PublicUrl::storage($image->url('thumb')),
+                'original_url' => $image->path_original
+                    ? PublicUrl::page(URL::temporarySignedRoute('app.photos.original', now()->addHours(12), ['image' => $image->id], absolute: false))
+                    : null,
             ])->values()->all(),
         ];
     }

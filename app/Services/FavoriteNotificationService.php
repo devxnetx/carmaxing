@@ -17,7 +17,7 @@ class FavoriteNotificationService
         $listing->loadMissing(['brand', 'model.parent']);
 
         foreach ($this->favoritingUsers($listing) as $user) {
-            Mail::to($user->email)->send(new FavoriteListingArchivedMail($listing, $user));
+            Mail::to($user)->send(new FavoriteListingArchivedMail($listing, $user));
         }
     }
 
@@ -26,7 +26,7 @@ class FavoriteNotificationService
         $listing->loadMissing(['brand', 'model.parent']);
 
         foreach ($this->favoritingUsers($listing) as $user) {
-            Mail::to($user->email)->send(new FavoriteListingPriceChangeMail($listing, $change, $user));
+            Mail::to($user)->send(new FavoriteListingPriceChangeMail($listing, $change, $user));
         }
     }
 

@@ -24,7 +24,7 @@
             @endif
             <x-photo-deal :listing="$listing" />
             @if($photoCount > 0)
-                <span class="photo-label photo-label-count">{{ __('messages.photo_count_short', ['count' => $photoCount]) }}</span>
+                <span class="photo-label photo-label-count">{{ trans_choice('messages.photo_count_short', $photoCount) }}</span>
             @endif
         </div>
 

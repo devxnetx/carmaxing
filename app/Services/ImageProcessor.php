@@ -184,8 +184,9 @@ class ImageProcessor
                 imagealphablending($clean, false);
                 imagesavealpha($clean, true);
                 imagecopy($clean, $resized, 0, 0, 0, 0, imagesx($resized), imagesy($resized));
-                $originalPath = "{$directory}/{$basename}_original.webp";
-                $this->storeWebp($disk, $originalPath, $clean, $config['quality']);
+                // A name of its own, so the public photo gives no hint about it.
+                $originalPath = "{$directory}/".Str::uuid()->toString().'.webp';
+                $this->storeWebp(Storage::disk('originals'), $originalPath, $clean, $config['quality'], 'private');
                 imagedestroy($clean);
             }
 
@@ -274,7 +275,7 @@ class ImageProcessor
         return $canvas;
     }
 
-    private function storeWebp($disk, string $relative, \GdImage $image, int $quality): void
+    private function storeWebp($disk, string $relative, \GdImage $image, int $quality, string $visibility = 'public'): void
     {
         $temp = tempnam(sys_get_temp_dir(), 'webp');
 
@@ -283,7 +284,9 @@ class ImageProcessor
                 throw new RuntimeException('Failed to encode image.');
             }
 
-            $disk->put($relative, file_get_contents($temp), ['visibility' => 'public']);
+            if (! $disk->put($relative, file_get_contents($temp), ['visibility' => $visibility])) {
+                throw new RuntimeException('Failed to store image.');
+            }
         } finally {
             @unlink($temp);
         }

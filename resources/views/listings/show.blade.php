@@ -180,7 +180,7 @@
                     __('messages.registration_type') => ListingPresenter::registrationLabel($listing->registration_type),
                     __('messages.condition') => $listing->condition === 'new' ? __('messages.condition_new') : ($listing->condition === 'used' ? __('messages.condition_used') : null),
                     __('messages.vin') => $listing->vin,
-                    __('messages.wltp_consumption') => $listing->wltp_consumption ? $listing->wltp_consumption.' l/100km' : null,
+                    __('messages.wltp_consumption') => $listing->wltp_consumption ? $listing->wltp_consumption.' '.__('messages.consumption_unit') : null,
                     __('messages.battery_capacity') => $listing->battery_capacity_kwh ? $listing->battery_capacity_kwh.' kWh' : null,
                     __('messages.warranty') => $listing->warranty_until?->format('d.m.Y'),
                     __('messages.first_registration') => $listing->first_registration_date?->format('d.m.Y'),

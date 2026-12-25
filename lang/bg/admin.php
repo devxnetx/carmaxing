@@ -579,4 +579,12 @@ return [
     'bank_mode_off_hint' => 'Клиентите плащат само с карта.',
     'accountant_section' => 'Счетоводител',
     'accounting_auto_send' => 'Изпращай пакета автоматично на 1-во число',
+    'run_status_pending' => 'Чака',
+    'run_status_running' => 'В ход',
+    'run_status_completed' => 'Завършен',
+    'run_status_failed' => 'Неуспешен',
+    'report_status_pending' => 'Чака',
+    'report_status_resolved' => 'Решен',
+    'report_status_dismissed' => 'Отхвърлен',
+    'badge_admin' => 'Админ',
 ];

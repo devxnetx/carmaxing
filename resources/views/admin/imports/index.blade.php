@@ -22,7 +22,7 @@
             <select name="status" class="input">
                 <option value="">{{ __('admin.all') }}</option>
                 @foreach(['pending', 'running', 'completed', 'failed'] as $status)
-                    <option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>
+                    <option value="{{ $status }}" @selected(request('status') === $status)>{{ __('admin.run_status_'.$status) }}</option>
                 @endforeach
             </select>
         </div>
@@ -40,7 +40,7 @@
                         'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200' => $import->status === 'completed',
                         'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200' => $import->status === 'failed',
                         'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200' => in_array($import->status, ['pending', 'running']),
-                    ])>{{ $import->status }}</span>
+                    ])>{{ __('admin.run_status_'.$import->status) }}</span>
                 </td>
                 <td class="px-4 py-3">{{ $import->total_found ?? '—' }}</td>
                 <td class="px-4 py-3">{{ $import->created_count }}</td>

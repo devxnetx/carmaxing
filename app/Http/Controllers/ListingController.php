@@ -149,9 +149,22 @@ class ListingController extends Controller
     {
         abort_unless(ActingProfile::managesListing(auth()->user(), $listing) || auth()->user()?->isAdmin(), 403);
         abort_unless((int) $image->listing_id === (int) $listing->id, 404);
-        abort_unless(is_string($image->path_original) && $image->path_original !== '', 404);
 
-        return Storage::disk('public')->download($image->path_original, 'original.webp');
+        return $this->downloadOriginal($image);
+    }
+
+    /** The phone app opens this in a browser without a session. The signed address, made only for people who manage the ad, is the permission. */
+    public function signedOriginalPhoto(ListingImage $image)
+    {
+        return $this->downloadOriginal($image);
+    }
+
+    private function downloadOriginal(ListingImage $image)
+    {
+        $disk = Storage::disk('originals');
+        abort_unless($image->path_original && $disk->exists($image->path_original), 404);
+
+        return $disk->download($image->path_original, 'original.webp');
     }
 
     public function archive(Request $request, Listing $listing)

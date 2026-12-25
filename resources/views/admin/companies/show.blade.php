@@ -39,7 +39,7 @@
                     @forelse($recentListings as $listing)
                         <div class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                             <a href="{{ route('admin.listings.edit', $listing) }}" class="font-medium hover:text-brand-600">{{ $listing->title }}</a>
-                            <span class="text-xs text-[var(--color-text-muted)]">{{ $listing->status->value }}</span>
+                            <span class="text-xs text-[var(--color-text-muted)]">{{ __('messages.listing_status_'.$listing->status->value) }}</span>
                         </div>
                     @empty
                         <p class="text-sm text-[var(--color-text-muted)]">{{ __('admin.no_listings') }}</p>

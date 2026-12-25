@@ -145,6 +145,7 @@ class SocialAuthController extends Controller
             $user = User::query()->create([
                 'name' => $socialUser->getName() ?? $socialUser->getNickname() ?? 'User',
                 'email' => $socialUser->getEmail(),
+                'locale' => app()->getLocale(),
                 'email_verified_at' => now(),
                 ...app(Attribution::class)->columns(),
             ]);
@@ -164,7 +165,7 @@ class SocialAuthController extends Controller
 
         if ($isNewUser && $user->email) {
             try {
-                Mail::to($user->email)->send(new WelcomeMail($user));
+                Mail::to($user)->send(new WelcomeMail($user));
             } catch (\Throwable $exception) {
                 report($exception);
             }

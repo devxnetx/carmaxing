@@ -25,7 +25,7 @@
                 @elseif($tender->status === \App\Enums\TenderStatus::Awarded)
                     {{ __('tenders.awarded') }}
                 @else
-                    {{ $tender->status->value }}
+                    {{ __('tenders.status_'.$tender->status->value) }}
                 @endif
             </div>
         </div>

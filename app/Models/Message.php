@@ -39,8 +39,8 @@ class Message extends Model
         }
 
         return match ($this->attachments->first()?->kind) {
-            'video' => 'Видео',
-            'image' => 'Снимка',
+            'video' => __('messages.chat_preview_video'),
+            'image' => __('messages.chat_preview_photo'),
             default => '',
         };
     }

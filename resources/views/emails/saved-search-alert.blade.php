@@ -6,7 +6,7 @@
 <body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #0f172a;">
     <p>{{ __('messages.saved_search_alert_greeting', ['name' => $savedSearch->user->name]) }}</p>
     @if($newMatches > 0)
-        <p>{{ __('messages.saved_search_alert_body', [
+        <p>{{ trans_choice('messages.saved_search_alert_body', $newMatches, [
             'name' => $savedSearch->name,
             'new' => $newMatches,
             'total' => $totalMatches,

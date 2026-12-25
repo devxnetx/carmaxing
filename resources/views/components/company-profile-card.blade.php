@@ -72,7 +72,7 @@
                         @php $dealerTrust = app(\App\Services\DealerTrust::class)->forCompany($company); @endphp
                         @if($dealerTrust)
                             <span class="text-sm text-[var(--color-text-muted)]">{{ __('messages.dealer_reply_rate', ['rate' => $dealerTrust['reply_rate']]) }}</span>
-                            <span class="text-sm text-[var(--color-text-muted)]">{{ __('messages.dealer_sold_year', ['count' => $dealerTrust['sold_count']]) }}</span>
+                            <span class="text-sm text-[var(--color-text-muted)]">{{ trans_choice('messages.dealer_sold_year', $dealerTrust['sold_count']) }}</span>
                         @endif
                     </div>
                 </div>
@@ -104,7 +104,7 @@
                 @endif
                 @if($company->email)
                     <div>
-                        <div class="text-[var(--color-text-muted)]">Email</div>
+                        <div class="text-[var(--color-text-muted)]">{{ __('messages.email') }}</div>
                         <a href="mailto:{{ $company->email }}" class="mt-1 block font-medium text-brand-600 hover:underline">{{ $company->email }}</a>
                     </div>
                 @endif

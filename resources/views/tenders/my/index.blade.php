@@ -43,7 +43,7 @@
                                 @elseif($tender->status === \App\Enums\TenderStatus::Awarded)
                                     {{ __('tenders.awarded') }}
                                 @else
-                                    {{ $tender->status->value }}
+                                    {{ __('tenders.status_'.$tender->status->value) }}
                                 @endif
                             </td>
                             <td class="px-3 py-3 font-medium">

@@ -64,7 +64,7 @@ class ChatController extends Controller
 
         $body = trim((string) ($data['body'] ?? ''));
         if ($body === '' && isset($data['prompt'])) {
-            $body = ListingChat::PROMPTS[$data['prompt']];
+            $body = ListingChat::prompts()[$data['prompt']];
         }
 
         $conversation = $this->chat->start(

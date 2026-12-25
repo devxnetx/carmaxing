@@ -21,7 +21,7 @@
                 <div class="font-medium">{{ __('admin.lead_extraction_in_progress') }}</div>
                 <div class="mt-1 text-xs">
                     {{ $activeRun->city_label ?: $activeRun->source_url }}
-                    · {{ __('admin.status') }}: {{ $activeRun->status }}
+                    · {{ __('admin.status') }}: {{ __('admin.run_status_'.$activeRun->status) }}
                     @if($activeRun->total_pages)
                         · {{ __('admin.page') }} {{ $activeRun->current_page }}/{{ $activeRun->total_pages }}
                     @endif
@@ -49,14 +49,14 @@
             </div>
             <div class="flex flex-wrap gap-3">
                 <button type="submit" class="btn-primary text-sm" @disabled($activeRun)>{{ __('admin.start_extraction') }}</button>
-                <form method="POST" action="{{ route('admin.leads.refresh-counts') }}">
-                    @csrf
-                    @if(request('city'))
-                        <input type="hidden" name="city" value="{{ request('city') }}">
-                    @endif
-                    <button type="submit" class="btn-secondary text-sm">{{ __('admin.refresh_car_counts') }}</button>
-                </form>
+                <button type="submit" form="refresh-car-counts" class="btn-secondary text-sm">{{ __('admin.refresh_car_counts') }}</button>
             </div>
+        </form>
+        <form id="refresh-car-counts" method="POST" action="{{ route('admin.leads.refresh-counts') }}">
+            @csrf
+            @if(request('city'))
+                <input type="hidden" name="city" value="{{ request('city') }}">
+            @endif
         </form>
 
         @if($recentRuns->isNotEmpty())
@@ -78,7 +78,7 @@
                                 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200' => $run->status === 'completed',
                                 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200' => $run->status === 'failed',
                                 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200' => in_array($run->status, ['pending', 'running']),
-                            ])>{{ $run->status }}</span>
+                            ])>{{ __('admin.run_status_'.$run->status) }}</span>
                         </div>
                     @endforeach
                 </div>
@@ -149,15 +149,18 @@
                 <td class="px-4 py-3 font-medium">{{ number_format($lead->listings_count) }}</td>
                 <td class="px-4 py-3">{{ $lead->phone ?: '—' }}</td>
                 <td class="px-4 py-3">
+                    {{-- Only the row that failed keeps what was typed. --}}
+                    @php $failedLead = $errors->has('email') && (int) old('lead_id') === (int) $lead->id; @endphp
                     <form method="POST" action="{{ route('admin.leads.update', $lead) }}" class="relative max-w-[10rem]">
                         @csrf
                         @method('PUT')
+                        <input type="hidden" name="lead_id" value="{{ $lead->id }}">
                         <input
                             type="email"
                             name="email"
                             class="input w-full min-w-[8rem] py-1.5 pr-8 text-xs"
                             placeholder="{{ __('admin.lead_email_placeholder') }}"
-                            value="{{ old('email', $lead->email) }}"
+                            value="{{ $failedLead ? old('email') : $lead->email }}"
                         >
                         <button
                             type="submit"
@@ -167,6 +170,9 @@
                             <x-icon name="save" class="h-4 w-4" />
                         </button>
                     </form>
+                    @if($failedLead)
+                        <p class="mt-1 text-xs text-red-600">{{ $errors->first('email') }}</p>
+                    @endif
                 </td>
                 <td class="px-4 py-3">
                     @if($lead->contacted_status->value === 'email_sent')

@@ -55,12 +55,14 @@ class WalletTopupService
         $return = $this->returns->appReturnUrl($returnUrl);
         $topup = $this->open($user, $netCents, WalletTopup::CARD, $details, $startNow);
 
+        // Stripe shows the page in the language of the account.
+        $locale = $user->preferredLocale();
         $lines = [
-            ['name' => 'Зареждане на баланс CARMAXING', 'amount' => (int) $topup->net_cents],
+            ['name' => __('messages.wallet_checkout_line', [], $locale), 'amount' => (int) $topup->net_cents],
         ];
 
         if ($topup->vat_cents > 0) {
-            $lines[] = ['name' => 'ДДС '.$topup->vat_rate.'%', 'amount' => (int) $topup->vat_cents];
+            $lines[] = ['name' => __('messages.wallet_checkout_vat', ['rate' => $topup->vat_rate], $locale), 'amount' => (int) $topup->vat_cents];
         }
 
         $success = route('wallet.success').'?session_id={CHECKOUT_SESSION_ID}';
@@ -494,10 +496,12 @@ class WalletTopupService
     private function emailInvoice(Invoice $invoice): void
     {
         try {
-            Mail::to($invoice->customer_email)->send(new FiscalDocumentMail(
+            $locale = $invoice->user?->preferredLocale() ?? 'bg';
+
+            Mail::to($invoice->customer_email)->locale($locale)->send(new FiscalDocumentMail(
                 $this->documents->invoicePdf($invoice),
                 $this->documents->invoiceName($invoice),
-                __('messages.wallet_invoice_subject', ['number' => $invoice->number]),
+                __('messages.wallet_invoice_subject', ['number' => $invoice->number], $locale),
                 $invoice->customer_type === 'b2c' ? route('payments.withdraw', $invoice) : null,
                 $invoice->withdrawalDeadline()->format('d.m.Y'),
             ));
@@ -512,7 +516,7 @@ class WalletTopupService
     {
         try {
             $topup->loadMissing('user');
-            Mail::to($topup->user->email)->send(new ProformaMail($topup, $this->documents->proformaPdf($topup)));
+            Mail::to($topup->user)->send(new ProformaMail($topup, $this->documents->proformaPdf($topup)));
         } catch (\Throwable $exception) {
             // The customer also sees the pro forma on the page and can download it there.
             report($exception);

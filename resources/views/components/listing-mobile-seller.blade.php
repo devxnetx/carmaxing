@@ -39,7 +39,7 @@
                 <button
                     type="button"
                     x-data="{ revealed: false }"
-                    @click="if (!revealed) { revealed = true; return } window.trackPhoneClick(@js(route('listings.phone-click', $listing))); window.location.href = 'tel:' + @js($tel)"
+                    @click="if (!revealed) { revealed = true; window.trackPhoneClick(@js(route('listings.phone-click', $listing))); return } window.location.href = 'tel:' + @js($tel)"
                     class="listing-seller-btn call"
                     :aria-label="revealed ? @js($display) : @js(__('messages.phone_call_hint'))"
                 >

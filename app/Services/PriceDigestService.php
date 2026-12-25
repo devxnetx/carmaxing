@@ -42,7 +42,7 @@ class PriceDigestService
             ->whereNotNull('email')
             ->chunkById(50, function ($users) use ($changes, &$sent) {
                 foreach ($users as $user) {
-                    Mail::to($user->email)->send(new PriceDigestMail($user, $changes));
+                    Mail::to($user)->send(new PriceDigestMail($user, $changes));
                     $sent++;
                 }
             });

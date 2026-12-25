@@ -11,17 +11,17 @@
             'minutes' => str_pad((string) intdiv($secondsLeft % 3600, 60), 2, '0', STR_PAD_LEFT),
             'seconds' => str_pad((string) ($secondsLeft % 60), 2, '0', STR_PAD_LEFT),
         ];
-        $labels = [
-            'days' => __('messages.auction_days'),
-            'hours' => __('messages.auction_hours'),
-            'minutes' => __('messages.auction_minutes'),
-            'seconds' => __('messages.auction_seconds'),
-        ];
+        // One and many: "1 day", "2 days".
+        $labels = [];
+        foreach (array_keys($parts) as $unit) {
+            $labels[$unit] = [__('messages.auction_'.$unit.'_one'), __('messages.auction_'.$unit)];
+        }
+        $label = fn (string $unit) => $labels[$unit][(int) $parts[$unit] === 1 ? 0 : 1];
         $shortLabels = [
-            'days' => __('messages.auction_days'),
-            'hours' => __('messages.auction_hours_short'),
-            'minutes' => __('messages.auction_minutes_short'),
-            'seconds' => __('messages.auction_seconds_short'),
+            'days' => $labels['days'],
+            'hours' => array_fill(0, 2, __('messages.auction_hours_short')),
+            'minutes' => array_fill(0, 2, __('messages.auction_minutes_short')),
+            'seconds' => array_fill(0, 2, __('messages.auction_seconds_short')),
         ];
         // The two biggest units are enough on a card.
         $shortUnits = match (true) {
@@ -30,10 +30,10 @@
             default => ['minutes', 'seconds'],
         };
         $shortCountdown = collect($shortUnits)
-            ->map(fn ($unit) => ((int) $parts[$unit]).' '.$shortLabels[$unit])
+            ->map(fn ($unit) => ((int) $parts[$unit]).' '.$shortLabels[$unit][(int) $parts[$unit] === 1 ? 0 : 1])
             ->implode(' ');
         $plainCountdown = $secondsLeft > 0
-            ? $parts['days'].' '.$labels['days'].' '.((int) $parts['hours']).' '.$labels['hours'].' '.((int) $parts['minutes']).' '.$labels['minutes'].' '.((int) $parts['seconds']).' '.$labels['seconds']
+            ? collect(array_keys($parts))->map(fn ($unit) => ((int) $parts[$unit]).' '.$label($unit))->implode(' ')
             : __('messages.auction_countdown_ended');
     @endphp
     @if($size === 'plain')
@@ -42,7 +42,7 @@
                 class="auction-clock-plain"
                 data-auction-clock
                 x-data="auctionCountdown(@js($listing->auction_ends_at->toIso8601String()))"
-                x-text="ended ? @js(__('messages.auction_countdown_ended')) : [Number(days), @js($labels['days']), Number(hours), @js($labels['hours']), Number(minutes), @js($labels['minutes']), Number(seconds), @js($labels['seconds'])].join(' ')"
+                x-text="ended ? @js(__('messages.auction_countdown_ended')) : full(@js($labels))"
             >{{ $plainCountdown }}</span>
         @else
             <span class="auction-clock-plain">{{ $plainCountdown }}</span>
@@ -62,10 +62,10 @@
             x-data="auctionCountdown(@js($listing->auction_ends_at->toIso8601String()))"
         >
             <div class="auction-clock-units" x-show="!ended">
-                @foreach($labels as $unit => $label)
+                @foreach($labels as $unit => $forms)
                     <div class="auction-clock-unit">
                         <div class="auction-clock-num" x-text="{{ $unit }}">{{ $parts[$unit] }}</div>
-                        <div class="auction-clock-label">{{ $label }}</div>
+                        <div class="auction-clock-label" x-text="word('{{ $unit }}', @js($labels))">{{ $label($unit) }}</div>
                     </div>
                 @endforeach
             </div>
@@ -177,12 +177,20 @@
                         this.timer = setInterval(() => this.tick(), 1000);
                     }
                 },
+                word(unit, labels) {
+                    return labels[unit][Number(this[unit]) === 1 ? 0 : 1];
+                },
+                full(labels) {
+                    return ['days', 'hours', 'minutes', 'seconds']
+                        .map((unit) => `${Number(this[unit])} ${this.word(unit, labels)}`)
+                        .join(' ');
+                },
                 short(labels) {
                     const units = Number(this.days) > 0
                         ? ['days', 'hours']
                         : Number(this.hours) > 0 ? ['hours', 'minutes'] : ['minutes', 'seconds'];
 
-                    return units.map((unit) => `${Number(this[unit])} ${labels[unit]}`).join(' ');
+                    return units.map((unit) => `${Number(this[unit])} ${this.word(unit, labels)}`).join(' ');
                 },
                 init() {
                     this.$el.addEventListener('auction-ends', (event) => {

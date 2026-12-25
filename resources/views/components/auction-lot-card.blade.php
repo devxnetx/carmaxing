@@ -52,9 +52,9 @@
 
             <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--color-text-muted)]">
                 @if($lot->odometer_km)
-                    <span>{{ number_format($lot->odometer_km) }} km</span>
+                    <span>{{ number_format($lot->odometer_km) }} {{ __('messages.km') }}</span>
                 @elseif($lot->odometer)
-                    <span>{{ number_format($lot->odometer) }} mi</span>
+                    <span>{{ number_format($lot->odometer) }} {{ __('messages.miles_short') }}</span>
                 @endif
                 @if($lot->primary_damage)
                     <span>{{ $lot->primary_damage }}</span>

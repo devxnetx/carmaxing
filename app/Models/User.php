@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AccountType;
 use App\Support\Initials;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements HasLocalePreference
 {
     use HasApiTokens, HasFactory, Notifiable;
 
@@ -61,6 +62,12 @@ class User extends Authenticatable
             'wallet_hold_cents' => 'integer',
             'suspended_at' => 'datetime',
         ];
+    }
+
+    /** Mail sent to the person, not only to the address, goes out in this language. */
+    public function preferredLocale(): string
+    {
+        return $this->locale === 'en' ? 'en' : 'bg';
     }
 
     public function billingProfile(): HasOne

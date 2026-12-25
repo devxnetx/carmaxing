@@ -48,9 +48,9 @@
             </div>
             <p class="listing-row-features">
                 @if($lot->odometer_km)
-                    {{ number_format($lot->odometer_km) }} km
+                    {{ number_format($lot->odometer_km) }} {{ __('messages.km') }}
                 @elseif($lot->odometer)
-                    {{ number_format($lot->odometer) }} mi
+                    {{ number_format($lot->odometer) }} {{ __('messages.miles_short') }}
                 @endif
                 @if($lot->primary_damage)
                     · {{ $lot->primary_damage }}

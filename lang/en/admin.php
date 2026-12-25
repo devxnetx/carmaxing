@@ -579,4 +579,12 @@ return [
     'bank_mode_off_hint' => 'Customers pay by card only.',
     'accountant_section' => 'Accountant',
     'accounting_auto_send' => 'Send the package automatically on the 1st',
+    'run_status_pending' => 'Pending',
+    'run_status_running' => 'Running',
+    'run_status_completed' => 'Completed',
+    'run_status_failed' => 'Failed',
+    'report_status_pending' => 'Pending',
+    'report_status_resolved' => 'Resolved',
+    'report_status_dismissed' => 'Dismissed',
+    'badge_admin' => 'Admin',
 ];

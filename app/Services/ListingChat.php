@@ -19,20 +19,29 @@ use Illuminate\Validation\ValidationException;
 
 class ListingChat
 {
-    public const SOLD_PLACEHOLDER = 'Обявата вече е продадена.';
-
     public const REASON_SOLD = 'sold';
 
     public const REASON_USER = 'user';
 
     public const REASON_BLOCKED = 'blocked';
 
-    /** @var array<string, string> */
-    public const PROMPTS = [
-        'interest' => 'Интересувам се от тази обява.',
-        'available' => 'Още ли е налична?',
-        'price' => 'Каква е последната цена?',
-    ];
+    public const PROMPTS = ['interest', 'available', 'price'];
+
+    /**
+     * The ready questions, in the language of the person who sends them.
+     *
+     * @return array<string, string>
+     */
+    public static function prompts(): array
+    {
+        $prompts = [];
+
+        foreach (self::PROMPTS as $prompt) {
+            $prompts[$prompt] = __('messages.chat_prompt_'.$prompt);
+        }
+
+        return $prompts;
+    }
 
     public function unreadCount(User $user): int
     {
@@ -63,7 +72,7 @@ class ListingChat
         abort_if(ActingProfile::belongsToSeller($buyer, $listing), 403);
 
         if ($listing->status === ListingStatus::Sold) {
-            throw ValidationException::withMessages(['body' => self::SOLD_PLACEHOLDER]);
+            throw ValidationException::withMessages(['body' => __('messages.chat_sold')]);
         }
 
         return DB::transaction(function () use ($buyer, $listing, $body, $files) {
@@ -133,7 +142,7 @@ class ListingChat
             return __('messages.chat_closed');
         }
 
-        return self::SOLD_PLACEHOLDER;
+        return __('messages.chat_sold');
     }
 
     public function markRead(User $user, Conversation $conversation, ?int $messageId): void
@@ -182,7 +191,7 @@ class ListingChat
             return null;
         }
 
-        return 'Видяно '.$this->ago($read->last_read_at);
+        return __('messages.chat_seen', ['time' => $this->ago($read->last_read_at)]);
     }
 
     /**
@@ -286,7 +295,7 @@ class ListingChat
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
             if (! $value instanceof UploadedFile) {
-                $fail('Качете снимка.');
+                $fail(__('messages.chat_upload_photo'));
 
                 return;
             }
@@ -298,13 +307,13 @@ class ListingChat
                 && $mime !== 'image/svg+xml';
 
             if (! $image) {
-                $fail('Качете снимка.');
+                $fail(__('messages.chat_upload_photo'));
 
                 return;
             }
 
             if ($value->getSize() > 5 * 1024 * 1024) {
-                $fail('Всяка снимка трябва да е до 5 MB.');
+                $fail(__('messages.chat_photo_size'));
             }
         };
     }
@@ -383,7 +392,7 @@ class ListingChat
         }
 
         if ($body === '' && $files === []) {
-            throw ValidationException::withMessages(['body' => 'Напишете съобщение или прикачете снимка.']);
+            throw ValidationException::withMessages(['body' => __('messages.chat_empty_message')]);
         }
 
         $message = $conversation->messages()->create([
@@ -453,11 +462,11 @@ class ListingChat
         $minutes = (int) abs(now()->diffInMinutes($time));
 
         if ($minutes < 1) {
-            return 'сега';
+            return __('messages.chat_now');
         }
 
         if ($minutes < 60) {
-            return 'преди '.$minutes.' мин';
+            return trans_choice('messages.chat_minutes_ago', $minutes);
         }
 
         return Carbon::parse($time)->timezone('Europe/Sofia')->format('d.m H:i');

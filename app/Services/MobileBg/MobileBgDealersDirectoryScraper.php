@@ -21,13 +21,13 @@ class MobileBgDealersDirectoryScraper
         $parts = parse_url($url);
 
         if (! $parts || empty($parts['host']) || strtolower($parts['host']) !== 'www.mobile.bg') {
-            throw new InvalidArgumentException('URL must be a Mobile.bg dealers directory page.');
+            throw new InvalidArgumentException(__('messages.mobile_bg_url_directory'));
         }
 
         $path = $parts['path'] ?? '/dealers';
 
         if (! str_starts_with($path, '/dealers')) {
-            throw new InvalidArgumentException('URL must point to a Mobile.bg dealers listing.');
+            throw new InvalidArgumentException(__('messages.mobile_bg_url_directory'));
         }
 
         $path = preg_replace('#/p-\d+/?$#', '', $path) ?? $path;

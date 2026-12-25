@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Съобщения')
+@section('title', __('messages.messages_nav'))
 
 @section('content')
 <div class="chat-page mx-auto max-w-6xl px-4 py-5 lg:py-8">
@@ -56,7 +56,7 @@
                     @if($row['photo_url'])
                         <img class="chat-photo" src="{{ $row['photo_url'] }}" alt="">
                     @else
-                        <span class="chat-fallback">{{ mb_strtoupper(mb_substr($row['name'] ?: 'С', 0, 1)) }}</span>
+                        <span class="chat-fallback">{{ mb_strtoupper(mb_substr($row['name'] ?: '?', 0, 1)) }}</span>
                     @endif
                     <span style="min-width:0;flex:1">
                         <span style="display:flex;justify-content:space-between;gap:8px">
@@ -71,14 +71,14 @@
                     </span>
                 </a>
             @empty
-                <p class="p-4 text-sm text-[var(--color-text-muted)]">Нямате съобщения. Пишете от обявата, която ви интересува.</p>
+                <p class="p-4 text-sm text-[var(--color-text-muted)]">{{ __('messages.chat_no_conversations') }}</p>
             @endforelse
         </aside>
 
         <section class="chat-pane">
             @if($thread)
                 <header class="border-b border-[var(--color-border)] px-4 py-3">
-                    <a href="{{ route('messages.index') }}" class="link-action md:hidden"><x-icon name="chevron-left" class="h-4 w-4" />Обратно</a>
+                    <a href="{{ route('messages.index') }}" class="link-action md:hidden"><x-icon name="chevron-left" class="h-4 w-4" />{{ __('messages.back') }}</a>
                     <div class="text-base font-bold">{{ $thread['name'] }}</div>
                     @if(!empty($thread['listing_slug']))
                         <a href="{{ route('listings.show', $thread['listing_slug']) }}" class="text-sm text-[var(--color-text-muted)]">{{ $thread['listing_title'] }}</a>
@@ -104,18 +104,18 @@
                         @csrf
                         <div class="chat-pending" data-chat-pending hidden></div>
                         <div class="chat-compose-row">
-                            <button type="button" class="chat-attach" data-chat-attach aria-label="Снимка">
+                            <button type="button" class="chat-attach" data-chat-attach aria-label="{{ __('messages.chat_attach_photo') }}">
                                 <x-icon name="image" />
                             </button>
                             <input type="file" class="chat-file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple data-chat-files tabindex="-1" aria-hidden="true">
-                            <input type="text" name="body" class="input" maxlength="4000" placeholder="Съобщение" autocomplete="off">
-                            <button class="btn-primary" type="submit">Изпрати</button>
+                            <input type="text" name="body" class="input" maxlength="4000" placeholder="{{ __('messages.chat_placeholder') }}" autocomplete="off">
+                            <button class="btn-primary" type="submit">{{ __('messages.chat_send') }}</button>
                         </div>
                         <template data-chat-pending-template>
                             <div class="chat-pending-item">
                                 <img alt="">
                                 <span class="chat-pending-name" hidden></span>
-                                <button type="button" class="chat-pending-remove" aria-label="Премахни">
+                                <button type="button" class="chat-pending-remove" aria-label="{{ __('messages.remove_photo') }}">
                                     <x-icon name="x" />
                                 </button>
                             </div>
@@ -185,7 +185,7 @@
                     </script>
                 @endif
             @else
-                <div class="flex flex-1 items-center justify-center p-6 text-sm text-[var(--color-text-muted)]">Изберете разговор.</div>
+                <div class="flex flex-1 items-center justify-center p-6 text-sm text-[var(--color-text-muted)]">{{ __('messages.chat_pick') }}</div>
             @endif
         </section>
     </div>

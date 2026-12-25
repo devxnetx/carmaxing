@@ -43,7 +43,7 @@ class ComparePresenter
                         default => null,
                     }],
                     ['label' => __('messages.vin'), 'value' => fn (Listing $l) => $l->vin],
-                    ['label' => __('messages.wltp_consumption'), 'value' => fn (Listing $l) => $l->wltp_consumption ? $l->wltp_consumption.' l/100km' : null],
+                    ['label' => __('messages.wltp_consumption'), 'value' => fn (Listing $l) => $l->wltp_consumption ? $l->wltp_consumption.' '.__('messages.consumption_unit') : null],
                     ['label' => __('messages.battery_capacity'), 'value' => fn (Listing $l) => $l->battery_capacity_kwh ? $l->battery_capacity_kwh.' kWh' : null],
                     ['label' => __('messages.warranty'), 'value' => fn (Listing $l) => $l->warranty_until?->format('d.m.Y')],
                     ['label' => __('messages.first_registration'), 'value' => fn (Listing $l) => $l->first_registration_date?->format('d.m.Y')],

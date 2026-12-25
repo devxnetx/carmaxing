@@ -67,12 +67,12 @@
                     <h2 class="pr-8 text-lg font-semibold">{{ __('messages.message_to', ['name' => $sellerName]) }}</h2>
                     <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ $listing->vehicleName() }}</p>
                     @if($listing->status?->value === 'sold')
-                        <p class="mt-4 text-sm text-[var(--color-text-muted)]">{{ ListingChat::SOLD_PLACEHOLDER }}</p>
+                        <p class="mt-4 text-sm text-[var(--color-text-muted)]">{{ __('messages.chat_sold') }}</p>
                     @else
                         <form method="POST" action="{{ route('listings.messages.start', $listing) }}" class="mt-4 space-y-3">
                             @csrf
                             <div class="flex flex-col gap-2">
-                                @foreach(ListingChat::PROMPTS as $prompt => $label)
+                                @foreach(ListingChat::prompts() as $prompt => $label)
                                     <button type="submit" name="prompt" value="{{ $prompt }}" class="btn-secondary w-full justify-start text-sm">{{ $label }}</button>
                                 @endforeach
                             </div>

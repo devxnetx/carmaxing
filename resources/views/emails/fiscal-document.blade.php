@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="bg">
+<html lang="{{ app()->getLocale() }}">
 <body style="font-family: sans-serif; color: #111;">
     <p>{{ $headline }}</p>
-    <p>Документът е прикачен към това писмо.</p>
+    <p>{{ __('messages.document_attached') }}</p>
     @if ($withdrawUrl)
-        <p>Имаш право да се откажеш до {{ $withdrawUntil }}. Връщаме неизползваната част от сумата.<br>
-            <a href="{{ $withdrawUrl }}">Откажете се от договора тук</a></p>
+        <p>{{ __('messages.document_withdraw', ['date' => $withdrawUntil]) }}<br>
+            <a href="{{ $withdrawUrl }}">{{ __('messages.document_withdraw_link') }}</a></p>
     @endif
 </body>
 </html>

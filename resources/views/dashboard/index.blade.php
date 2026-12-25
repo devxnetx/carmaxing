@@ -314,7 +314,7 @@
                                     <span class="font-semibold">{{ $plan->name }}</span>
                                     <span class="shrink-0 text-sm font-semibold text-brand-600">{{ $plan->priceLabel() }}</span>
                                 </span>
-                                <span class="mt-1 block text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.boost_days', ['days' => $plan->duration_days]) }}</span>
+                                <span class="mt-1 block text-[0.8125rem] text-[var(--color-text-muted)]">{{ trans_choice('messages.boost_days', $plan->duration_days) }}</span>
                                 @if($plan->description)
                                     <span class="mt-2 block text-sm text-[var(--color-text)]">{{ $plan->description }}</span>
                                 @endif

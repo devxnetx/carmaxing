@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\SiteNewsMail;
 use App\Models\SiteNewsPost;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Mail;
 
 class SiteNewsService
@@ -32,7 +33,7 @@ class SiteNewsService
         $this->recipientQuery($target)
             ->chunkById(50, function ($users) use ($post, &$sent) {
                 foreach ($users as $user) {
-                    Mail::to($user->email)->send(new SiteNewsMail($post, $user));
+                    Mail::to($user)->send(new SiteNewsMail($post, $user));
                     $sent++;
                 }
             });
@@ -45,7 +46,7 @@ class SiteNewsService
         return $sent;
     }
 
-    /** @return \Illuminate\Database\Eloquent\Builder<User> */
+    /** @return Builder<User> */
     private function recipientQuery(string $target)
     {
         $query = User::query()->whereNotNull('email');

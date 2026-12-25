@@ -31,6 +31,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -235,6 +236,7 @@ class BacklogMarketplaceTest extends TestCase
     public function test_public_photos_keep_an_unstamped_original_unless_the_dealer_turns_it_off(): void
     {
         Storage::fake('public');
+        Storage::fake('originals');
         $binary = $this->jpeg(80, 60);
         $stamped = app(ImageProcessor::class)->processBinary($binary, 'listings/test', config('images.listing'), null, true);
         $plain = app(ImageProcessor::class)->processBinary($binary, 'listings/test', config('images.listing'));
@@ -243,7 +245,12 @@ class BacklogMarketplaceTest extends TestCase
         $this->assertArrayNotHasKey('path_original', $plain);
         $this->assertNotSame(
             Storage::disk('public')->get($stamped['path']),
-            Storage::disk('public')->get($stamped['path_original']),
+            Storage::disk('originals')->get($stamped['path_original']),
+        );
+        Storage::disk('public')->assertMissing($stamped['path_original']);
+        $this->assertStringNotContainsString(
+            Str::before(basename($stamped['path']), '_large'),
+            $stamped['path_original'],
         );
 
         $owner = User::factory()->create(['account_type' => AccountType::Company]);

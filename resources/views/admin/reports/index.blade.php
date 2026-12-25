@@ -70,7 +70,7 @@
                             'rounded-full px-2 py-0.5 text-xs font-medium',
                             'bg-green-100 text-green-800' => $report->status === 'resolved',
                             'bg-gray-100 text-gray-700' => $report->status === 'dismissed',
-                        ])>{{ $report->status }}</span>
+                        ])>{{ __('admin.report_status_'.$report->status) }}</span>
                         @if($report->admin_notes)
                             <p class="mt-2 text-[var(--color-text-muted)]">{{ $report->admin_notes }}</p>
                         @endif

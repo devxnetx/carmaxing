@@ -1,6 +1,6 @@
 @props(['items'])
 
-<nav aria-label="Breadcrumb" {{ $attributes->class(['text-sm text-[var(--color-text-muted)]']) }}>
+<nav aria-label="{{ __('messages.breadcrumbs_label') }}" {{ $attributes->class(['text-sm text-[var(--color-text-muted)]']) }}>
     <ol class="flex flex-wrap items-center gap-1.5">
         @foreach($items as $item)
             <li class="flex items-center gap-1.5">

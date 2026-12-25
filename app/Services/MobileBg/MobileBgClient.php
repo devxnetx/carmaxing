@@ -21,11 +21,11 @@ class MobileBgClient
         $parts = parse_url($url);
 
         if (! $parts || empty($parts['host'])) {
-            throw new InvalidArgumentException('Invalid Mobile.bg dealer URL.');
+            throw new InvalidArgumentException(__('messages.mobile_bg_url_invalid'));
         }
 
         if (! str_ends_with(strtolower($parts['host']), '.mobile.bg')) {
-            throw new InvalidArgumentException('URL must be a Mobile.bg dealer profile (e.g. https://ratola.mobile.bg/).');
+            throw new InvalidArgumentException(__('messages.mobile_bg_url_profile'));
         }
 
         $scheme = $parts['scheme'] ?? 'https';
@@ -40,11 +40,11 @@ class MobileBgClient
                 ->timeout(30)
                 ->get($url);
         } catch (ConnectionException $e) {
-            throw new InvalidArgumentException('Could not reach Mobile.bg: '.$e->getMessage(), previous: $e);
+            throw new InvalidArgumentException(__('messages.mobile_bg_unreachable', ['error' => $e->getMessage()]), previous: $e);
         }
 
         if (! $response->successful()) {
-            throw new InvalidArgumentException('Mobile.bg returned HTTP '.$response->status().' for '.$url);
+            throw new InvalidArgumentException(__('messages.mobile_bg_http', ['status' => $response->status(), 'url' => $url]));
         }
 
         return $this->decodeBody($response->body());
@@ -61,11 +61,11 @@ class MobileBgClient
                 ->timeout(30)
                 ->post($url, $fields);
         } catch (ConnectionException $e) {
-            throw new InvalidArgumentException('Could not reach Mobile.bg: '.$e->getMessage(), previous: $e);
+            throw new InvalidArgumentException(__('messages.mobile_bg_unreachable', ['error' => $e->getMessage()]), previous: $e);
         }
 
         if (! $response->successful()) {
-            throw new InvalidArgumentException('Mobile.bg returned HTTP '.$response->status().' for '.$url);
+            throw new InvalidArgumentException(__('messages.mobile_bg_http', ['status' => $response->status(), 'url' => $url]));
         }
 
         return $this->decodeBody($response->body());
@@ -82,11 +82,11 @@ class MobileBgClient
                 ->timeout(60)
                 ->get($url);
         } catch (ConnectionException $e) {
-            throw new InvalidArgumentException('Could not download image: '.$e->getMessage(), previous: $e);
+            throw new InvalidArgumentException(__('messages.mobile_bg_image_unreachable', ['error' => $e->getMessage()]), previous: $e);
         }
 
         if (! $response->successful()) {
-            throw new InvalidArgumentException('Image download failed with HTTP '.$response->status());
+            throw new InvalidArgumentException(__('messages.mobile_bg_image_http', ['status' => $response->status()]));
         }
 
         return $response->body();

@@ -91,13 +91,14 @@ class AuthController extends Controller
             $user = User::query()->create([
                 'name' => Str::headline(str_replace(['.', '_', '-'], ' ', $local)),
                 'email' => $email,
+                'locale' => app()->getLocale(),
                 'email_verified_at' => now(),
                 ...app(Attribution::class)->columns($request),
             ]);
             app(ProductEvents::class)->record(ProductEvents::ACCOUNT, null, $user->id, 'app');
 
             try {
-                Mail::to($user->email)->send(new WelcomeMail($user));
+                Mail::to($user)->send(new WelcomeMail($user));
             } catch (\Throwable) {
             }
         }

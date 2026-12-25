@@ -56,7 +56,7 @@
             @endif
             @if($photoCount > 0)
                 <span class="photo-label photo-label-count">
-                    {{ __('messages.photo_count_short', ['count' => $photoCount]) }}
+                    {{ trans_choice('messages.photo_count_short', $photoCount) }}
                 </span>
             @endif
         </div>

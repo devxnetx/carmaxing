@@ -17,6 +17,14 @@ class SitemapController extends Controller
         ]);
     }
 
+    /** Search engines want the full address of the sitemap, and the domain differs per server. */
+    public function robots(): Response
+    {
+        return response("User-agent: *\nAllow: /\n\nSitemap: ".route('sitemap')."\n", 200, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+        ]);
+    }
+
     public function html(SitemapBuilder $builder): View
     {
         return view('sitemap.html', [

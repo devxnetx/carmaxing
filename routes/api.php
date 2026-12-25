@@ -14,6 +14,7 @@ use App\Http\Controllers\AppApi\ProfileController as AppProfileController;
 use App\Http\Controllers\AppApi\PromotionController as AppPromotionController;
 use App\Http\Controllers\AppApi\StaffController as AppStaffController;
 use App\Http\Controllers\AppApi\WalletController as AppWalletController;
+use App\Http\Controllers\ListingController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +48,9 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
     Route::get('/promotion-plans', [AppPromotionController::class, 'plans']);
     Route::get('/listings', [AppListingController::class, 'index']);
     Route::get('/listings/{id}', [AppListingController::class, 'show']);
+    Route::get('/photos/{image}/original', [ListingController::class, 'signedOriginalPhoto'])
+        ->middleware('signed:relative')
+        ->name('app.photos.original');
     Route::get('/listings/{id}/auction', [AppListingController::class, 'auction'])
         ->withoutMiddleware('throttle:60,1')
         ->middleware('throttle:180,1');

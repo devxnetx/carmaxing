@@ -11,7 +11,7 @@
             <td style="padding:6px 0;text-align:right;font-weight:600;">{{ $buyer->name }}</td>
         </tr>
         <tr>
-            <td style="padding:6px 0;color:#71717a;">Email</td>
+            <td style="padding:6px 0;color:#71717a;">{{ __('messages.email') }}</td>
             <td style="padding:6px 0;text-align:right;">
                 <a href="mailto:{{ $buyer->email }}" style="color:#2563eb;">{{ $buyer->email }}</a>
             </td>

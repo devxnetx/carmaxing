@@ -26,4 +26,9 @@ class WebsiteManager
 
         return (string) config('mail.from.address');
     }
+
+    public static function locale(): string
+    {
+        return User::query()->where('email', self::email())->first()?->preferredLocale() ?? 'bg';
+    }
 }

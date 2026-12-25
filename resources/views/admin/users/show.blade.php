@@ -54,7 +54,7 @@
                         <div class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                             <div>
                                 <a href="{{ route('admin.listings.edit', $listing) }}" class="font-medium hover:text-brand-600">{{ $listing->title }}</a>
-                                <div class="text-xs text-[var(--color-text-muted)]">{{ $listing->status->value }}</div>
+                                <div class="text-xs text-[var(--color-text-muted)]">{{ __('messages.listing_status_'.$listing->status->value) }}</div>
                             </div>
                             <a href="{{ route('listings.show', $listing) }}" class="text-xs text-brand-600 hover:underline" target="_blank">{{ __('admin.view') }}</a>
                         </div>

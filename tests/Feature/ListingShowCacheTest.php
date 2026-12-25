@@ -267,9 +267,9 @@ class ListingShowCacheTest extends TestCase
             ->get(route('listings.show', $listing))
             ->assertOk()
             ->assertSee($formatted, false)
-            ->assertSee(ListingChat::PROMPTS['interest'], false)
-            ->assertSee(ListingChat::PROMPTS['available'], false)
-            ->assertSee(ListingChat::PROMPTS['price'], false);
+            ->assertSee(ListingChat::prompts()['interest'], false)
+            ->assertSee(ListingChat::prompts()['available'], false)
+            ->assertSee(ListingChat::prompts()['price'], false);
     }
 
     #[Test]

@@ -7,8 +7,10 @@ use App\Models\Company;
 use App\Models\User;
 use App\Rules\BulgarianPhoneLocal;
 use App\Support\PhoneNumber;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Throwable;
 
 class OnboardingService
 {
@@ -39,6 +41,22 @@ class OnboardingService
             'company_mol' => ['nullable', 'string', 'max:255'],
         ])->validate();
 
+        try {
+            DB::transaction(fn () => $this->store($user, $validated));
+        } catch (Throwable $exception) {
+            // The database is back where it was. The user object has to be too,
+            // or the rest of the request treats the step as done.
+            $user->refresh();
+
+            throw $exception;
+        }
+
+        return $user->fresh();
+    }
+
+    /** @param  array<string, mixed>  $validated */
+    private function store(User $user, array $validated): void
+    {
         $user->account_type = AccountType::from($validated['account_type']);
 
         if ($user->account_type === AccountType::Private) {
@@ -73,7 +91,5 @@ class OnboardingService
             ]);
             $company->syncBillingProfile();
         }
-
-        return $user->fresh();
     }
 }

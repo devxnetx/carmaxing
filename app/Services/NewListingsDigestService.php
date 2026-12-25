@@ -42,7 +42,7 @@ class NewListingsDigestService
             ->whereNotNull('email')
             ->chunkById(50, function ($users) use ($listings, &$sent) {
                 foreach ($users as $user) {
-                    Mail::to($user->email)->send(new NewListingsDigestMail($user, $listings));
+                    Mail::to($user)->send(new NewListingsDigestMail($user, $listings));
                     $sent++;
                 }
             });

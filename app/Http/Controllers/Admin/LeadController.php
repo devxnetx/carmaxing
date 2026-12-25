@@ -13,6 +13,7 @@ use App\Models\Region;
 use App\Services\MobileBg\MobileBgDealersDirectoryScraper;
 use App\Support\LocationCatalog;
 use App\Support\ManagedQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -90,7 +91,7 @@ class LeadController extends Controller
         return $slug;
     }
 
-    private function applySort(\Illuminate\Database\Eloquent\Builder $query, string $sort): void
+    private function applySort(Builder $query, string $sort): void
     {
         match ($sort) {
             'cars_asc' => $query->orderBy('listings_count')->orderBy('name'),
@@ -225,7 +226,8 @@ class LeadController extends Controller
             return back()->with('error', __('admin.lead_no_email'));
         }
 
-        Mail::to($lead->email)->send(new LeadInviteMail($lead));
+        // The dealers come from a Bulgarian directory, whatever language the admin uses.
+        Mail::to($lead->email)->locale('bg')->send(new LeadInviteMail($lead));
 
         $lead->update([
             'contacted_status' => LeadContactedStatus::EmailSent,

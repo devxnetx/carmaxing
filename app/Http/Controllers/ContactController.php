@@ -57,7 +57,7 @@ class ContactController extends Controller
             'locale' => app()->getLocale(),
         ]);
 
-        Mail::to(WebsiteManager::email())->send(new ContactMessageMail($message));
+        Mail::to(WebsiteManager::email())->locale(WebsiteManager::locale())->send(new ContactMessageMail($message));
 
         return redirect()
             ->route('pages.contact')

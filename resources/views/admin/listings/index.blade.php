@@ -19,7 +19,7 @@
             <select name="status" class="input">
                 <option value="">{{ __('admin.all') }}</option>
                 @foreach(['published', 'archived', 'draft', 'sold'] as $status)
-                    <option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>
+                    <option value="{{ $status }}" @selected(request('status') === $status)>{{ __('messages.listing_status_'.$status) }}</option>
                 @endforeach
             </select>
         </div>
@@ -47,7 +47,7 @@
                         'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200' => $listing->status->value === 'published',
                         'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' => $listing->status->value === 'archived',
                         'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200' => in_array($listing->status->value, ['draft', 'sold']),
-                    ])>{{ $listing->status->value }}</span>
+                    ])>{{ __('messages.listing_status_'.$listing->status->value) }}</span>
                 </td>
                 <td class="px-4 py-3">{{ number_format($listing->views_count) }}</td>
                 <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ $listing->updated_at?->format('d.m.Y') }}</td>

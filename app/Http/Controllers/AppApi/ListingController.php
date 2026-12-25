@@ -212,7 +212,7 @@ class ListingController extends Controller
             ], 422);
         }
 
-        Mail::to($sellerEmail)->send(new ListingInquiryMail(
+        Mail::to($sellerEmail)->locale($listing->user?->preferredLocale() ?? 'bg')->send(new ListingInquiryMail(
             $listing,
             $request->user(),
             $data['message'],

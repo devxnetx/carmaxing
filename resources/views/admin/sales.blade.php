@@ -24,7 +24,7 @@
                                 @endif
                             </td>
                             <td class="px-4 py-3">{{ $plan->priceLabel() }}</td>
-                            <td class="px-4 py-3">{{ __('messages.boost_days', ['days' => $plan->duration_days]) }}</td>
+                            <td class="px-4 py-3">{{ trans_choice('messages.boost_days', $plan->duration_days) }}</td>
                             <td class="px-4 py-3">
                                 <span class="inline-block h-5 w-5 rounded border border-[var(--color-border)]" style="background: {{ $plan->safeBorderColor() }}"></span>
                             </td>

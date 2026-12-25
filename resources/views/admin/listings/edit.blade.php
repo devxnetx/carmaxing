@@ -34,7 +34,7 @@
     <div class="card mb-6 p-4">
         <div class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div><span class="text-[var(--color-text-muted)]">{{ __('admin.owner') }}:</span> <a href="{{ route('admin.users.show', $listing->user) }}" class="text-brand-600 hover:underline">{{ $listing->user?->name }}</a></div>
-            <div><span class="text-[var(--color-text-muted)]">{{ __('admin.status') }}:</span> {{ $listing->status->value }}</div>
+            <div><span class="text-[var(--color-text-muted)]">{{ __('admin.status') }}:</span> {{ __('messages.listing_status_'.$listing->status->value) }}</div>
             <div><span class="text-[var(--color-text-muted)]">{{ __('messages.views') }}:</span> {{ number_format($listing->views_count) }}</div>
             <div><span class="text-[var(--color-text-muted)]">{{ __('messages.stats_phone_clicks') }}:</span> {{ number_format($listing->phone_clicks_count) }}</div>
         </div>
@@ -45,7 +45,7 @@
                 <label class="label">{{ __('admin.change_status') }}</label>
                 <select name="status" class="input">
                     @foreach(['published', 'archived', 'draft', 'sold'] as $status)
-                        <option value="{{ $status }}" @selected($listing->status->value === $status)>{{ ucfirst($status) }}</option>
+                        <option value="{{ $status }}" @selected($listing->status->value === $status)>{{ __('messages.listing_status_'.$status) }}</option>
                     @endforeach
                 </select>
             </div>

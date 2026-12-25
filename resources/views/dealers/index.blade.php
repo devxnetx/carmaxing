@@ -84,6 +84,7 @@
                 class="dealers-directory-map card overflow-hidden"
                 data-center="{{ json_encode($mapCenter) }}"
                 data-markers="{{ $mapMarkers->toJson() }}"
+                data-listing-label="{{ __('messages.listing_one') }}"
                 data-listings-label="{{ __('messages.listings_count_short') }}"
             ></div>
         </div>
