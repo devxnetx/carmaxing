@@ -54,6 +54,7 @@ class ListingShowCacheTest extends TestCase
             ->assertSee(__('messages.my_account'), false)
             ->assertDontSee('absolute right-0 z-50 mt-2 w-64', false)
             ->assertSee('avatar-initials', false)
+            ->assertDontSee('dealer-logo h-9', false)
             ->assertSee(route('messages.index'), false)
             ->assertSee(route('favorites.index'), false)
             ->assertSee(route('compare.index'), false)

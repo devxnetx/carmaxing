@@ -150,6 +150,7 @@ class DashboardProfileTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Desk Dealer Ltd')
+            ->assertSee('dealer-logo h-9', false)
             ->assertSee(route('company.show', 'desk-dealer-ltd'), false)
             ->assertSee(route('company.edit'), false)
             ->assertDontSee('data-profile-action="personal"', false)

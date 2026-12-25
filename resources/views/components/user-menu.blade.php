@@ -10,6 +10,9 @@
     $staff = $companyMenu && $acting && ! $owns;
     $walletUser = $acting ? (\App\Support\ActingProfile::principal($user) ?? $user) : $user;
     $dealer = $acting ?: ($owns ? $user->company : null);
+    $drawerName = $acting ? (string) $acting->name : (string) ($user->name ?: $user->email);
+    $drawerInitials = $acting ? \App\Support\Initials::from($drawerName) : $user->initials();
+    $drawerImage = $acting ? $acting->logoUrl() : $user->avatarUrl();
 @endphp
 
 <div
@@ -90,15 +93,20 @@
     <button
         type="button"
         @click="open = !open; if (open) $dispatch('close-admin-drawer')"
-        class="avatar-initials relative h-9 w-9 overflow-hidden text-[0.8125rem]"
+        @class([
+            'dealer-logo h-9 w-9 text-[0.8125rem]' => (bool) $acting,
+            'avatar-initials relative h-9 w-9 overflow-hidden text-[0.8125rem]' => ! $acting,
+        ])
         aria-label="{{ __('messages.my_account') }}"
         aria-controls="account-drawer"
         aria-haspopup="dialog"
         :aria-expanded="open"
     >
-        {{ $user->initials() }}
-        @if($avatarUrl = $user->avatarUrl())
-            <img src="{{ $avatarUrl }}" alt="" class="absolute inset-0 h-full w-full object-cover" referrerpolicy="no-referrer" onerror="this.remove()">
+        @unless($acting && $drawerImage)
+            {{ $drawerInitials }}
+        @endunless
+        @if($drawerImage)
+            <img src="{{ $drawerImage }}" alt="" @class(['absolute inset-0 h-full w-full object-cover' => ! $acting]) referrerpolicy="no-referrer" onerror="this.remove()">
         @endif
     </button>
 
@@ -107,12 +115,25 @@
         id="account-drawer"
         class="account-drawer"
         role="dialog"
-        aria-label="{{ __('messages.my_account') }}"
+        aria-label="{{ $drawerName }}"
         :aria-hidden="(!open).toString()"
         :inert="!open"
     >
         <div class="account-drawer-head">
-            <div class="min-w-0 truncate font-medium">{{ $user->name }}</div>
+            <div class="flex min-w-0 items-center gap-2">
+                <div @class([
+                    'dealer-logo h-9 w-9 shrink-0 text-sm' => (bool) $acting,
+                    'avatar-initials relative h-9 w-9 shrink-0 overflow-hidden text-sm' => ! $acting,
+                ]) aria-hidden="true">
+                    @unless($acting && $drawerImage)
+                        {{ $drawerInitials }}
+                    @endunless
+                    @if($drawerImage)
+                        <img src="{{ $drawerImage }}" alt="" @class(['absolute inset-0 h-full w-full object-cover' => ! $acting, 'h-full w-full object-cover' => (bool) $acting]) referrerpolicy="no-referrer" onerror="this.remove()">
+                    @endif
+                </div>
+                <div class="min-w-0 truncate font-medium">{{ $drawerName }}</div>
+            </div>
             <button
                 type="button"
                 class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-text)] transition hover:bg-[var(--color-surface-3)]"
