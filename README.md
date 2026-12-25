@@ -82,7 +82,7 @@ Money enters the site in one place: a balance top-up. That is when the invoice i
 | --- | --- |
 | Card | Stripe Checkout → balance credited → numbered invoice by email |
 | Bank transfer | Pro forma with transfer details → money arrives → balance credited → invoice by email |
-| Refund | Admin → Packages → Invoices and payments → open the invoice. Only unspent money, all or part. The credit note is automatic |
+| Refund | Admin → Packages → Invoices and payments → open the invoice. Only within 14 days of the payment (`withdrawal_days` in `config/invoicing.php`) and only unspent money, all or part. The credit note is automatic |
 | Withdrawal | Private sellers have 14 days and an online button under Payment history. An admin sends the money with one click |
 
 **Before the first real payment**

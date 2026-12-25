@@ -97,7 +97,7 @@ class Invoice extends Model
         return max(0, (int) $this->gross_cents - (int) $this->refunded_gross_cents);
     }
 
-    /** Last moment a private person can withdraw: the end of the 14th day after the purchase. */
+    /** Last moment for a refund or a withdrawal: the end of the 14th day after the purchase. */
     public function withdrawalDeadline(): Carbon
     {
         return $this->issued_at->copy()->timezone('Europe/Sofia')
@@ -105,9 +105,23 @@ class Invoice extends Model
             ->endOfDay();
     }
 
+    /** After this period no refund can start, for private people and companies alike. */
+    public function inRefundPeriod(): bool
+    {
+        return ! $this->is_sample && now()->lte($this->withdrawalDeadline());
+    }
+
+    /** Whole days until the last one. 0 means that today is the last day. */
+    public function refundDaysLeft(): int
+    {
+        return $this->inRefundPeriod()
+            ? (int) round(now('Europe/Sofia')->startOfDay()->diffInDays($this->withdrawalDeadline()->startOfDay()))
+            : 0;
+    }
+
     public function inWithdrawalPeriod(): bool
     {
-        return $this->customer_type === 'b2c' && ! $this->is_sample && now()->lte($this->withdrawalDeadline());
+        return $this->customer_type === 'b2c' && $this->inRefundPeriod();
     }
 
     /** Annex 18a to Наредба Н-18: shop, order, transaction, date, time, total. */

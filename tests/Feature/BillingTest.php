@@ -225,6 +225,46 @@ class BillingTest extends TestCase
         $this->actingAs($user)->post(route('admin.billing.refund', $invoice), [...$form, 'amount' => '1'])->assertForbidden();
     }
 
+    public function test_no_refund_starts_after_fourteen_days(): void
+    {
+        $user = $this->dealer();
+        $invoice = $this->buy($user, '100');
+        $this->spend($user, 4000);
+        $admin = User::factory()->admin()->create();
+        $form = ['amount' => '60.00', 'reason' => 'По молба на клиента', 'confirmed' => 1];
+        $this->assertSame(14, $invoice->refundDaysLeft());
+
+        $this->travelTo($invoice->withdrawalDeadline()->startOfDay()->addHours(23));
+        $this->assertSame(0, $invoice->refundDaysLeft());
+        $this->actingAs($admin)->get(route('admin.billing.show', $invoice))->assertOk()
+            ->assertSee(trans_choice('admin.billing_refund_days', 0))
+            ->assertSee(__('admin.billing_refund_everything', ['amount' => '€60.00']));
+        $this->get(route('admin.billing.index', ['show' => 'refundable']))->assertOk()->assertSee($invoice->number);
+
+        $this->travelTo($invoice->withdrawalDeadline()->addSecond());
+        $closed = __('admin.billing_refund_closed', ['date' => $invoice->withdrawalDeadline()->format('d.m.Y')]);
+        $this->get(route('admin.billing.show', $invoice))->assertOk()->assertSee($closed)->assertDontSee('name="amount"', false);
+        $this->get(route('admin.billing.index', ['show' => 'refundable']))->assertOk()->assertDontSee($invoice->number);
+        $this->post(route('admin.billing.refund', $invoice), $form)->assertSessionHas('error', __('messages.refund_closed'));
+        $this->assertSame([], $this->gateway->refunds);
+        $this->assertSame(6000, $user->fresh()->wallet_balance_cents);
+    }
+
+    public function test_a_withdrawal_made_in_time_is_paid_out_after_the_period(): void
+    {
+        $user = $this->person();
+        $invoice = $this->buy($user, '20');
+        $this->travel(13)->days();
+        $this->post(route('payments.withdraw.store', $invoice))->assertSessionHas('success');
+        $this->travel(5)->days();
+
+        $this->actingAs($user)->get(route('payments.index'))->assertOk()
+            ->assertSee(__('messages.withdraw_waiting'));
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('admin.billing.refunds.complete', WalletRefund::query()->sole()))->assertSessionHas('success');
+        $this->assertSame(2000, $this->gateway->refunds[0]['cents']);
+    }
+
     public function test_an_unclear_stripe_answer_never_refunds_twice(): void
     {
         $user = $this->dealer();

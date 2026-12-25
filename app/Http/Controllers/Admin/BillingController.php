@@ -31,7 +31,7 @@ class BillingController extends Controller
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
-            'show' => ['nullable', 'in:card,bank,refunded,test'],
+            'show' => ['nullable', 'in:card,bank,refundable,refunded,test'],
         ]);
         $search = trim((string) ($filters['q'] ?? ''));
         $show = $filters['show'] ?? null;
@@ -41,6 +41,9 @@ class BillingController extends Controller
             ->where('is_sample', false)
             ->when($show === 'card', fn ($query) => $query->where('payment_method', Invoice::CARD))
             ->when($show === 'bank', fn ($query) => $query->where('payment_method', Invoice::BANK_TRANSFER))
+            ->when($show === 'refundable', fn ($query) => $query
+                ->whereColumn('refunded_gross_cents', '<', 'gross_cents')
+                ->where('issued_at', '>=', Carbon::now('Europe/Sofia')->subDays((int) config('invoicing.withdrawal_days'))->startOfDay()->utc()))
             ->when($show === 'refunded', fn ($query) => $query->where('refunded_gross_cents', '>', 0))
             ->when($show === 'test', fn ($query) => $query->where('is_test', true))
             ->when($search !== '', function ($query) use ($search) {
@@ -63,6 +66,7 @@ class BillingController extends Controller
 
         return view('admin.billing.index', [
             'invoices' => $invoices,
+            'desk' => $this->desk,
             'search' => $search,
             'show' => $show,
             'refunds' => WalletRefund::query()
