@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AccountType;
 use App\Mail\LoginCodeMail;
+use App\Models\Company;
 use App\Models\User;
+use App\Support\ActingProfile;
 use App\Support\AuthenticatedAccounts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -127,6 +130,37 @@ class AccountSwitchTest extends TestCase
         $this->actingAs($user)
             ->get('/auth/google')
             ->assertRedirect(route('dashboard'));
+    }
+
+    public function test_account_switch_is_hidden_while_acting_as_a_company(): void
+    {
+        $owner = User::factory()->create([
+            'name' => 'Dealer Owner',
+            'account_type' => AccountType::Company,
+            'onboarding_completed_at' => now(),
+        ]);
+        Company::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'Switch Dealer',
+            'slug' => 'switch-dealer',
+        ]);
+        $other = User::factory()->create(['name' => 'Other Seller', 'email' => 'other@example.com']);
+        $accounts = [AuthenticatedAccounts::SESSION_KEY => [$owner->id, $other->id]];
+
+        $this->actingAs($owner)
+            ->withSession($accounts)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('open-account-switch', false)
+            ->assertSee('data-profile-action="personal">'.__('messages.profile_personal'), false);
+
+        $this->actingAs($owner)
+            ->withSession($accounts + [ActingProfile::SESSION_KEY => 'personal'])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('open-account-switch', false)
+            ->assertSee('data-profile-action="company">'.__('messages.switch_to_company'), false)
+            ->assertDontSee('data-profile-action="personal"', false);
     }
 
     public function test_one_account_can_add_a_profile_but_has_no_switch_button(): void

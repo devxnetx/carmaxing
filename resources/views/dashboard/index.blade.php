@@ -32,9 +32,11 @@
                                 <a href="{{ route('company.edit') }}" class="btn-secondary">{{ __('messages.company_profile') }}</a>
                             @endif
                             @if($deskCanSwitch)
-                                <button type="button" class="btn-secondary" @click="$dispatch('open-profile-switch')">
-                                    {{ __('messages.switch_profile') }}
-                                </button>
+                                <form method="POST" action="{{ route('profile.switch') }}" style="margin:0">
+                                    @csrf
+                                    <input type="hidden" name="profile" value="personal">
+                                    <button type="submit" class="btn-secondary" data-profile-action="personal">{{ __('messages.profile_personal') }}</button>
+                                </form>
                             @endif
                         </div>
                     @endif

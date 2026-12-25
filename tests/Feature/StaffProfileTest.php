@@ -225,8 +225,10 @@ class StaffProfileTest extends TestCase
         $this->actingAs($person)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee(__('messages.switch_profile'))
+            ->assertSee('data-profile-action="company">'.__('messages.switch_to_company'), false)
             ->assertSee(__('messages.switch_profile_title'))
+            ->assertDontSee('data-profile-action="personal"', false)
+            ->assertDontSee(__('messages.switch_profile'))
             ->assertDontSee('#facc15', false)
             ->assertDontSee(__('messages.staff_invite_screen', ['company' => $company->name]));
     }
@@ -393,7 +395,9 @@ class StaffProfileTest extends TestCase
             ->withSession($session)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee(__('messages.switch_profile'))
+            ->assertSee('data-profile-action="personal">'.__('messages.profile_personal'), false)
+            ->assertDontSee('data-profile-action="company"', false)
+            ->assertDontSee(__('messages.switch_profile'))
             ->assertSee(route('messages.index'), false)
             ->assertDontSee(route('payments.index'), false)
             ->assertDontSee(route('company.staff'), false)

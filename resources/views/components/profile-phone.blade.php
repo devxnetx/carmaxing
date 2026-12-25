@@ -127,10 +127,12 @@
         button.profile-switch svg,
         button.profile-switch .profile-row-label { color: var(--color-link); }
         button.profile-switch .profile-row-label { font-weight: 800; }
+        .profile-group form { margin: 0; }
+        .profile-group form + .profile-row { border-top: 1px solid var(--color-border); }
     </style>
 
     <div class="profile-logout-row">
-        @if(\App\Support\AuthenticatedAccounts::hasSeveral())
+        @if(\App\Support\AuthenticatedAccounts::hasSeveral() && ! $acting)
             <button type="button" class="profile-account-link" @click="$dispatch('open-account-switch')">
                 <x-icon name="user" />
                 {{ __('messages.switch_account') }}
@@ -182,11 +184,22 @@
 
     <div class="profile-group">
         @if($canSwitch)
-            <button type="button" class="profile-row profile-switch" @click="$dispatch('open-profile-switch')">
-                <x-icon name="user" />
-                <span class="profile-row-label">{{ __('messages.switch_profile') }}</span>
-                <x-icon name="chevron-right" class="profile-row-chevron" />
-            </button>
+            @if($acting)
+                <form method="POST" action="{{ route('profile.switch') }}">
+                    @csrf
+                    <input type="hidden" name="profile" value="personal">
+                    <button type="submit" class="profile-row profile-switch">
+                        <x-icon name="user" />
+                        <span class="profile-row-label" data-profile-action="personal">{{ __('messages.profile_personal') }}</span>
+                    </button>
+                </form>
+            @else
+                <button type="button" class="profile-row profile-switch" @click="$dispatch('open-profile-switch')">
+                    <x-icon name="store" />
+                    <span class="profile-row-label" data-profile-action="company">{{ __('messages.switch_to_company') }}</span>
+                    <x-icon name="chevron-right" class="profile-row-chevron" />
+                </button>
+            @endif
         @endif
         @foreach($rows as $row)
             <a href="{{ $row['href'] }}" class="profile-row">

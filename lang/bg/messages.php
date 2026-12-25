@@ -275,6 +275,7 @@ return [
     'switch_account_title' => 'От кой профил искате да продължите?',
     'switch_profile' => 'Превключи профила',
     'switch_profile_title' => 'От кой профил искате да продължите?',
+    'switch_to_company' => 'Автокъщи',
     'profile_personal' => 'Личен профил',
     'private_seller' => 'Частно лице',
     'dealer_seller' => 'Автокъща',

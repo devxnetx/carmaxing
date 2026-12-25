@@ -137,10 +137,21 @@
 
         <div class="py-1">
             @if($canSwitch)
-                <button type="button" @click="open = false; $dispatch('open-profile-switch')" class="flex w-full items-center gap-2 bg-[var(--color-accent-soft)] px-4 py-2.5 text-left text-sm font-bold text-brand-600" role="menuitem">
-                    <x-icon name="user" class="h-4 w-4" />
-                    {{ __('messages.switch_profile') }}
-                </button>
+                @if($acting)
+                    <form method="POST" action="{{ route('profile.switch') }}">
+                        @csrf
+                        <input type="hidden" name="profile" value="personal">
+                        <button type="submit" class="flex w-full items-center gap-2 bg-[var(--color-accent-soft)] px-4 py-2.5 text-left text-sm font-bold text-brand-600" role="menuitem">
+                            <x-icon name="user" class="h-4 w-4" />
+                            <span data-profile-action="personal">{{ __('messages.profile_personal') }}</span>
+                        </button>
+                    </form>
+                @else
+                    <button type="button" @click="open = false; $dispatch('open-profile-switch')" class="flex w-full items-center gap-2 bg-[var(--color-accent-soft)] px-4 py-2.5 text-left text-sm font-bold text-brand-600" role="menuitem">
+                        <x-icon name="store" class="h-4 w-4" />
+                        <span data-profile-action="company">{{ __('messages.switch_to_company') }}</span>
+                    </button>
+                @endif
             @endif
             <a href="{{ route('dashboard') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                 <x-icon name="dashboard" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.my_listings') }}
@@ -196,7 +207,7 @@
         </div>
 
         <div class="border-t border-[var(--color-border)] py-1">
-            @if(\App\Support\AuthenticatedAccounts::hasSeveral())
+            @if(\App\Support\AuthenticatedAccounts::hasSeveral() && ! $acting)
                 <button type="button" @click="open = false; $dispatch('open-account-switch')" class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                     <x-icon name="user" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.switch_account') }}
                 </button>

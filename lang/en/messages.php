@@ -275,6 +275,7 @@ return [
     'switch_account_title' => 'Which profile do you want to continue with?',
     'switch_profile' => 'Switch profile',
     'switch_profile_title' => 'Which profile do you want to continue with?',
+    'switch_to_company' => 'Dealerships',
     'profile_personal' => 'Personal profile',
     'private_seller' => 'Private seller',
     'dealer_seller' => 'Dealer',
