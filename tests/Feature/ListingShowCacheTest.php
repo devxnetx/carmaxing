@@ -307,11 +307,12 @@ class ListingShowCacheTest extends TestCase
     private function createListing(ListingStatus $status, ?User $user = null, int $price = 10000): Listing
     {
         $user ??= User::factory()->create();
+        $model = VehicleModel::query()->whereNotNull('brand_id')->firstOrFail();
 
         return Listing::query()->create([
             'user_id' => $user->id,
-            'brand_id' => (int) VehicleBrand::query()->value('id'),
-            'model_id' => (int) VehicleModel::query()->value('id'),
+            'brand_id' => $model->brand_id,
+            'model_id' => $model->id,
             'region_id' => (int) Region::query()->value('id'),
             'city' => 'Sofia',
             'title' => 'Test listing '.Str::random(4),

@@ -470,21 +470,25 @@ Alpine.data('listingPhotos', (existing) => ({
         name: '',
     })),
 
-    addFiles(event) {
-        [...(event.target.files || [])].forEach((file) => {
+    async addFiles(event) {
+        const files = [...(event.target.files || [])];
+        event.target.value = '';
+
+        for (const file of files) {
             if (this.items.length >= 20) {
-                return;
+                break;
             }
+
+            const prepared = await shrinkPhoto(file);
 
             this.items.push({
                 kind: 'new',
-                file,
-                url: URL.createObjectURL(file),
-                name: file.name,
+                file: prepared,
+                url: URL.createObjectURL(prepared),
+                name: prepared.name,
             });
-        });
+        }
 
-        event.target.value = '';
         this.syncFiles();
     },
 
@@ -531,6 +535,38 @@ Alpine.data('listingPhotos', (existing) => ({
         }
     },
 }));
+
+async function shrinkPhoto(file) {
+    const maxEdge = 2560;
+
+    if (!file.type || !file.type.startsWith('image/') || file.type === 'image/gif') {
+        return file;
+    }
+
+    try {
+        const bitmap = await createImageBitmap(file);
+        const longSide = Math.max(bitmap.width, bitmap.height);
+        const scale = longSide > maxEdge ? maxEdge / longSide : 1;
+        const width = Math.max(1, Math.round(bitmap.width * scale));
+        const height = Math.max(1, Math.round(bitmap.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, width, height);
+        bitmap.close?.();
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+
+        if (!blob) {
+            return file;
+        }
+
+        const name = file.name.replace(/\.[^.]+$/, '') || 'photo';
+
+        return new File([blob], `${name}.jpg`, { type: 'image/jpeg' });
+    } catch {
+        return file;
+    }
+}
 
 function isoToDate(value) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');

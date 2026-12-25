@@ -30,6 +30,12 @@ class AuthenticateCompanyApiKey
             return response()->json(['message' => 'Invalid or expired API key.'], 401);
         }
 
+        $company = $apiKey->company;
+
+        if ($company?->suspended_at !== null || $company?->user?->suspended_at !== null) {
+            return response()->json(['message' => __('messages.account_suspended')], 403);
+        }
+
         $apiKey->update(['last_used_at' => now()]);
 
         $request->attributes->set('company', $apiKey->company);

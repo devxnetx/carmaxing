@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdCampaign;
+use App\Services\Ads\AdCampaignCheckoutException;
+use App\Services\Ads\AdCampaignReview;
 use App\Support\AdSpot;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,9 +78,53 @@ class AdCampaignController extends Controller
             $attributes['mobile_image_path'] = $request->file('mobile_image')->store('campaigns', 'public');
         }
 
+        $removedMobile = $spot
+            && ! $spot->hasMobile()
+            && $campaign->mobile_image_path
+            && $campaign->spot?->hasMobile();
+        $imageChanged = $request->hasFile('desktop_image')
+            || $request->hasFile('mobile_image')
+            || $removedMobile;
+        $linkChanged = ($attributes['link'] ?? null) !== $campaign->link;
+        $paid = (int) $campaign->price_cents > 0
+            && in_array($campaign->status, [AdCampaign::ACTIVE, AdCampaign::REVIEW], true);
+
+        if ($paid && ($imageChanged || $linkChanged)) {
+            $attributes['status'] = AdCampaign::REVIEW;
+            $attributes['reviewed_at'] = null;
+            $attributes['reviewed_by'] = null;
+            $attributes['refusal_reason'] = null;
+        }
+
         $campaign->update($attributes);
 
         return redirect()->route('admin.campaigns.index')->with('success', __('ads.saved'));
+    }
+
+    public function approve(Request $request, AdCampaign $campaign, AdCampaignReview $review): RedirectResponse
+    {
+        try {
+            $review->approve($campaign, $request->user());
+        } catch (AdCampaignCheckoutException) {
+            return back()->with('error', __('ads.campaign_forbidden'));
+        }
+
+        return back()->with('success', __('ads.approved'));
+    }
+
+    public function refuse(Request $request, AdCampaign $campaign, AdCampaignReview $review): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        try {
+            $review->refuse($campaign, $request->user(), $data['reason']);
+        } catch (AdCampaignCheckoutException) {
+            return back()->with('error', __('ads.campaign_forbidden'));
+        }
+
+        return back()->with('success', __('ads.refused'));
     }
 
     /** @return array<string, mixed> */

@@ -26,29 +26,44 @@
                         <p class="text-sm font-medium">
                             @if($campaign->status === \App\Models\AdCampaign::PENDING)
                                 {{ __('ads.status_pending') }}
+                            @elseif($campaign->status === \App\Models\AdCampaign::REVIEW)
+                                {{ __('ads.status_review') }}
+                            @elseif($campaign->status === \App\Models\AdCampaign::REFUSED)
+                                {{ __('ads.status_refused') }}
+                            @elseif($campaign->status === \App\Models\AdCampaign::CANCELED)
+                                {{ __('ads.status_canceled') }}
                             @elseif($campaign->is_paused)
                                 {{ __('ads.status_paused') }}
-                            @elseif($campaign->impressions_served >= $campaign->impression_limit)
+                            @elseif($campaign->isImpression() && $campaign->impressions_served >= $campaign->impression_limit)
                                 {{ __('ads.status_ended') }}
-                            @else
+                            @elseif($campaign->status === \App\Models\AdCampaign::ACTIVE)
                                 {{ __('ads.status_active') }}
                             @endif
                         </p>
                     </div>
-                    @if($campaign->status === \App\Models\AdCampaign::ACTIVE)
+                    @if(in_array($campaign->status, [\App\Models\AdCampaign::REVIEW, \App\Models\AdCampaign::ACTIVE], true))
                         <p class="mt-3 text-sm">{{ __('ads.impressions_progress', ['served' => number_format($campaign->impressions_served), 'limit' => number_format($campaign->impression_limit)]) }}</p>
                         <p class="mt-1 text-sm">{{ __('ads.clicks_progress', ['clicks' => number_format((int) $campaign->clicks), 'rate' => $campaign->clickRate() === null ? '—' : $campaign->clickRate().'%']) }}</p>
                         <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('ads.clicks_exclude_owner') }}</p>
+                        <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('ads.counting', ['minutes' => (int) config('ads.repeat_minutes')]) }}</p>
                         <div class="mt-4 flex flex-wrap gap-2">
-                            <form method="POST" action="{{ route('campaigns.pause', $campaign) }}">
-                                @csrf
-                                <button type="submit" class="btn-secondary">{{ $campaign->is_paused ? __('ads.resume') : __('ads.pause') }}</button>
-                            </form>
-                            <a href="{{ route('campaigns.invoice', $campaign) }}" class="btn-secondary">
-                                <x-icon name="receipt" class="h-4 w-4" />
-                                {{ __('messages.payment_invoice') }}
-                            </a>
+                            @if($campaign->status === \App\Models\AdCampaign::ACTIVE)
+                                <form method="POST" action="{{ route('campaigns.pause', $campaign) }}">
+                                    @csrf
+                                    <button type="submit" class="btn-secondary">{{ $campaign->is_paused ? __('ads.resume') : __('ads.pause') }}</button>
+                                </form>
+                                @if($campaign->invoice_number || $campaign->stripe_payment_intent_id)
+                                    <a href="{{ route('campaigns.invoice', $campaign) }}" class="btn-secondary">
+                                        <x-icon name="receipt" class="h-4 w-4" />
+                                        {{ __('messages.payment_invoice') }}
+                                    </a>
+                                @endif
+                            @endif
+                            <a href="{{ route('campaigns.edit', $campaign) }}" class="btn-secondary">{{ __('ads.edit_creative') }}</a>
                         </div>
+                    @elseif($campaign->status === \App\Models\AdCampaign::REFUSED)
+                        <p class="mt-3 text-sm">{{ $campaign->refusal_reason }}</p>
+                        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('ads.money_returned') }}</p>
                     @endif
                 </article>
             @endforeach

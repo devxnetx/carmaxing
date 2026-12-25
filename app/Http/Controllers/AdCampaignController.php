@@ -17,6 +17,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -131,7 +132,77 @@ class AdCampaignController extends Controller
             return redirect()->route('campaigns.create')->with('error', __('ads.campaign_failed'));
         }
 
-        return redirect()->route('campaigns.index')->with('toast', __('ads.campaign_started'));
+        return redirect()->route('campaigns.index')->with('toast', __('ads.campaign_in_review'));
+    }
+
+    public function edit(AdCampaign $campaign): View
+    {
+        $this->ownedCreative($campaign);
+
+        return view('campaigns.edit', ['campaign' => $campaign]);
+    }
+
+    public function update(Request $request, AdCampaign $campaign): RedirectResponse
+    {
+        $this->ownedCreative($campaign);
+        $spot = $campaign->spot;
+        $data = $request->validate([
+            'link' => ['required', 'url', 'max:500'],
+            'desktop_image' => array_filter([
+                'nullable',
+                'image',
+                'max:4096',
+                $spot ? Rule::dimensions()->width($spot->desktopWidth())->height($spot->desktopHeight()) : null,
+            ]),
+            'mobile_image' => $spot && ! $spot->hasMobile()
+                ? ['prohibited']
+                : array_filter([
+                    'nullable',
+                    'image',
+                    'max:4096',
+                    $spot ? Rule::dimensions()->width($spot->mobileWidth())->height($spot->mobileHeight()) : null,
+                ]),
+        ], [
+            'link.url' => __('ads.link_invalid'),
+            'desktop_image.image' => __('ads.image_type'),
+            'desktop_image.max' => __('ads.image_type'),
+            'desktop_image.dimensions' => __('ads.desktop_dimensions', ['size' => $spot?->desktopSizeLabel() ?? '']),
+            'mobile_image.image' => __('ads.image_type'),
+            'mobile_image.max' => __('ads.image_type'),
+            'mobile_image.dimensions' => __('ads.mobile_dimensions', ['size' => $spot?->mobileSizeLabel() ?? '300×250']),
+            'mobile_image.prohibited' => __('ads.mobile_not_used'),
+        ]);
+
+        $attributes = ['link' => $data['link']];
+        $imageChanged = false;
+
+        if ($request->hasFile('desktop_image')) {
+            Storage::disk('public')->delete($campaign->desktop_image_path);
+            $attributes['desktop_image_path'] = $request->file('desktop_image')->store('campaigns', 'public');
+            $imageChanged = true;
+        }
+
+        if ($spot?->hasMobile() && $request->hasFile('mobile_image')) {
+            Storage::disk('public')->delete($campaign->mobile_image_path);
+            $attributes['mobile_image_path'] = $request->file('mobile_image')->store('campaigns', 'public');
+            $imageChanged = true;
+        }
+
+        $changed = $imageChanged || $data['link'] !== $campaign->link;
+
+        if ($changed) {
+            $attributes['status'] = AdCampaign::REVIEW;
+            $attributes['reviewed_at'] = null;
+            $attributes['reviewed_by'] = null;
+            $attributes['refusal_reason'] = null;
+        }
+
+        $campaign->update($attributes);
+
+        return redirect()->route('campaigns.index')->with(
+            'toast',
+            $changed ? __('ads.campaign_back_to_review') : __('ads.creative_saved'),
+        );
     }
 
     public function pause(AdCampaign $campaign): RedirectResponse
@@ -213,5 +284,16 @@ class AdCampaignController extends Controller
         abort_unless($user && ActingProfile::canTopUp($user), 403);
 
         return $user;
+    }
+
+    private function ownedCreative(AdCampaign $campaign): void
+    {
+        $user = $this->company();
+
+        abort_unless(
+            $campaign->user_id === $user->id
+            && in_array($campaign->status, [AdCampaign::REVIEW, AdCampaign::ACTIVE], true),
+            404,
+        );
     }
 }

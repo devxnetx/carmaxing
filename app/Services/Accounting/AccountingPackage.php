@@ -65,15 +65,17 @@ class AccountingPackage
         }
 
         $quote = CompanySetting::current()->quote(WalletAmounts::MIN_CENTS);
-        $issued = Carbon::create($year, $month, 15, 12, 0, 0, 'Europe/Sofia');
+        // 15th at noon in Sofia, stored as UTC. Sample numbers are not part of the real sequence.
+        // Numbers already taken by older samples need an accountant's decision; this code does not guess one.
+        $wall = Carbon::create($year, $month, 15, 12, 0, 0, 'Europe/Sofia');
 
-        return DB::transaction(function () use ($admin, $quote, $issued) {
+        return DB::transaction(function () use ($admin, $quote, $wall) {
             return Invoice::query()->create([
                 'user_id' => $admin->id,
-                'number' => $this->numbers->next(),
-                'issue_date' => $issued->toDateString(),
-                'tax_event_date' => $issued->toDateString(),
-                'issued_at' => $issued,
+                'number' => $this->nextSampleNumber(),
+                'issue_date' => $wall->toDateString(),
+                'tax_event_date' => $wall->toDateString(),
+                'issued_at' => $wall->copy()->utc(),
                 'currency' => 'EUR',
                 'net_cents' => $quote['net'],
                 'vat_rate' => $quote['rate'],
@@ -186,8 +188,24 @@ class AccountingPackage
     private function bounds(int $year, int $month): array
     {
         $start = Carbon::create($year, $month, 1, 0, 0, 0, 'Europe/Sofia');
+        $end = $start->copy()->addMonth();
 
-        return [$start, $start->copy()->addMonth()];
+        return [$start->utc(), $end->utc()];
+    }
+
+    private function nextSampleNumber(): string
+    {
+        $last = Invoice::query()
+            ->where('number', 'like', 'TEST-%')
+            ->orderByDesc('number')
+            ->value('number');
+        $next = 1;
+
+        if (is_string($last) && preg_match('/^TEST-(\d+)$/', $last, $match) === 1) {
+            $next = (int) $match[1] + 1;
+        }
+
+        return 'TEST-'.str_pad((string) $next, 3, '0', STR_PAD_LEFT);
     }
 
     private function pdfName(mixed $issuedAt, string $kind, string $number): string

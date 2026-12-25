@@ -86,15 +86,19 @@ class ListingController extends Controller
             ->with('success', __('admin.listing_updated'));
     }
 
-    public function archive(Listing $listing): RedirectResponse
+    public function archive(Request $request, Listing $listing): RedirectResponse
     {
-        $listing->archive();
+        $listing->archive($request->string('cancel_reason')->toString());
 
         return back()->with('success', __('admin.listing_archived'));
     }
 
-    public function publish(Listing $listing): RedirectResponse
+    public function publish(Request $request, Listing $listing): RedirectResponse
     {
+        if ($held = app(VinDuplicate::class)->hold($request, $listing)) {
+            return $held;
+        }
+
         $listing->publish();
 
         return back()->with('success', __('admin.listing_published'));
@@ -104,23 +108,34 @@ class ListingController extends Controller
     {
         $data = $request->validate([
             'status' => ['required', 'in:'.implode(',', array_column(ListingStatus::cases(), 'value'))],
+            'cancel_reason' => ['nullable', 'string', 'max:500'],
         ]);
 
         $status = ListingStatus::from($data['status']);
 
-        $updates = ['status' => $status];
-
         if ($status === ListingStatus::Published) {
+            if ($held = app(VinDuplicate::class)->hold($request, $listing)) {
+                return $held;
+            }
+
             $listing->publish();
 
             return back()->with('success', __('admin.listing_status_updated'));
         }
 
-        if ($status === ListingStatus::Archived) {
-            $updates['archived_at'] = now();
+        if ($status === ListingStatus::Sold) {
+            $listing->markSold($data['cancel_reason'] ?? null);
+
+            return back()->with('success', __('admin.listing_status_updated'));
         }
 
-        $listing->update($updates);
+        if ($status === ListingStatus::Archived) {
+            $listing->archive($data['cancel_reason'] ?? null);
+
+            return back()->with('success', __('admin.listing_status_updated'));
+        }
+
+        $listing->update(['status' => $status]);
 
         return back()->with('success', __('admin.listing_status_updated'));
     }

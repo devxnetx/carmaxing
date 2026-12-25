@@ -64,6 +64,17 @@ class StaffInvites
             ]);
         }
 
+        $sentToday = CompanyMember::query()
+            ->where('company_id', $company->id)
+            ->where('created_at', '>=', now()->startOfDay())
+            ->count();
+
+        if ($sentToday >= (int) config('staff.invites_per_day', 10)) {
+            throw ValidationException::withMessages([
+                'email' => __('messages.staff_invite_daily'),
+            ]);
+        }
+
         $account = User::query()->whereRaw('lower(email) = ?', [$email])->first();
 
         $member = CompanyMember::query()->create([

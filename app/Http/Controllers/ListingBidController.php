@@ -16,11 +16,15 @@ class ListingBidController extends Controller
 
     public function store(Request $request, Listing $listing): RedirectResponse|JsonResponse
     {
+        $max = (int) config('auctions.max_bid', 4294967295);
         $data = $request->validate([
-            'amount' => ['required', 'integer', 'min:1'],
+            'amount' => ['required', 'integer', 'min:1', 'max:'.$max],
+            'confirm_high_bid' => ['sometimes', 'boolean'],
+        ], [
+            'amount.max' => __('messages.bid_too_high', ['amount' => number_format($max)]),
         ]);
 
-        $bid = $this->bids->place($listing, $request->user(), (int) $data['amount']);
+        $bid = $this->bids->place($listing, $request->user(), (int) $data['amount'], $request->boolean('confirm_high_bid'));
 
         if ($request->expectsJson()) {
             $fresh = $listing->fresh();

@@ -158,6 +158,12 @@
                                 <button type="submit" class="btn-primary">{{ __('messages.bid_submit') }}</button>
                             </div>
                             @error('amount')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror
+                            @error('confirm_high_bid')
+                                <label class="mt-2 flex items-start gap-2 text-sm">
+                                    <input type="checkbox" name="confirm_high_bid" value="1" class="mt-1" required>
+                                    <span>{{ $message }}</span>
+                                </label>
+                            @enderror
                         @endguest
                     </form>
                 @endif
@@ -265,6 +271,7 @@
                     <x-icon name="compare" class="h-4 w-4" /> {{ __('messages.compare_add') }}
                 </button>
             </div>
+            @unless(\App\Support\ActingProfile::belongsToSeller(auth()->user(), $listing))
             <div x-data="favoriteButton('{{ route('listings.favorite', $listing) }}', {{ $isFavorited ? 'true' : 'false' }}, {{ auth()->check() ? 'true' : 'false' }}, '{{ route('login') }}')">
                 <button type="button" @click="toggle()" class="link-action" :aria-pressed="favorited">
                     <x-icon name="heart" variant="solid" class="h-4 w-4" x-show="favorited" x-cloak />
@@ -272,6 +279,7 @@
                     <span x-text="favorited ? '{{ __('messages.saved') }}' : '{{ __('messages.save_ad') }}'">{{ $isFavorited ? __('messages.saved') : __('messages.save_ad') }}</span>
                 </button>
             </div>
+            @endunless
             <button type="button" onclick="window.print()" class="link-action">
                 <x-icon name="print" class="h-4 w-4" /> {{ __('messages.print') }}
             </button>
@@ -337,12 +345,14 @@
                     @if($listing->status->isInactive())
                         <form method="POST" action="{{ route('listings.unarchive', $listing) }}" class="flex-1">
                             @csrf
+                            @include('listings.vin-confirm')
                             <button type="submit" class="btn-primary w-full">{{ __('messages.unarchive') }}</button>
                         </form>
                     @else
                         <a href="{{ route('listings.edit', $listing) }}" class="btn-secondary flex-1">{{ __('messages.edit') }}</a>
                         <form method="POST" action="{{ route('listings.archive', $listing) }}" class="flex-1">
                             @csrf
+                            @include('listings.auction-cancel-reason')
                             <button type="submit" class="btn-danger w-full">{{ __('messages.archive') }}</button>
                         </form>
                     @endif
@@ -350,6 +360,7 @@
                 @unless($listing->status->isInactive())
                     <form method="POST" action="{{ route('listings.sold', $listing) }}" class="mt-2">
                         @csrf
+                        @include('listings.auction-cancel-reason')
                         <button type="submit" class="btn-secondary w-full">{{ __('messages.mark_sold') }}</button>
                     </form>
                 @endunless

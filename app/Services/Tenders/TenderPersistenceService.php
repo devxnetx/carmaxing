@@ -7,8 +7,8 @@ use App\Models\Tender;
 use App\Models\User;
 use App\Services\ImageProcessor;
 use App\Support\HtmlToPlainText;
+use App\Support\ListingFields;
 use App\Support\LocationCatalog;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
@@ -64,16 +64,16 @@ class TenderPersistenceService
 
         return [
             'brand_id' => ['required', 'exists:vehicle_brands,id'],
-            'model_id' => ['required', 'exists:vehicle_models,id'],
+            'model_id' => ['required', 'exists:vehicle_models,id', ListingFields::modelRule((int) request()->input('brand_id'))],
             'car_variant' => ['nullable', 'string', 'max:120'],
             'description' => ['nullable', 'string'],
             'year' => ['required', 'integer', 'min:1950', 'max:'.(date('Y') + 1)],
-            'mileage' => ['nullable', 'integer', 'min:0'],
-            'fuel_type' => ['nullable', 'string'],
-            'engine_power_hp' => ['nullable', 'integer'],
-            'transmission' => ['nullable', 'string'],
-            'body_type' => ['nullable', 'string'],
-            'color_exterior' => ['nullable', 'string'],
+            'mileage' => ['nullable', 'integer', 'min:0', 'max:9999999'],
+            'fuel_type' => ListingFields::rule(ListingFields::FUELS),
+            'engine_power_hp' => ['nullable', 'integer', 'min:0', 'max:65535'],
+            'transmission' => ListingFields::rule(ListingFields::TRANSMISSIONS),
+            'body_type' => ListingFields::rule(ListingFields::BODIES),
+            'color_exterior' => ['nullable', 'string', 'max:50'],
             'condition' => ['nullable', 'string', Rule::in(['used', 'new'])],
             'location_type' => ['required', Rule::in(['bg'])],
             'region_id' => ['required', 'exists:regions,id'],

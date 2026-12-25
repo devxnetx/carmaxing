@@ -2,15 +2,21 @@
 
 namespace App\Models;
 
+use App\Enums\TenderBidStatus;
 use App\Enums\TenderStatus;
+use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class Tender extends Model
 {
+    /** @var array<int, Lock> */
+    private static array $numberLocks = [];
+
     protected $fillable = [
         'reference_number',
         'slug',
@@ -64,11 +70,23 @@ class Tender extends Model
     {
         static::creating(function (Tender $tender) {
             if (empty($tender->reference_number)) {
+                $lock = Cache::lock('tender-reference', 15);
+                $lock->block(10);
+                static::$numberLocks[spl_object_id($tender)] = $lock;
                 $tender->reference_number = static::nextReferenceNumber();
             }
 
             if (empty($tender->slug)) {
                 $tender->slug = 'tender-'.Str::lower(Str::random(10));
+            }
+        });
+
+        static::created(function (Tender $tender) {
+            $key = spl_object_id($tender);
+
+            if (isset(static::$numberLocks[$key])) {
+                static::$numberLocks[$key]->release();
+                unset(static::$numberLocks[$key]);
             }
         });
     }
@@ -182,14 +200,14 @@ class Tender extends Model
 
         if ($this->relationLoaded('bids')) {
             $active = $this->bids->first(
-                fn ($bid) => $bid->status === \App\Enums\TenderBidStatus::Active,
+                fn ($bid) => $bid->status === TenderBidStatus::Active,
             );
 
             return $active !== null ? (int) $active->id : null;
         }
 
         $id = $this->bids()
-            ->where('status', \App\Enums\TenderBidStatus::Active)
+            ->where('status', TenderBidStatus::Active)
             ->value('id');
 
         return $id !== null ? (int) $id : null;
@@ -198,7 +216,7 @@ class Tender extends Model
     public function activeHighBidAmount(): ?int
     {
         $amount = $this->bids()
-            ->where('status', \App\Enums\TenderBidStatus::Active)
+            ->where('status', TenderBidStatus::Active)
             ->max('amount');
 
         return $amount !== null ? (int) $amount : null;

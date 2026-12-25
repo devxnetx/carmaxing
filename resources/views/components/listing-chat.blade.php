@@ -2,7 +2,7 @@
 
 @php
     $viewer = auth()->user();
-    $owns = $viewer && (int) $viewer->id === (int) $listing->user_id;
+    $owns = $viewer && \App\Support\ActingProfile::belongsToSeller($viewer, $listing);
 @endphp
 
 <div class="card p-5">

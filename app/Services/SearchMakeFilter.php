@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
+use App\Support\ListingFields;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -115,23 +116,13 @@ class SearchMakeFilter
     /** @return array<string, string> */
     public static function fuelOptions(): array
     {
-        return [
-            'petrol' => __('messages.fuel_petrol'),
-            'diesel' => __('messages.fuel_diesel'),
-            'lpg' => __('messages.fuel_lpg'),
-            'electric' => __('messages.fuel_electric'),
-            'hybrid' => __('messages.fuel_hybrid'),
-            'plug-in-hybrid' => __('messages.fuel_plug_in_hybrid'),
-        ];
+        return ListingFields::labels(ListingFields::FUELS);
     }
 
     /** @return array<string, string> */
     public static function transmissionOptions(): array
     {
-        return [
-            'manual' => __('messages.transmission_manual'),
-            'automatic' => __('messages.transmission_automatic'),
-        ];
+        return ListingFields::labels(ListingFields::TRANSMISSIONS);
     }
 
     /** @return list<int> */

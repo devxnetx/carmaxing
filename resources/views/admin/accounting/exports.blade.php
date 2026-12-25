@@ -32,5 +32,34 @@
         <input type="hidden" name="month" value="{{ $month }}">
         <button type="submit" class="btn-secondary">{{ __('admin.accounting_samples') }}</button>
     </form>
+
+    <section class="card mt-6 space-y-4 p-6">
+        <h2 class="font-semibold">{{ __('admin.stripe_alerts') }}</h2>
+        @forelse($alerts as $alert)
+            <p class="text-sm">{{ $alert->message }}</p>
+        @empty
+            <p class="text-sm text-[var(--color-text-muted)]">{{ __('admin.stripe_alerts_empty') }}</p>
+        @endforelse
+    </section>
+
+    <section class="card mt-6 space-y-4 p-6">
+        <h2 class="font-semibold">{{ __('admin.invoice_mail_failed') }}</h2>
+        @forelse($failedInvoices as $invoice)
+            <form method="POST" action="{{ route('admin.accounting.invoices.resend', $invoice) }}" class="flex items-center justify-between gap-3 text-sm">
+                @csrf
+                <span>{{ $invoice->number }}</span>
+                <button type="submit" class="btn-secondary">{{ __('admin.resend_invoice') }}</button>
+            </form>
+        @empty
+            <p class="text-sm text-[var(--color-text-muted)]">{{ __('admin.invoice_mail_none') }}</p>
+        @endforelse
+        @foreach($failedNotes as $note)
+            <form method="POST" action="{{ route('admin.accounting.credit-notes.resend', $note) }}" class="flex items-center justify-between gap-3 text-sm">
+                @csrf
+                <span>{{ $note->number }}</span>
+                <button type="submit" class="btn-secondary">{{ __('admin.resend_invoice') }}</button>
+            </form>
+        @endforeach
+    </section>
 </div>
 @endsection

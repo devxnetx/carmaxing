@@ -19,12 +19,17 @@ class ListingReportController extends Controller
             'details' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        ListingReport::query()->create([
-            'listing_id' => $listing->id,
-            'user_id' => $request->user()?->id,
-            'reason' => $data['reason'],
-            'details' => $data['details'] ?? null,
-        ]);
+        $saved = ListingReport::fileOnce(
+            $listing,
+            $request->user()?->id,
+            $request->ip(),
+            $data['reason'],
+            $data['details'] ?? null,
+        );
+
+        if (! $saved) {
+            return back()->withErrors(['reason' => __('messages.report_already_sent')]);
+        }
 
         return back()->with('success', __('messages.report_submitted'));
     }

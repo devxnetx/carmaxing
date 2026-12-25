@@ -109,6 +109,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
     Route::post('/theme', [SettingsController::class, 'updateTheme'])->name('theme.update');
     Route::get('/invite', [StaffInviteController::class, 'show'])->name('staff.invite');
+    Route::post('/invite/dismiss', [StaffInviteController::class, 'dismiss'])->name('staff.invite.dismiss');
     Route::post('/invite/{member}/accept', [StaffInviteController::class, 'accept'])->name('staff.invite.accept');
     Route::post('/invite/{member}/decline', [StaffInviteController::class, 'decline'])->name('staff.invite.decline');
 
@@ -140,6 +141,8 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/campaigns', [AdCampaignController::class, 'index'])->name('campaigns.index');
     Route::get('/campaigns/create', [AdCampaignController::class, 'create'])->name('campaigns.create');
     Route::post('/campaigns', [AdCampaignController::class, 'store'])->name('campaigns.store');
+    Route::get('/campaigns/{campaign}/edit', [AdCampaignController::class, 'edit'])->name('campaigns.edit');
+    Route::put('/campaigns/{campaign}', [AdCampaignController::class, 'update'])->name('campaigns.update');
     Route::post('/campaigns/{campaign}/pause', [AdCampaignController::class, 'pause'])->name('campaigns.pause');
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::get('/saved-searches', [SavedSearchController::class, 'index'])->name('saved-searches.index');
@@ -152,7 +155,7 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
 
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('/messages/{conversation}', [MessageController::class, 'show'])->name('messages.show')->whereNumber('conversation');
-    Route::post('/messages/{conversation}', [MessageController::class, 'store'])->name('messages.store')->whereNumber('conversation');
+    Route::post('/messages/{conversation}', [MessageController::class, 'store'])->middleware('throttle:chat-replies')->name('messages.store')->whereNumber('conversation');
 
     Route::post('/listings/{listing}/promote', [ListingPromotionController::class, 'store'])->name('listings.promote');
 
@@ -219,21 +222,24 @@ Route::get('/avtomobil/{listing}', [ListingController::class, 'show'])
     ->where('listing', '.+-\d+')
     ->name('listings.show');
 Route::post('/avtomobil/{listing}/favorite', [FavoriteController::class, 'toggle'])
+    ->middleware('throttle:listing-favorites')
     ->where('listing', '.+-\d+')
     ->name('listings.favorite');
 Route::post('/avtomobil/{listing}/messages', [MessageController::class, 'start'])
-    ->middleware(['auth', 'onboarding'])
+    ->middleware(['auth', 'onboarding', 'throttle:seller-conversations'])
     ->where('listing', '.+-\d+')
     ->name('listings.messages.start');
 Route::post('/avtomobil/{listing}/contact', [ListingContactController::class, 'store'])
-    ->middleware('auth')
+    ->middleware(['auth', 'throttle:listing-contacts'])
     ->where('listing', '.+-\d+')
     ->name('listings.contact');
 Route::post('/avtomobil/{listing}/report', [ListingReportController::class, 'store'])
+    ->middleware('throttle:listing-reports')
     ->where('listing', '.+-\d+')
     ->name('listings.report');
 Route::middleware('auth')->group(function () {
     Route::post('/avtomobil/{listing}/bids', [ListingBidController::class, 'store'])
+        ->middleware('throttle:listing-bids')
         ->where('listing', '.+-\d+')
         ->name('listings.bids.store');
     Route::post('/avtomobil/{listing}/bids/{bid}/accept', [ListingBidController::class, 'accept'])
@@ -242,6 +248,7 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::post('/avtomobil/{listing}/phone-click', [ListingPhoneClickController::class, 'store'])
+    ->middleware('throttle:phone-taps')
     ->where('listing', '.+-\d+')
     ->name('listings.phone-click');
 

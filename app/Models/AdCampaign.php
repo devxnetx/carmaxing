@@ -11,7 +11,11 @@ class AdCampaign extends Model
 {
     public const PENDING = 'pending';
 
+    public const REVIEW = 'review';
+
     public const ACTIVE = 'active';
+
+    public const REFUSED = 'refused';
 
     public const CANCELED = 'canceled';
 
@@ -42,6 +46,9 @@ class AdCampaign extends Model
         'stripe_payment_intent_id',
         'invoice_number',
         'issued_at',
+        'refusal_reason',
+        'reviewed_at',
+        'reviewed_by',
     ];
 
     protected function casts(): array
@@ -51,6 +58,7 @@ class AdCampaign extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'issued_at' => 'datetime',
+            'reviewed_at' => 'datetime',
             'impression_limit' => 'integer',
             'impressions_served' => 'integer',
             'clicks' => 'integer',
@@ -84,6 +92,26 @@ class AdCampaign extends Model
     public function isPaid(): bool
     {
         return $this->status === self::ACTIVE && $this->price_cents !== null;
+    }
+
+    public function acceptsClick(): bool
+    {
+        if ($this->status !== self::ACTIVE || $this->is_paused) {
+            return false;
+        }
+
+        $now = now();
+
+        if ($this->isImpression()) {
+            return (int) $this->impressions_served < (int) $this->impression_limit
+                && ($this->starts_at === null || $this->starts_at <= $now)
+                && ($this->ends_at === null || $this->ends_at > $now);
+        }
+
+        return $this->starts_at !== null
+            && $this->ends_at !== null
+            && $this->starts_at <= $now
+            && $this->ends_at > $now;
     }
 
     public function priceLabel(): string

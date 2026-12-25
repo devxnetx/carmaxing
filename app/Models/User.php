@@ -58,6 +58,8 @@ class User extends Authenticatable
             'subscription_prompted_at' => 'datetime',
             'password' => 'hashed',
             'wallet_balance_cents' => 'integer',
+            'wallet_hold_cents' => 'integer',
+            'suspended_at' => 'datetime',
         ];
     }
 
@@ -128,6 +130,11 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->hasRole(Role::ADMIN);
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
     }
 
     public function assignRole(string $slug): void

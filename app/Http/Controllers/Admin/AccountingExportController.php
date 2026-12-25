@@ -4,7 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CompanySetting;
+use App\Models\CreditNote;
+use App\Models\Invoice;
+use App\Models\StripeAlert;
 use App\Services\Accounting\AccountingPackage;
+use App\Services\Wallet\WalletRefundService;
+use App\Services\Wallet\WalletTopupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -20,7 +25,24 @@ class AccountingExportController extends Controller
             'year' => (int) $request->input('year', now('Europe/Sofia')->year),
             'month' => (int) $request->input('month', now('Europe/Sofia')->month),
             'settings' => CompanySetting::current(),
+            'alerts' => StripeAlert::query()->latest('id')->limit(20)->get(),
+            'failedInvoices' => Invoice::query()->whereNotNull('mail_failed_at')->latest('mail_failed_at')->limit(20)->get(),
+            'failedNotes' => CreditNote::query()->whereNotNull('mail_failed_at')->latest('mail_failed_at')->limit(20)->get(),
         ]);
+    }
+
+    public function resendInvoice(Invoice $invoice, WalletTopupService $topups): RedirectResponse
+    {
+        $topups->sendInvoice($invoice);
+
+        return back()->with('success', __('admin.accounting_mail_resent'));
+    }
+
+    public function resendCreditNote(CreditNote $creditNote, WalletRefundService $refunds): RedirectResponse
+    {
+        $refunds->send($creditNote);
+
+        return back()->with('success', __('admin.accounting_mail_resent'));
     }
 
     public function send(Request $request): RedirectResponse

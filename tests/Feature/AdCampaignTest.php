@@ -18,6 +18,7 @@ use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class AdCampaignTest extends TestCase
@@ -101,20 +102,43 @@ class AdCampaignTest extends TestCase
                 'mobile_image' => UploadedFile::fake()->image('phone.jpg', 300, 250),
             ])
             ->assertRedirect(route('campaigns.index'))
-            ->assertSessionHas('toast', __('ads.campaign_started'));
+            ->assertSessionHas('toast', __('ads.campaign_in_review'));
 
         $campaign = AdCampaign::query()->first();
         $this->assertSame(19000, $campaign->price_cents);
-        $this->assertSame(AdCampaign::ACTIVE, $campaign->status);
+        $this->assertSame(AdCampaign::REVIEW, $campaign->status);
         $this->assertNull($campaign->invoice_number);
         $this->assertNull($campaign->stripe_payment_intent_id);
         $this->assertSame('Няква Фирма', $campaign->provider);
         $this->assertSame(81000, $company->fresh()->wallet_balance_cents);
 
+        $phone = ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'];
+
         $this->actingAs($company)
-            ->get(route('home'), ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'])
+            ->get(route('home'), $phone)
             ->assertOk()
-            ->assertSee(route('ads.click', $campaign), false);
+            ->assertDontSee(route('ads.click', $campaign), false);
+
+        $this->actingAs($company)
+            ->get(route('campaigns.index'))
+            ->assertOk()
+            ->assertSee(__('ads.status_review'))
+            ->assertSee(__('ads.counting', ['minutes' => (int) config('ads.repeat_minutes')]))
+            ->assertSee(__('ads.clicks_progress', ['clicks' => number_format(0), 'rate' => '—']));
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)
+            ->post(route('admin.campaigns.approve', $campaign))
+            ->assertRedirect()
+            ->assertSessionHas('success', __('ads.approved'));
+
+        $this->assertSame(AdCampaign::ACTIVE, $campaign->refresh()->status);
+
+        $this->actingAs($company)
+            ->get(route('home'), $phone)
+            ->assertOk()
+            ->assertSee(route('ads.click', $campaign), false)
+            ->assertSee(__('ads.sponsored'));
 
         $this->actingAs($company)
             ->get(route('campaigns.invoice', $campaign))
@@ -125,7 +149,6 @@ class AdCampaignTest extends TestCase
             ->assertOk()
             ->assertSee('Фирмен банер');
 
-        $admin = User::factory()->admin()->create();
         $this->actingAs($admin)
             ->get(route('admin.campaigns.index'))
             ->assertOk()
@@ -251,7 +274,12 @@ class AdCampaignTest extends TestCase
         $this->assertNotNull($campaign);
         $this->assertNull($campaign->mobile_image_path);
         $this->assertSame(10000, $campaign->price_cents);
-        $this->assertSame(AdCampaign::ACTIVE, $campaign->status);
+        $this->assertSame(AdCampaign::REVIEW, $campaign->status);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('admin.campaigns.approve', $campaign))
+            ->assertRedirect();
+        $this->assertSame(AdCampaign::ACTIVE, $campaign->refresh()->status);
 
         $listing = Listing::query()->create([
             'user_id' => User::factory()->create()->id,
@@ -298,16 +326,32 @@ class AdCampaignTest extends TestCase
         $home = $this->get(route('home'))
             ->assertOk()
             ->assertSee('site-rail-left', false)
-            ->assertSee('site-rail-right', false)
+            ->assertDontSee('site-rail-right', false)
             ->assertSee(route('ads.rail'), false)
             ->assertDontSee('https://profitshare.bg/l/rails', false);
 
         $this->assertSame(1, substr_count($home->getContent(), 'data-rail-url="'));
         $this->assertSame(0, $campaign->refresh()->impressions_served);
 
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertDontSee('data-rail-url="', false);
+
+        $user = User::factory()->create(['onboarding_completed_at' => now()]);
+        $this->actingAs($user)->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('data-rail-url="', false);
+        $this->actingAs($user)->get(route('listings.create'))
+            ->assertOk()
+            ->assertDontSee('data-rail-url="', false);
+        $this->actingAs($user)->get(route('settings'))
+            ->assertOk()
+            ->assertDontSee('data-rail-url="', false);
+
         $this->get(route('ads.rail'))
             ->assertOk()
             ->assertSee(route('ads.click', $campaign), false)
+            ->assertSee(__('ads.sponsored'))
             ->assertDontSee('data-adsense-slot', false);
 
         $this->assertSame(1, $campaign->refresh()->impressions_served);
@@ -452,6 +496,199 @@ class AdCampaignTest extends TestCase
             ->get(route('spending.index'))
             ->assertOk()
             ->assertSee('Стар банер');
+    }
+
+    public function test_a_refused_banner_returns_the_money(): void
+    {
+        Storage::fake('public');
+        app(AdPricing::class)->set(1000, 5);
+
+        $company = User::factory()->create([
+            'account_type' => AccountType::Company,
+            'onboarding_completed_at' => now(),
+            'wallet_balance_cents' => 100000,
+        ]);
+        Company::query()->create([
+            'user_id' => $company->id,
+            'name' => 'Отказана Фирма',
+            'slug' => 'otkazana-firma',
+        ]);
+
+        $this->actingAs($company)
+            ->post(route('campaigns.store'), [
+                'name' => 'Отказан банер',
+                'spot' => AdSpot::HomeBelowSearch->value,
+                'link' => 'https://example.com/bad',
+                'impressions' => 20000,
+                'desktop_image' => UploadedFile::fake()->image('desk.jpg', 728, 90),
+                'mobile_image' => UploadedFile::fake()->image('phone.jpg', 300, 250),
+            ])
+            ->assertRedirect(route('campaigns.index'));
+
+        $campaign = AdCampaign::query()->first();
+        $this->assertSame(AdCampaign::REVIEW, $campaign->status);
+        $this->assertSame(81000, $company->fresh()->wallet_balance_cents);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('admin.campaigns.refuse', $campaign), [
+                'reason' => 'Връзката е вредна.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success', __('ads.refused'));
+
+        $campaign->refresh();
+        $this->assertSame(AdCampaign::REFUSED, $campaign->status);
+        $this->assertSame('Връзката е вредна.', $campaign->refusal_reason);
+        $this->assertSame(100000, $company->fresh()->wallet_balance_cents);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee(route('ads.click', $campaign), false);
+
+        $this->actingAs($company)
+            ->get(route('campaigns.index'))
+            ->assertOk()
+            ->assertSee('Връзката е вредна.')
+            ->assertSee(__('ads.money_returned'));
+    }
+
+    public function test_a_changed_link_goes_back_to_review_without_a_second_charge(): void
+    {
+        $company = User::factory()->create([
+            'account_type' => AccountType::Company,
+            'onboarding_completed_at' => now(),
+            'wallet_balance_cents' => 50000,
+        ]);
+        $campaign = AdCampaign::query()->create([
+            'user_id' => $company->id,
+            'name' => 'Смяна',
+            'provider' => 'Фирма',
+            'spot' => AdSpot::HomeBelowSearch->value,
+            'tracking_type' => AdCampaign::IMPRESSIONS,
+            'link' => 'https://example.com/old',
+            'desktop_image_path' => 'campaigns/old.jpg',
+            'mobile_image_path' => 'campaigns/old-m.jpg',
+            'impression_limit' => 1000,
+            'priority' => 1,
+            'price_cents' => 1000,
+            'currency' => 'EUR',
+            'status' => AdCampaign::REVIEW,
+        ]);
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)
+            ->post(route('admin.campaigns.approve', $campaign))
+            ->assertRedirect();
+        $this->assertSame(AdCampaign::ACTIVE, $campaign->refresh()->status);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee(route('ads.click', $campaign), false);
+
+        $this->actingAs($company)
+            ->put(route('campaigns.update', $campaign), [
+                'link' => 'https://example.com/new',
+            ])
+            ->assertRedirect(route('campaigns.index'))
+            ->assertSessionHas('toast', __('ads.campaign_back_to_review'));
+
+        $this->assertSame(AdCampaign::REVIEW, $campaign->refresh()->status);
+        $this->assertSame('https://example.com/new', $campaign->link);
+        $this->assertSame(50000, $company->fresh()->wallet_balance_cents);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee(route('ads.click', $campaign), false);
+
+        $this->actingAs($admin)->post(route('admin.campaigns.approve', $campaign))->assertRedirect();
+
+        $this->actingAs($company)
+            ->put(route('campaigns.update', $campaign), [
+                'link' => 'https://example.com/new',
+            ])
+            ->assertRedirect(route('campaigns.index'))
+            ->assertSessionHas('toast', __('ads.creative_saved'));
+
+        $this->assertSame(AdCampaign::ACTIVE, $campaign->refresh()->status);
+        $this->assertSame(50000, $company->fresh()->wallet_balance_cents);
+    }
+
+    public function test_equal_banners_share_views_and_robots_do_not_count(): void
+    {
+        $first = $this->campaign([
+            'name' => 'First',
+            'spot' => AdSpot::HomeBelowSearch->value,
+            'link' => 'https://example.com/one',
+            'priority' => 1,
+        ]);
+        $second = $this->campaign([
+            'name' => 'Second',
+            'spot' => AdSpot::HomeBelowSearch->value,
+            'link' => 'https://example.com/two',
+            'priority' => 1,
+        ]);
+        $desktop = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
+        $robot = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+
+        $this->visit('203.0.113.1', $desktop, route('home'))
+            ->assertOk()
+            ->assertSee(route('ads.click', $first), false)
+            ->assertDontSee(route('ads.click', $second), false)
+            ->assertSee(__('ads.sponsored'));
+
+        $this->assertSame(1, $first->refresh()->impressions_served);
+        $this->assertSame(0, $second->refresh()->impressions_served);
+
+        $this->visit('203.0.113.1', $desktop, route('home'))->assertOk();
+
+        $this->assertSame(1, $first->refresh()->impressions_served);
+        $this->assertSame(0, $second->refresh()->impressions_served);
+
+        $this->visit('203.0.113.2', $desktop, route('home'))
+            ->assertOk()
+            ->assertSee(route('ads.click', $second), false);
+
+        $this->assertSame(1, $first->refresh()->impressions_served);
+        $this->assertSame(1, $second->refresh()->impressions_served);
+
+        $this->visit('203.0.113.3', $robot, route('home'))->assertOk();
+
+        $this->assertSame(1, $first->refresh()->impressions_served);
+        $this->assertSame(1, $second->refresh()->impressions_served);
+
+        $this->visit('203.0.113.4', $desktop, route('ads.click', $first))
+            ->assertRedirect('https://example.com/one');
+        $this->assertSame(1, $first->refresh()->clicks);
+
+        $this->visit('203.0.113.4', $desktop, route('ads.click', $first))
+            ->assertRedirect('https://example.com/one');
+        $this->assertSame(1, $first->refresh()->clicks);
+
+        $this->visit('203.0.113.5', $robot, route('ads.click', $second))
+            ->assertRedirect('https://example.com/two');
+        $this->assertSame(0, $second->refresh()->clicks);
+
+        $first->forceFill(['status' => AdCampaign::REFUSED])->save();
+
+        $this->visit('203.0.113.6', $desktop, route('ads.click', $first))
+            ->assertRedirect('https://example.com/one');
+        $this->assertSame(1, $first->refresh()->clicks);
+    }
+
+    private function visit(string $ip, string $agent, string $url): TestResponse
+    {
+        $response = $this->withServerVariables([
+            'REMOTE_ADDR' => $ip,
+            'HTTP_USER_AGENT' => $agent,
+        ])->get($url);
+
+        $cookie = $response->getCookie((string) config('session.cookie'));
+
+        if ($cookie !== null) {
+            $this->withCookie($cookie->getName(), $cookie->getValue());
+        }
+
+        return $response;
     }
 
     /** @param array<string, mixed> $overrides */

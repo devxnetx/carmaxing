@@ -47,8 +47,9 @@ class ListingController extends Controller
             || $listing->status->isInactive();
 
         abort_unless($isPubliclyViewable || $isOwner, 404);
+        abort_if($listing->sellerSuspended() && ! auth()->user()?->isAdmin(), 404);
 
-        if ($listing->status === ListingStatus::Published && ! $isOwner) {
+        if ($listing->status === ListingStatus::Published && ! $isOwner && ! $listing->sellerSuspended()) {
             $listing->increment('views_count');
             $this->recentlyViewed->record($listing, $request);
             app(ProductEvents::class)->record(ProductEvents::LISTING_VIEW, $listing->id, $request->user()?->id, app(ProductEvents::class)->source($request));
@@ -153,15 +154,15 @@ class ListingController extends Controller
         return Storage::disk('public')->download($image->path_original, 'original.webp');
     }
 
-    public function archive(Listing $listing)
+    public function archive(Request $request, Listing $listing)
     {
         abort_unless(ActingProfile::managesListing(auth()->user(), $listing), 403);
-        $listing->archive();
+        $listing->archive($request->string('cancel_reason')->toString());
 
         return redirect()->route('dashboard')->with('success', __('messages.listing_archived'));
     }
 
-    public function unarchive(Listing $listing)
+    public function unarchive(Request $request, Listing $listing)
     {
         abort_unless(ActingProfile::managesListing(auth()->user(), $listing), 403);
         abort_unless($listing->status->isInactive(), 403);
@@ -172,6 +173,10 @@ class ListingController extends Controller
                 ->with('error', __('messages.listing_expired'));
         }
 
+        if ($held = app(VinDuplicate::class)->hold($request, $listing)) {
+            return $held;
+        }
+
         $listing->publish();
 
         return redirect()
@@ -179,12 +184,12 @@ class ListingController extends Controller
             ->with('success', __('messages.listing_unarchived'));
     }
 
-    public function sold(Listing $listing)
+    public function sold(Request $request, Listing $listing)
     {
         abort_unless(ActingProfile::managesListing(auth()->user(), $listing), 403);
         abort_unless(! $listing->status->isInactive(), 403);
 
-        $listing->markSold();
+        $listing->markSold($request->string('cancel_reason')->toString());
 
         return redirect()->route('dashboard')->with('success', __('messages.listing_sold'));
     }

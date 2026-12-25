@@ -31,6 +31,17 @@ class StaffInviteController extends Controller
         return $this->next($request);
     }
 
+    public function dismiss(Request $request): RedirectResponse
+    {
+        $invite = ActingProfile::pendingInvite($request->user());
+
+        if ($invite) {
+            $request->session()->put('hide_staff_invite', $invite->id);
+        }
+
+        return back();
+    }
+
     public function decline(Request $request, CompanyMember $member): RedirectResponse
     {
         $this->respond($request, $member, CompanyMember::DECLINED);

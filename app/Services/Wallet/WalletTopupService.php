@@ -145,7 +145,7 @@ class WalletTopupService
                 'number' => $this->numbers->next(),
                 'issue_date' => $sofia->toDateString(),
                 'tax_event_date' => $sofia->toDateString(),
-                'issued_at' => $sofia,
+                'issued_at' => now(),
                 'currency' => 'EUR',
                 'net_cents' => $topup->net_cents,
                 'vat_rate' => $topup->vat_rate,
@@ -260,8 +260,16 @@ class WalletTopupService
                 $date.'_INV-'.$invoice->number.'.pdf',
                 __('messages.wallet_invoice_subject', ['number' => $invoice->number]),
             ));
+            $invoice->forceFill(['mail_failed_at' => null])->save();
         } catch (\Throwable) {
-            // The balance credit is already saved.
+            $invoice->forceFill(['mail_failed_at' => now()])->save();
         }
+    }
+
+    public function sendInvoice(Invoice $invoice): void
+    {
+        $topup = WalletTopup::query()->where('invoice_id', $invoice->id)->first() ?? new WalletTopup;
+        $topup->setRelation('invoice', $invoice);
+        $this->emailInvoice($topup);
     }
 }

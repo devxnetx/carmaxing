@@ -18,14 +18,19 @@ use App\Models\PromotionPlan;
 use App\Models\User;
 use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
+use App\Models\WalletDispute;
 use App\Models\WalletTopup;
 use App\Models\WalletTransaction;
 use App\Services\Accounting\AccountingPackage;
 use App\Services\Accounting\FiscalDocument;
+use App\Services\Promotions\PromotionCheckoutException;
 use App\Services\Wallet\WalletCheckoutGateway;
+use App\Services\Wallet\WalletDisputeService;
 use App\Services\Wallet\WalletLedger;
 use App\Services\Wallet\WalletRefundService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -386,7 +391,8 @@ class WalletAccountingTest extends TestCase
         $this->assertNotNull($sample);
         $this->assertTrue($sample->is_sample);
         $this->assertSame('SAMPLE CUSTOMER', $sample->customer_name);
-        $this->assertSame('0000000002', $sample->number);
+        $this->assertSame('TEST-001', $sample->number);
+        $this->assertSame(1, (int) DB::table('fiscal_counters')->where('name', 'documents')->value('last_number'));
         $this->assertNull(app(AccountingPackage::class)->generateSample(2020, 1, $admin));
 
         $this->actingAs($admin)
@@ -449,6 +455,121 @@ class WalletAccountingTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.wallet_balance_cents', 4500)
             ->assertJsonPath('data.wallet_balance_label', '€45.00');
+    }
+
+    public function test_refunds_disputes_and_late_payments_keep_the_wallet_honest(): void
+    {
+        Mail::fake();
+        $this->saveCompany();
+        $admin = User::factory()->admin()->create();
+        $user = User::factory()->create();
+        $topup = $this->startTopup($user, 10000);
+        $this->confirm($topup);
+        $invoice = Invoice::query()->firstOrFail();
+        $gross = (int) $invoice->gross_cents;
+
+        app(WalletRefundService::class)->apply('ch_missing', 500, 're_missing', 'pi_missing');
+        $this->assertSame(0, CreditNote::query()->count());
+        $this->assertDatabaseHas('stripe_alerts', ['kind' => 'unmatched_refund', 'stripe_id' => 're_missing']);
+
+        app(WalletDisputeService::class)->open('dp_test', $gross, $invoice->stripe_charge_id, $invoice->stripe_payment_intent_id);
+        $this->assertSame($gross, (int) $user->fresh()->wallet_hold_cents);
+
+        $blocked = false;
+
+        try {
+            DB::transaction(function () use ($user) {
+                $locked = User::query()->whereKey($user->id)->lockForUpdate()->first();
+                app(WalletLedger::class)->debit($locked, 100, WalletTransaction::BOOST, 'Blocked');
+            });
+        } catch (PromotionCheckoutException) {
+            $blocked = true;
+        }
+
+        $this->assertTrue($blocked);
+        $this->assertSame(10000, $user->fresh()->wallet_balance_cents);
+
+        app(WalletDisputeService::class)->close('dp_test', 'won');
+        $this->assertSame(0, (int) $user->fresh()->wallet_hold_cents);
+        $this->assertSame(WalletDispute::WON, WalletDispute::query()->where('stripe_dispute_id', 'dp_test')->value('status'));
+
+        $intent = $invoice->stripe_payment_intent_id;
+        $invoice->forceFill(['stripe_charge_id' => null])->save();
+        app(WalletRefundService::class)->apply('', $gross, 're_by_intent', $intent);
+        $this->assertSame(1, CreditNote::query()->count());
+        $this->assertSame(0, $user->fresh()->wallet_balance_cents);
+
+        $invoice->forceFill(['mail_failed_at' => now()])->save();
+        $this->actingAs($admin)
+            ->post(route('admin.accounting.invoices.resend', $invoice))
+            ->assertRedirect();
+        $this->assertNull($invoice->fresh()->mail_failed_at);
+        Mail::assertSent(FiscalDocumentMail::class);
+
+        $late = $this->startTopup($user, 3000);
+        app(StripeWebhookController::class)->handle($this->event('checkout.session.async_payment_succeeded', [
+            'id' => $late->stripe_checkout_session_id,
+            'payment_status' => 'paid',
+            'metadata' => ['purpose' => 'wallet_topup'],
+        ]));
+        $this->assertSame(WalletTopup::PAID, $late->fresh()->status);
+
+        $failed = $this->startTopup($user, 3000);
+        app(StripeWebhookController::class)->handle($this->event('checkout.session.async_payment_failed', [
+            'id' => $failed->stripe_checkout_session_id,
+            'metadata' => ['purpose' => 'wallet_topup'],
+        ]));
+        $this->assertSame(WalletTopup::CANCELED, $failed->fresh()->status);
+
+        $second = Invoice::query()->where('user_id', $user->id)->latest('id')->firstOrFail();
+        app(WalletDisputeService::class)->open('dp_lost', (int) $second->gross_cents, $second->stripe_charge_id, $second->stripe_payment_intent_id);
+        app(WalletDisputeService::class)->close('dp_lost', 'lost');
+        $this->assertSame(WalletDispute::LOST, WalletDispute::query()->where('stripe_dispute_id', 'dp_lost')->value('status'));
+        $this->assertSame(0, (int) $user->fresh()->wallet_hold_cents);
+        $this->assertSame(2, CreditNote::query()->count());
+
+        $this->actingAs($admin)
+            ->get(route('admin.accounting.exports'))
+            ->assertOk()
+            ->assertSee('re_missing', false)
+            ->assertSee(__('admin.stripe_alerts'));
+    }
+
+    public function test_an_invoice_at_the_end_of_the_day_stays_on_that_day(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-31 21:30:00', 'UTC'));
+        $this->saveCompany();
+        $user = User::factory()->create();
+        $this->confirm($this->startTopup($user, 3000));
+
+        $invoice = Invoice::query()->firstOrFail();
+        $settings = CompanySetting::current();
+
+        $this->assertSame('2026-12-31', $invoice->issue_date->toDateString());
+        $this->assertSame('2026-12-31', $invoice->issued_at->timezone('Europe/Sofia')->format('Y-m-d'));
+        $this->assertSame('23:30:00', $invoice->issued_at->timezone('Europe/Sofia')->format('H:i:s'));
+        $this->assertStringContainsString('2026-12-31*23:30:00', $invoice->qrPayload($settings));
+
+        $december = app(AccountingPackage::class)->build(2026, 12, false);
+        $decemberCsv = collect($december['files'])->firstWhere('name', 'sales_ledger_2026_12.csv')['contents'];
+        $this->assertStringContainsString($invoice->number, $decemberCsv);
+
+        $january = app(AccountingPackage::class)->build(2027, 1, false);
+        $januaryCsv = (string) (collect($january['files'])->firstWhere('name', 'sales_ledger_2027_01.csv')['contents'] ?? '');
+        $this->assertStringNotContainsString($invoice->number, $januaryCsv);
+
+        DB::table('invoices')->where('id', $invoice->id)->update(['issued_at' => '2026-12-31 23:30:00']);
+        $migration = require base_path('database/migrations/2026_12_25_160000_fix_invoice_times_and_keep_invoices.php');
+        $migration->convertIssuedAt('invoices');
+        $this->assertSame('2026-12-31 21:30:00', DB::table('invoices')->where('id', $invoice->id)->value('issued_at'));
+
+        try {
+            $user->delete();
+            $this->fail('A user with an invoice was deleted.');
+        } catch (QueryException) {
+            $this->assertNotNull(User::query()->find($user->id));
+            $this->assertSame(1, Invoice::query()->whereKey($invoice->id)->count());
+        }
     }
 
     private function saveCompany(bool $vat = true): void

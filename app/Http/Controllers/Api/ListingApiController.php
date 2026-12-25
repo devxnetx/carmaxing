@@ -8,11 +8,14 @@ use App\Models\Company;
 use App\Models\Listing;
 use App\Models\VehicleBrand;
 use App\Services\ListingLifecycle;
+use App\Support\AuctionIdentity;
 use App\Support\HtmlToPlainText;
+use App\Support\ListingFields;
 use App\Support\LocationCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ListingApiController extends Controller
 {
@@ -56,6 +59,7 @@ class ListingApiController extends Controller
     {
         $company = $request->attributes->get('company');
         $data = $this->validateListing($request);
+        $this->assertModelBrand($data);
 
         if ($this->dailyListingLimitExceeded($company->id)) {
             return response()->json([
@@ -95,6 +99,8 @@ class ListingApiController extends Controller
         $listing = $this->findCompanyListing($company->id, $id);
 
         $data = $this->validateListing($request, partial: true);
+        $this->assertModelBrand($data, $listing);
+        AuctionIdentity::assertUnchanged($listing, $data);
         $listing->fill($data);
         $listing->save();
         $this->syncRelations($listing, $data);
@@ -108,7 +114,7 @@ class ListingApiController extends Controller
 
         $listing = $this->findCompanyListing($company->id, $id);
 
-        $listing->archive();
+        $listing->archive($request->string('cancel_reason')->toString());
 
         return response()->json(['data' => $listing, 'message' => 'Listing archived.']);
     }
@@ -117,10 +123,11 @@ class ListingApiController extends Controller
     {
         return response()->json([
             'brands' => VehicleBrand::query()->with(['models' => fn ($q) => $q->with('children')])->orderBy('name')->get(),
-            'fuel_types' => ['petrol', 'diesel', 'lpg', 'cng', 'electric', 'hybrid', 'plug-in-hybrid'],
-            'transmissions' => ['manual', 'automatic', 'semi-automatic'],
-            'drivetrains' => ['fwd', 'rwd', 'awd', '4x4'],
-            'body_types' => ['sedan', 'hatchback', 'wagon', 'suv', 'coupe', 'cabrio', 'van', 'pickup'],
+            'fuel_types' => array_keys(ListingFields::FUELS),
+            'transmissions' => array_keys(ListingFields::TRANSMISSIONS),
+            'drivetrains' => array_keys(ListingFields::DRIVETRAINS),
+            'body_types' => array_keys(ListingFields::BODIES),
+            'euro_standards' => ListingFields::EUROS,
         ]);
     }
 
@@ -129,7 +136,7 @@ class ListingApiController extends Controller
         $rules = [
             'external_id' => ['nullable', 'string', 'max:100'],
             'brand_id' => ['exists:vehicle_brands,id'],
-            'model_id' => ['exists:vehicle_models,id'],
+            'model_id' => ['exists:vehicle_models,id', ListingFields::modelRule((int) $request->input('brand_id'))],
             'car_variant' => ['nullable', 'string', 'max:120'],
             'ad_name' => ['nullable', 'string', 'max:160'],
             'title' => ['nullable', 'string', 'max:255'],
@@ -139,11 +146,12 @@ class ListingApiController extends Controller
             'currency' => ['in:EUR,BGN,USD'],
             'year' => ['integer', 'min:1950'],
             'mileage' => ['nullable', 'integer', 'min:0', 'max:9999999'],
-            'fuel_type' => ['nullable', 'string'],
+            'fuel_type' => ListingFields::rule(ListingFields::FUELS),
             'engine_power_hp' => ['nullable', 'integer', 'min:0', 'max:65535'],
-            'transmission' => ['nullable', 'string'],
-            'drivetrain' => ['nullable', 'string'],
-            'body_type' => ['nullable', 'string'],
+            'transmission' => ListingFields::rule(ListingFields::TRANSMISSIONS),
+            'drivetrain' => ListingFields::rule(ListingFields::DRIVETRAINS),
+            'body_type' => ListingFields::rule(ListingFields::BODIES),
+            'euro_standard' => ListingFields::rule(ListingFields::EUROS),
             'region_id' => ['nullable', 'exists:regions,id'],
             'city' => ['nullable', 'string', 'max:100'],
             'country_code' => ['nullable', 'string', Rule::in(LocationCatalog::abroadCountryCodes())],
@@ -163,6 +171,11 @@ class ListingApiController extends Controller
             'mileage.max' => __('messages.mileage_max'),
             'price.max' => __('messages.price_max'),
             'engine_power_hp.max' => __('messages.engine_power_max'),
+            'fuel_type.in' => __('messages.value_not_allowed'),
+            'transmission.in' => __('messages.value_not_allowed'),
+            'drivetrain.in' => __('messages.value_not_allowed'),
+            'body_type.in' => __('messages.value_not_allowed'),
+            'euro_standard.in' => __('messages.value_not_allowed'),
         ]);
 
         if ($request->boolean('price_on_request')) {
@@ -182,6 +195,22 @@ class ListingApiController extends Controller
         }
 
         return $data;
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function assertModelBrand(array $data, ?Listing $listing = null): void
+    {
+        if (! isset($data['model_id'])) {
+            return;
+        }
+
+        $brandId = (int) ($data['brand_id'] ?? $listing?->brand_id ?? 0);
+
+        if ($brandId > 0 && ! ListingFields::modelMatchesBrand((int) $data['model_id'], $brandId)) {
+            throw ValidationException::withMessages([
+                'model_id' => __('messages.model_brand_mismatch'),
+            ]);
+        }
     }
 
     private function syncRelations(Listing $listing, array $data): void

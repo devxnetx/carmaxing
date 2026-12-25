@@ -259,7 +259,7 @@
                     name="images[]"
                     x-ref="files"
                     class="sr-only"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"
                     multiple
                     @change="addFiles($event)"
                 >
@@ -322,6 +322,9 @@
                     <option value="auction" @selected($pricingType === 'auction')>{{ __('messages.pricing_auction') }}</option>
                 </select>
                 <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]" x-show="pricingType === 'auction'" @if($pricingType !== 'auction') x-cloak @endif>{{ __('messages.auction_length_note') }}</p>
+                @if($listing->exists && $listing->bids()->exists())
+                    <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.auction_locked') }}</p>
+                @endif
             </div>
             <div class="sm:w-56" x-show="pricingType !== 'negotiable'" @if($pricingType === 'negotiable') x-cloak @endif>
                 <label class="label" x-text="pricingType === 'auction' ? @js(__('messages.auction_start_price')) : @js(__('messages.form_step_price'))">{{ $pricingType === 'auction' ? __('messages.auction_start_price') : __('messages.form_step_price') }}</label>
@@ -402,7 +405,7 @@
                 <label class="label">{{ __('messages.fuel_type') }}</label>
                 <select name="fuel_type" class="input">
                     <option value="">—</option>
-                    @foreach(['petrol' => 'fuel_petrol', 'diesel' => 'fuel_diesel', 'lpg' => 'fuel_lpg', 'cng' => 'fuel_cng', 'electric' => 'fuel_electric', 'hybrid' => 'fuel_hybrid', 'plug-in-hybrid' => 'fuel_plug_in_hybrid'] as $value => $labelKey)
+                    @foreach(\App\Support\ListingFields::FUELS as $value => $labelKey)
                         <option value="{{ $value }}" @selected(old('fuel_type', $listing->fuel_type) === $value)>{{ __('messages.'.$labelKey) }}</option>
                     @endforeach
                 </select>
@@ -411,7 +414,7 @@
                 <label class="label">{{ __('messages.transmission') }}</label>
                 <select name="transmission" class="input">
                     <option value="">—</option>
-                    @foreach(['manual' => 'transmission_manual', 'automatic' => 'transmission_automatic', 'semi-automatic' => 'transmission_semi'] as $value => $labelKey)
+                    @foreach(\App\Support\ListingFields::TRANSMISSIONS as $value => $labelKey)
                         <option value="{{ $value }}" @selected(old('transmission', $listing->transmission) === $value)>{{ __('messages.'.$labelKey) }}</option>
                     @endforeach
                 </select>
@@ -420,7 +423,7 @@
                 <label class="label">{{ __('messages.drivetrain') }}</label>
                 <select name="drivetrain" class="input">
                     <option value="">—</option>
-                    @foreach(['fwd' => 'drivetrain_fwd', 'rwd' => 'drivetrain_rwd', 'awd' => 'drivetrain_awd', '4x4' => 'drivetrain_4x4'] as $value => $labelKey)
+                    @foreach(\App\Support\ListingFields::DRIVETRAINS as $value => $labelKey)
                         <option value="{{ $value }}" @selected(old('drivetrain', $listing->drivetrain) === $value)>{{ __('messages.'.$labelKey) }}</option>
                     @endforeach
                 </select>
@@ -429,7 +432,7 @@
                 <label class="label">{{ __('messages.body_type') }}</label>
                 <select name="body_type" class="input">
                     <option value="">—</option>
-                    @foreach(['sedan' => 'body_sedan', 'hatchback' => 'body_hatchback', 'wagon' => 'body_wagon', 'suv' => 'body_suv', 'coupe' => 'body_coupe', 'cabrio' => 'body_cabrio', 'van' => 'body_van', 'pickup' => 'body_pickup'] as $value => $labelKey)
+                    @foreach(\App\Support\ListingFields::BODIES as $value => $labelKey)
                         <option value="{{ $value }}" @selected(old('body_type', $listing->body_type) === $value)>{{ __('messages.'.$labelKey) }}</option>
                     @endforeach
                 </select>
@@ -469,7 +472,7 @@
                 <label class="label">{{ __('messages.euro_standard') }}</label>
                 <select name="euro_standard" class="input">
                     <option value="">—</option>
-                    @foreach(['euro1','euro2','euro3','euro4','euro5','euro6','euro6d'] as $euro)
+                    @foreach(\App\Support\ListingFields::EUROS as $euro)
                         <option value="{{ $euro }}" @selected(old('euro_standard', $listing->euro_standard) === $euro)>{{ strtoupper($euro) }}</option>
                     @endforeach
                 </select>

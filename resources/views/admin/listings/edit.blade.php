@@ -16,12 +16,14 @@
                 @if($listing->status->value !== 'published')
                     <form method="POST" action="{{ route('admin.listings.publish', $listing) }}">
                         @csrf
+                        @include('listings.vin-confirm')
                         <button type="submit" class="btn-primary text-sm">{{ __('admin.publish') }}</button>
                     </form>
                 @endif
                 @if($listing->status->value !== 'archived')
                     <form method="POST" action="{{ route('admin.listings.archive', $listing) }}" onsubmit="return confirm(@js(__('admin.archive_confirm')))">
                         @csrf
+                        @include('listings.auction-cancel-reason')
                         <button type="submit" class="btn-secondary text-sm text-red-600">{{ __('admin.archive') }}</button>
                     </form>
                 @endif
@@ -47,6 +49,7 @@
                     @endforeach
                 </select>
             </div>
+            @include('listings.auction-cancel-reason')
             <button type="submit" class="btn-secondary text-sm">{{ __('admin.update_status') }}</button>
         </form>
     </div>

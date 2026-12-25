@@ -5,7 +5,7 @@
 
     $phone = $listing->contactPhone();
     $loggedIn = auth()->check();
-    $owns = $loggedIn && (int) auth()->id() === (int) $listing->user_id;
+    $owns = $loggedIn && \App\Support\ActingProfile::belongsToSeller(auth()->user(), $listing);
     $loginUrl = route('login', ['redirect' => url()->current()]);
     $sellerName = $listing->company?->name ?: __('messages.private_seller');
 @endphp

@@ -138,6 +138,7 @@
                     @if($listing->status->isInactive())
                         <form method="POST" action="{{ route('listings.unarchive', $listing) }}">
                             @csrf
+                            @include('listings.vin-confirm')
                             <button type="submit" class="btn-secondary w-full">
                                 <x-icon name="arrow-up" class="h-4 w-4" />
                                 {{ __('messages.unarchive') }}
@@ -150,6 +151,7 @@
                         </a>
                         <form method="POST" action="{{ route('listings.sold', $listing) }}">
                             @csrf
+                            @include('listings.auction-cancel-reason')
                             <button type="submit" class="btn-secondary w-full">
                                 {{ __('messages.mark_sold') }}
                             </button>
@@ -235,6 +237,7 @@
                         @if($listing->status->isInactive())
                             <form method="POST" action="{{ route('listings.unarchive', $listing) }}">
                                 @csrf
+                                @include('listings.vin-confirm')
                                 <button type="submit" class="desk-car-menu-link">
                                     <x-icon name="arrow-up" class="h-4 w-4" />
                                     {{ __('messages.unarchive') }}
@@ -247,6 +250,7 @@
                             </a>
                             <form method="POST" action="{{ route('listings.sold', $listing) }}">
                                 @csrf
+                                @include('listings.auction-cancel-reason')
                                 <button type="submit" class="desk-car-menu-link">{{ __('messages.mark_sold') }}</button>
                             </form>
                         @endif

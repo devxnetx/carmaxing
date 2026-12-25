@@ -45,12 +45,18 @@ class Company extends Model
             'watermark_photos' => 'boolean',
             'verified_at' => 'datetime',
             'mobile_bg_last_sync_at' => 'datetime',
+            'suspended_at' => 'datetime',
         ];
     }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
     }
 
     public function syncBillingProfile(): void

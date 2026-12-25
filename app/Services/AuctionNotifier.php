@@ -32,6 +32,15 @@ class AuctionNotifier
         }
     }
 
+    public function auctionCancelled(Listing $listing, string $reason): void
+    {
+        $listing->loadMissing(['brand', 'model.parent']);
+
+        foreach ($this->bidders($listing) as $user) {
+            $this->send($user, $listing, 'cancelled', null, $reason);
+        }
+    }
+
     public function notifyEndingSoon(): int
     {
         $ids = Listing::query()
@@ -105,7 +114,7 @@ class AuctionNotifier
             ->get();
     }
 
-    private function send(?User $user, Listing $listing, string $kind, ?int $amount = null): void
+    private function send(?User $user, Listing $listing, string $kind, ?int $amount = null, string $reason = ''): void
     {
         if (! $user || ! $user->email) {
             return;
@@ -113,7 +122,7 @@ class AuctionNotifier
 
         try {
             Mail::to($user)->locale($user->locale ?: 'bg')->send(
-                new AuctionNoticeMail($listing, $user, $kind, $amount),
+                new AuctionNoticeMail($listing, $user, $kind, $amount, $reason),
             );
         } catch (Throwable $e) {
             report($e);

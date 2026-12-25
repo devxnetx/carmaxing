@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdCampaign;
+use App\Support\AdVisitor;
 use Illuminate\Http\RedirectResponse;
 
 class AdClickController extends Controller
@@ -17,9 +18,15 @@ class AdClickController extends Controller
         abort_unless(in_array($scheme, ['http', 'https'], true) && $host !== '', 404);
 
         $viewer = auth()->id();
+        $visitor = app(AdVisitor::class);
 
-        if ($viewer === null || (int) $viewer !== (int) $campaign->user_id) {
+        if (
+            ($viewer === null || (int) $viewer !== (int) $campaign->user_id)
+            && $campaign->acceptsClick()
+            && $visitor->shouldCount((string) $campaign->id, 'click')
+        ) {
             $campaign->increment('clicks');
+            $visitor->remember((string) $campaign->id, 'click');
         }
 
         return redirect()->away($link);

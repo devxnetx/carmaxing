@@ -40,6 +40,8 @@ Route::middleware(['auth', 'onboarding', 'admin'])
         Route::post('/campaigns', [AdCampaignController::class, 'store'])->name('campaigns.store');
         Route::get('/campaigns/{campaign}/edit', [AdCampaignController::class, 'edit'])->name('campaigns.edit');
         Route::put('/campaigns/{campaign}', [AdCampaignController::class, 'update'])->name('campaigns.update');
+        Route::post('/campaigns/{campaign}/approve', [AdCampaignController::class, 'approve'])->name('campaigns.approve');
+        Route::post('/campaigns/{campaign}/refuse', [AdCampaignController::class, 'refuse'])->name('campaigns.refuse');
         Route::get('/campaign-prices', [AdPricingController::class, 'edit'])->name('campaign-prices.edit');
         Route::get('/listing-prices', [ListingPriceController::class, 'edit'])->name('listing-prices.edit');
         Route::put('/listing-prices', [ListingPriceController::class, 'update'])->name('listing-prices.update');
@@ -50,6 +52,8 @@ Route::middleware(['auth', 'onboarding', 'admin'])
         Route::get('/accounting/exports', [AccountingExportController::class, 'index'])->name('accounting.exports');
         Route::post('/accounting/exports/send', [AccountingExportController::class, 'send'])->name('accounting.exports.send');
         Route::post('/accounting/exports/samples', [AccountingExportController::class, 'samples'])->name('accounting.exports.samples');
+        Route::post('/accounting/invoices/{invoice}/resend', [AccountingExportController::class, 'resendInvoice'])->name('accounting.invoices.resend');
+        Route::post('/accounting/credit-notes/{creditNote}/resend', [AccountingExportController::class, 'resendCreditNote'])->name('accounting.credit-notes.resend');
         Route::get('/sales/create', [PromotionPlanController::class, 'create'])->name('sales.create');
         Route::post('/sales', [PromotionPlanController::class, 'store'])->name('sales.store');
         Route::get('/sales/{plan}/edit', [PromotionPlanController::class, 'edit'])->name('sales.edit');
@@ -61,10 +65,14 @@ Route::middleware(['auth', 'onboarding', 'admin'])
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
         Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::post('/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
+        Route::post('/users/{user}/restore', [UserController::class, 'restore'])->name('users.restore');
 
         Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');
         Route::get('/companies/{company}', [CompanyController::class, 'show'])->name('companies.show');
         Route::put('/companies/{company}', [CompanyController::class, 'update'])->name('companies.update');
+        Route::post('/companies/{company}/suspend', [CompanyController::class, 'suspend'])->name('companies.suspend');
+        Route::post('/companies/{company}/restore', [CompanyController::class, 'restore'])->name('companies.restore');
         Route::put('/companies/{company}/verification', [CompanyController::class, 'updateVerification'])->name('companies.verification');
         Route::post('/companies/{company}/api-keys', [CompanyController::class, 'generateApiKey'])->name('companies.api-keys.generate');
         Route::post('/companies/{company}/mobile-bg-profile', [CompanyController::class, 'extractMobileProfile'])->name('companies.mobile-bg-profile');

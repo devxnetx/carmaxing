@@ -63,6 +63,7 @@ class ListingLifecycle
         }
 
         $this->ensureClock($listing);
+        app(ListingChat::class)->reopenSoldForListing($listing);
     }
 
     public function ensureClock(Listing $listing): void

@@ -3,19 +3,25 @@
 namespace App\Models;
 
 use App\Enums\ListingStatus;
+use App\Services\AuctionNotifier;
 use App\Services\ListingChat;
 use App\Services\ListingLifecycle;
 use App\Support\LocationCatalog;
+use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class Listing extends Model
 {
+    /** @var array<int, Lock> */
+    private static array $numberLocks = [];
+
     protected $fillable = [
         'user_id', 'company_id', 'brand_id', 'model_id', 'car_variant', 'ad_name', 'title', 'slug', 'description',
         'status', 'price', 'currency', 'price_negotiable', 'price_on_request', 'pricing_type',
@@ -85,12 +91,24 @@ class Listing extends Model
 
         static::creating(function (Listing $listing) {
             if ($listing->company_id && ! $listing->ad_number) {
-                $listing->ad_number = static::nextAdNumberForCompany($listing->company_id);
+                $lock = Cache::lock('listing-ad-number:'.$listing->company_id, 15);
+                $lock->block(10);
+                static::$numberLocks[spl_object_id($listing)] = $lock;
+                $listing->ad_number = static::nextAdNumberForCompany((int) $listing->company_id);
             }
 
             if (empty($listing->slug)) {
                 $base = Str::slug($listing->title ?: 'listing');
                 $listing->slug = $base.'-'.Str::random(6);
+            }
+        });
+
+        static::created(function (Listing $listing) {
+            $key = spl_object_id($listing);
+
+            if (isset(static::$numberLocks[$key])) {
+                static::$numberLocks[$key]->release();
+                unset(static::$numberLocks[$key]);
             }
         });
     }
@@ -376,7 +394,30 @@ class Listing extends Model
                             ->whereNull('accepted_bid_id')
                             ->where('auction_ends_at', '>', now());
                     });
-            });
+            })
+            ->whereDoesntHave('user', fn (Builder $seller) => $seller->whereNotNull('suspended_at'))
+            ->whereDoesntHave('company', fn (Builder $seller) => $seller->whereNotNull('suspended_at'));
+    }
+
+    public function sellerSuspended(): bool
+    {
+        $this->loadMissing(['user', 'company']);
+
+        return $this->user?->suspended_at !== null || $this->company?->suspended_at !== null;
+    }
+
+    /**
+     * End bidding and tell the bidders. The ad stays published, so a later
+     * restore puts it back in search. The clock is not started again.
+     */
+    public function stopOpenAuction(?string $reason = null): void
+    {
+        if (! $this->openAuction()) {
+            return;
+        }
+
+        $this->tellBiddersAuctionStopped($reason);
+        $this->update(['auction_ends_at' => now()]);
     }
 
     public function openAuction(): bool
@@ -401,8 +442,10 @@ class Listing extends Model
         return $query->whereNotIn('status', [ListingStatus::Archived]);
     }
 
-    public function archive(): void
+    public function archive(?string $reason = null): void
     {
+        $this->tellBiddersAuctionStopped($reason);
+
         $this->update([
             'status' => ListingStatus::Archived,
             'archived_at' => now(),
@@ -414,14 +457,34 @@ class Listing extends Model
         app(ListingLifecycle::class)->publish($this);
     }
 
-    public function markSold(): void
+    public function markSold(?string $reason = null): void
     {
+        $this->tellBiddersAuctionStopped($reason);
+
         $this->update([
             'status' => ListingStatus::Sold,
             'archived_at' => now(),
         ]);
 
         app(ListingChat::class)->closeForListing($this);
+    }
+
+    private function tellBiddersAuctionStopped(?string $reason): void
+    {
+        if ($this->pricing_type !== 'auction' || $this->accepted_bid_id) {
+            return;
+        }
+
+        if (! $this->bids()->exists()) {
+            return;
+        }
+
+        $text = trim((string) $reason);
+
+        app(AuctionNotifier::class)->auctionCancelled(
+            $this,
+            $text !== '' ? $text : __('messages.auction_cancelled_default'),
+        );
     }
 
     public function contactPhone(): ?string

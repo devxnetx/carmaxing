@@ -50,6 +50,27 @@
 
         <div class="space-y-6">
             <div class="card p-5">
+                <h2 class="font-semibold">{{ __('admin.suspend') }}</h2>
+                @if($company->suspended_at)
+                    <p class="mt-2 text-sm">{{ $company->suspension_reason }}</p>
+                    <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('admin.suspended_since', ['date' => $company->suspended_at->timezone('Europe/Sofia')->format('d.m.Y H:i'), 'name' => $company->suspended_by]) }}</p>
+                    <form method="POST" action="{{ route('admin.companies.restore', $company) }}" class="mt-4">
+                        @csrf
+                        <button type="submit" class="btn-primary w-full text-sm">{{ __('admin.restore') }}</button>
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('admin.companies.suspend', $company) }}" class="mt-4 space-y-3">
+                        @csrf
+                        <label class="block text-sm">
+                            {{ __('admin.suspension_reason') }}
+                            <textarea name="reason" required maxlength="500" rows="3" class="input mt-1 w-full">{{ old('reason') }}</textarea>
+                        </label>
+                        <button type="submit" class="btn-secondary w-full text-sm text-red-600">{{ __('admin.suspend') }}</button>
+                    </form>
+                @endif
+            </div>
+
+            <div class="card p-5">
                 <h2 class="font-semibold">{{ __('admin.verification_badge') }}</h2>
                 <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('admin.verification_help') }}</p>
                 <form method="POST" action="{{ route('admin.companies.verification', $company) }}" class="mt-4 space-y-3">

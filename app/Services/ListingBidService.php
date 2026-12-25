@@ -6,6 +6,8 @@ use App\Enums\ListingStatus;
 use App\Models\Listing;
 use App\Models\ListingBid;
 use App\Models\User;
+use App\Support\ActingProfile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ListingBidService
@@ -15,75 +17,107 @@ class ListingBidService
         private AuctionNotifier $notifier,
     ) {}
 
-    public function place(Listing $listing, User $bidder, int $amount): ListingBid
+    public function place(Listing $listing, User $bidder, int $amount, bool $confirmHigh = false): ListingBid
     {
-        $this->assertOpen($listing, $bidder);
+        $max = (int) config('auctions.max_bid', 4294967295);
 
-        $minimum = $listing->nextBidMinimum();
-
-        if ($amount < $minimum) {
+        if ($amount > $max) {
             throw ValidationException::withMessages([
-                'amount' => __('messages.bid_too_low', ['amount' => number_format($minimum)]),
+                'amount' => __('messages.bid_too_high', ['amount' => number_format($max)]),
             ]);
         }
 
-        $previousLeaderId = $listing->bids()
-            ->orderByDesc('amount')
-            ->orderByDesc('id')
-            ->value('user_id');
+        $bid = DB::transaction(function () use ($listing, $bidder, $amount, $confirmHigh) {
+            $locked = Listing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
+            $this->assertOpen($locked, $bidder);
 
-        $bid = $listing->bids()->create([
-            'user_id' => $bidder->id,
-            'amount' => $amount,
-        ]);
+            $minimum = $locked->nextBidMinimum();
 
-        $updates = [];
+            if ($amount < $minimum) {
+                throw ValidationException::withMessages([
+                    'amount' => __('messages.bid_too_low', ['amount' => number_format($minimum)]),
+                ]);
+            }
 
-        if ($amount > (int) $listing->price) {
-            $updates['price'] = $amount;
-        }
+            $reference = max(
+                (int) $locked->price,
+                (int) ($locked->auction_start_price ?? 0),
+                $locked->highestBidAmount(),
+            );
 
-        $secondsLeft = $listing->auction_ends_at
-            ? now()->diffInSeconds($listing->auction_ends_at, false)
-            : 0;
+            if ($reference > 0 && $amount > ($reference * 2) && ! $confirmHigh) {
+                throw ValidationException::withMessages([
+                    'amount' => __('messages.bid_confirm_high'),
+                    'confirm_high_bid' => __('messages.bid_confirm_high'),
+                ]);
+            }
 
-        if ($secondsLeft > 0 && $secondsLeft <= 120) {
-            $updates['auction_ends_at'] = $listing->auction_ends_at->copy()->addMinutes(2);
-        }
+            $previousLeaderId = $locked->bids()
+                ->orderByDesc('amount')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->value('user_id');
 
-        if ($updates !== []) {
-            $listing->update($updates);
-        }
+            $bid = $locked->bids()->create([
+                'user_id' => $bidder->id,
+                'amount' => $amount,
+            ]);
 
-        $this->listingShow->forget($listing);
-        $this->notifier->bidPlaced($listing, $bidder, $amount, $previousLeaderId ? (int) $previousLeaderId : null);
-        app(ProductEvents::class)->record(ProductEvents::BID, $listing->id, $bidder->id, app(ProductEvents::class)->source());
+            $updates = [];
+
+            if ($amount > (int) $locked->price) {
+                $updates['price'] = $amount;
+            }
+
+            $secondsLeft = $locked->auction_ends_at
+                ? now()->diffInSeconds($locked->auction_ends_at, false)
+                : 0;
+
+            if ($secondsLeft > 0 && $secondsLeft <= 120) {
+                $updates['auction_ends_at'] = $locked->auction_ends_at->copy()->addMinutes(2);
+            }
+
+            if ($updates !== []) {
+                $locked->update($updates);
+            }
+
+            $this->listingShow->forget($locked);
+            $this->notifier->bidPlaced($locked, $bidder, $amount, $previousLeaderId ? (int) $previousLeaderId : null);
+            app(ProductEvents::class)->record(ProductEvents::BID, $locked->id, $bidder->id, app(ProductEvents::class)->source());
+
+            return $bid;
+        });
 
         return $bid;
     }
 
     public function accept(Listing $listing, ListingBid $bid, User $seller): void
     {
-        if ($listing->user_id !== $seller->id || $bid->listing_id !== $listing->id) {
-            abort(403);
-        }
+        DB::transaction(function () use ($listing, $bid, $seller) {
+            $locked = Listing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
+            $lockedBid = ListingBid::query()->whereKey($bid->id)->lockForUpdate()->firstOrFail();
 
-        if (! $listing->isAuction() || $listing->status !== ListingStatus::Published || $listing->accepted_bid_id) {
-            abort(404);
-        }
+            if ((int) $locked->user_id !== (int) $seller->id || (int) $lockedBid->listing_id !== (int) $locked->id) {
+                abort(403);
+            }
 
-        $bid->update(['accepted_at' => now()]);
-        $listing->update([
-            'accepted_bid_id' => $bid->id,
-            'price' => (int) $bid->amount,
-        ]);
-        $listing->markSold();
-        $this->listingShow->forget($listing);
-        $bid->loadMissing('user');
+            if (! $locked->isAuction() || $locked->status !== ListingStatus::Published || $locked->accepted_bid_id) {
+                abort(404);
+            }
 
-        if ($bid->user) {
-            $this->notifier->offerAccepted($listing, $bid->user, (int) $bid->amount);
-        }
+            $lockedBid->update(['accepted_at' => now()]);
+            $locked->update([
+                'accepted_bid_id' => $lockedBid->id,
+                'price' => (int) $lockedBid->amount,
+            ]);
+            $locked->markSold();
+            $this->listingShow->forget($locked);
+            $lockedBid->loadMissing('user');
+
+            if ($lockedBid->user) {
+                $this->notifier->offerAccepted($locked, $lockedBid->user, (int) $lockedBid->amount);
+            }
+        });
     }
 
     private function assertOpen(Listing $listing, User $bidder): void
@@ -94,7 +128,7 @@ class ListingBidService
             ]);
         }
 
-        if ($listing->user_id === $bidder->id) {
+        if (ActingProfile::belongsToSeller($bidder, $listing)) {
             throw ValidationException::withMessages([
                 'amount' => __('messages.bid_own_listing'),
             ]);

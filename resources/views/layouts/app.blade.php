@@ -6,7 +6,30 @@
     $favoriteCount = auth()->check() ? auth()->user()->favorites()->count() : 0;
     $messageCount = auth()->check() ? app(\App\Services\ListingChat::class)->unreadCount(auth()->user()) : 0;
     $chatInbox = request()->routeIs('messages.index', 'messages.show');
-    $showRails = ! $chatInbox && ! \App\Support\Device::isMobile();
+    $quietRails = request()->routeIs(
+        'login',
+        'login.code.show',
+        'listings.create',
+        'listings.edit',
+        'dashboard',
+        'settings',
+        'wallet.show',
+        'payments.index',
+        'spending.index',
+        'favorites.index',
+        'saved-searches.index',
+        'search-history.index',
+        'messages.*',
+        'company.edit',
+        'company.staff',
+        'company.staff.*',
+        'campaigns.index',
+        'campaigns.create',
+        'onboarding.show',
+        'subscriptions.index',
+        'staff.invite',
+    );
+    $showRails = ! $chatInbox && ! $quietRails && ! \App\Support\Device::isMobile();
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
@@ -63,7 +86,6 @@
                 width: 160px;
             }
             .site-rail-left { left: calc(50vw - 640px - 176px); }
-            .site-rail-right { right: calc(50vw - 640px - 176px); }
             .site-rail-stick { width: 160px; }
         }
         @media print {
@@ -74,12 +96,21 @@
     @stack('jsonld')
 </head>
 <body class="flex min-h-screen flex-col pb-16 lg:pb-0{{ $chatInbox ? ' chat-inbox' : '' }}">
+    @if(!empty($staffInviteBanner) && $staffInviteBanner->company)
+        <div class="relative z-[70] flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm" style="background:#facc15;color:#422006">
+            <p class="min-w-0 flex-1 font-semibold">{{ __('messages.staff_invite_screen', ['company' => $staffInviteBanner->company->name]) }}</p>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('staff.invite') }}" class="rounded-full bg-[#422006] px-3 py-1.5 font-semibold text-[#facc15]">{{ __('messages.staff_invite_open') }}</a>
+                <form method="POST" action="{{ route('staff.invite.dismiss') }}">
+                    @csrf
+                    <button type="submit" class="rounded-full border border-[#422006] px-3 py-1.5 font-semibold">{{ __('messages.staff_invite_later') }}</button>
+                </form>
+            </div>
+        </div>
+    @endif
     @if($showRails)
         <div class="site-rail site-rail-left">
             <div class="site-rail-stick" data-rail-url="{{ route('ads.rail') }}"></div>
-        </div>
-        <div class="site-rail site-rail-right">
-            <div class="site-rail-stick"></div>
         </div>
     @endif
     <header class="site-header sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]">

@@ -19,6 +19,7 @@ class AuctionNoticeMail extends Mailable
         public User $user,
         public string $kind,
         public ?int $amount = null,
+        public string $reason = '',
     ) {}
 
     public function envelope(): Envelope

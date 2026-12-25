@@ -35,6 +35,12 @@ class AuthController extends Controller
             ]);
         }
 
+        if ($user->isSuspended()) {
+            throw ValidationException::withMessages([
+                'email' => __('messages.account_suspended_login'),
+            ]);
+        }
+
         $token = $user->createToken('app')->plainTextToken;
 
         return response()->json([
@@ -96,6 +102,12 @@ class AuthController extends Controller
             }
         }
 
+        if ($user->isSuspended()) {
+            throw ValidationException::withMessages([
+                'code' => __('messages.account_suspended_login'),
+            ]);
+        }
+
         return response()->json([
             'token' => $user->createToken('app')->plainTextToken,
             'token_type' => 'Bearer',
@@ -124,6 +136,12 @@ class AuthController extends Controller
         if (! $user) {
             throw ValidationException::withMessages([
                 'code' => __('messages.login_failed'),
+            ]);
+        }
+
+        if ($user->isSuspended()) {
+            throw ValidationException::withMessages([
+                'code' => __('messages.account_suspended_login'),
             ]);
         }
 

@@ -7,13 +7,19 @@ use App\Models\ListingImage;
 use App\Models\ListingPriceChange;
 use App\Models\User;
 use App\Support\ActingProfile;
+use App\Support\AuctionIdentity;
+use App\Support\ListingFields;
 use App\Support\LocationCatalog;
 use App\Support\RichText;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 
 class ListingPersistenceService
 {
+    /** @var list<string> */
+    public array $photoErrors = [];
+
     public function __construct(
         private ListingGeoService $listingGeo,
         private ImageProcessor $imageProcessor,
@@ -32,11 +38,17 @@ class ListingPersistenceService
             'engine_displacement_cc.max' => __('messages.engine_displacement_max'),
             'doors.max' => __('messages.doors_max'),
             'seats.max' => __('messages.seats_max'),
+            'fuel_type.in' => __('messages.value_not_allowed'),
+            'transmission.in' => __('messages.value_not_allowed'),
+            'drivetrain.in' => __('messages.value_not_allowed'),
+            'body_type.in' => __('messages.value_not_allowed'),
+            'euro_standard.in' => __('messages.value_not_allowed'),
+            'registration_type.in' => __('messages.value_not_allowed'),
         ]);
 
-        $data = $this->applyPricingType($listing, $request, $data);
-
         $data['vin'] = VinDuplicate::normalize($data['vin'] ?? null);
+        AuctionIdentity::assertUnchanged($listing, $data, priceMeansStart: true);
+        $data = $this->applyPricingType($listing, $request, $data);
         $data['has_vin'] = $request->boolean('has_vin');
         $data['video_url'] = VideoLink::normalize($data['video_url'] ?? null);
         $data['vr_url'] = VideoLink::cleanPageUrl($data['vr_url'] ?? null);
@@ -83,6 +95,10 @@ class ListingPersistenceService
 
         $this->syncListingImages($listing, $request);
 
+        if ($this->photoErrors !== []) {
+            session()->flash('photo_errors', $this->photoErrors);
+        }
+
         $this->listingShow->forget($listing);
 
         return $listing;
@@ -95,7 +111,7 @@ class ListingPersistenceService
     {
         return [
             'brand_id' => ['required', 'exists:vehicle_brands,id'],
-            'model_id' => ['required', 'exists:vehicle_models,id'],
+            'model_id' => ['required', 'exists:vehicle_models,id', ListingFields::modelRule((int) $request->input('brand_id'))],
             'car_variant' => ['nullable', 'string', 'max:120'],
             'ad_name' => ['nullable', 'string', 'max:160'],
             'title' => ['nullable', 'string', 'max:255'],
@@ -107,18 +123,18 @@ class ListingPersistenceService
             'price_negotiable' => ['boolean'],
             'year' => ['required', 'integer', 'min:1950', 'max:'.(date('Y') + 1)],
             'mileage' => ['nullable', 'integer', 'min:0', 'max:9999999'],
-            'fuel_type' => ['nullable', 'string'],
+            'fuel_type' => ListingFields::rule(ListingFields::FUELS),
             'engine_power_hp' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'engine_displacement_cc' => ['nullable', 'integer', 'min:0', 'max:65535'],
-            'transmission' => ['nullable', 'string'],
-            'drivetrain' => ['nullable', 'string'],
-            'body_type' => ['nullable', 'string'],
-            'color_exterior' => ['nullable', 'string'],
-            'color_interior' => ['nullable', 'string'],
+            'transmission' => ListingFields::rule(ListingFields::TRANSMISSIONS),
+            'drivetrain' => ListingFields::rule(ListingFields::DRIVETRAINS),
+            'body_type' => ListingFields::rule(ListingFields::BODIES),
+            'color_exterior' => ['nullable', 'string', 'max:50'],
+            'color_interior' => ['nullable', 'string', 'max:50'],
             'doors' => ['nullable', 'integer', 'min:0', 'max:255'],
             'seats' => ['nullable', 'integer', 'min:0', 'max:255'],
-            'euro_standard' => ['nullable', 'string'],
-            'registration_type' => ['nullable', 'string'],
+            'euro_standard' => ListingFields::rule(ListingFields::EUROS),
+            'registration_type' => ListingFields::rule(ListingFields::REGISTRATIONS),
             'vin' => ['nullable', 'string', 'max:17'],
             'location_type' => ['required', 'in:bg,abroad'],
             'region_id' => [Rule::requiredIf($request->input('location_type') === 'bg'), 'nullable', 'exists:regions,id'],
@@ -148,10 +164,10 @@ class ListingPersistenceService
             'features' => ['nullable', 'array'],
             'features.*' => ['exists:vehicle_features,id'],
             'images' => ['nullable', 'array', 'max:20'],
-            'images.*' => ['image', 'max:5120'],
+            'images.*' => ['file', 'max:30720'],
             'remove_images' => ['nullable', 'array'],
             'remove_images.*' => ['integer', 'exists:listing_images,id'],
-            'photo_order' => ['nullable', 'array', 'max:20'],
+            'photo_order' => ['nullable', 'array', 'max:40'],
             'photo_order.*' => ['string', 'max:20'],
         ];
     }
@@ -340,9 +356,22 @@ class ListingPersistenceService
         });
 
         $uploaded = [];
+        $room = max(0, 20 - count($keptIds));
+        $accepted = 0;
 
         foreach ($files as $index => $file) {
+            if ($accepted >= $room) {
+                $this->rememberPhotoError($this->uploadName($file), 'photo_limit');
+                $uploaded[$index] = null;
+
+                continue;
+            }
+
             $uploaded[$index] = $this->storeOneListingImage($listing, $file, 0, false);
+
+            if ($uploaded[$index]) {
+                $accepted++;
+            }
         }
 
         $position = 1;
@@ -373,9 +402,17 @@ class ListingPersistenceService
         $sortOrder = (int) $listing->images()->max('sort_order');
         $needsPrimary = $listing->images()->where('is_primary', true)->doesntExist();
         $isFirstNew = true;
+        $room = max(0, 20 - $listing->images()->count());
+        $accepted = 0;
 
         foreach ($files as $file) {
             if (! $file) {
+                continue;
+            }
+
+            if ($accepted >= $room) {
+                $this->rememberPhotoError($this->uploadName($file), 'photo_limit');
+
                 continue;
             }
 
@@ -384,6 +421,7 @@ class ListingPersistenceService
 
             if ($created) {
                 $isFirstNew = false;
+                $accepted++;
             }
         }
     }
@@ -391,6 +429,12 @@ class ListingPersistenceService
     private function storeOneListingImage(Listing $listing, mixed $file, int $sortOrder, bool $primary): ?ListingImage
     {
         if (! $file) {
+            return null;
+        }
+
+        if (! $file instanceof UploadedFile || ! $file->isValid()) {
+            $this->rememberPhotoError($this->uploadName($file), 'photo_unreadable');
+
             return null;
         }
 
@@ -402,7 +446,13 @@ class ListingPersistenceService
                 config('images.listing'),
                 $listing->company?->watermark_photos !== false,
             );
+        } catch (PhotoException $exception) {
+            $this->rememberPhotoError($this->uploadName($file), $exception->translationKey);
+
+            return null;
         } catch (\Throwable) {
+            $this->rememberPhotoError($this->uploadName($file), 'photo_unreadable');
+
             return null;
         }
 
@@ -410,6 +460,24 @@ class ListingPersistenceService
             ...$processed,
             'sort_order' => $sortOrder,
             'is_primary' => $primary,
+        ]);
+    }
+
+    private function uploadName(mixed $file): string
+    {
+        $name = $file instanceof UploadedFile ? $file->getClientOriginalName() : '';
+        $name = basename(str_replace('\\', '/', $name));
+
+        return trim($name);
+    }
+
+    private function rememberPhotoError(string $name, string $key): void
+    {
+        $label = $name !== '' ? $name : __('messages.photo_unnamed');
+
+        $this->photoErrors[] = __('messages.photo_failed', [
+            'name' => mb_substr($label, 0, 80),
+            'reason' => __('messages.'.$key),
         ]);
     }
 

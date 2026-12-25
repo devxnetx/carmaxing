@@ -131,10 +131,14 @@ class ListingController extends Controller
     public function bid(Request $request, string $id): JsonResponse
     {
         $listing = $this->publishedListing($id, []);
+        $max = (int) config('auctions.max_bid', 4294967295);
         $data = $request->validate([
-            'amount' => ['required', 'integer', 'min:1'],
+            'amount' => ['required', 'integer', 'min:1', 'max:'.$max],
+            'confirm_high_bid' => ['sometimes', 'boolean'],
+        ], [
+            'amount.max' => __('messages.bid_too_high', ['amount' => number_format($max)]),
         ]);
-        $bid = $this->bids->place($listing, $request->user(), (int) $data['amount']);
+        $bid = $this->bids->place($listing, $request->user(), (int) $data['amount'], $request->boolean('confirm_high_bid'));
         $listing->refresh();
 
         return response()->json([
@@ -177,12 +181,17 @@ class ListingController extends Controller
             'details' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        ListingReport::query()->create([
-            'listing_id' => $listing->id,
-            'user_id' => auth('sanctum')->user()?->id,
-            'reason' => $data['reason'],
-            'details' => $data['details'] ?? null,
-        ]);
+        $saved = ListingReport::fileOnce(
+            $listing,
+            auth('sanctum')->user()?->id,
+            $request->ip(),
+            $data['reason'],
+            $data['details'] ?? null,
+        );
+
+        if (! $saved) {
+            return response()->json(['message' => __('messages.report_already_sent')], 422);
+        }
 
         return response()->json(['message' => __('messages.report_submitted')]);
     }
@@ -190,7 +199,7 @@ class ListingController extends Controller
     public function contact(Request $request, string $id): JsonResponse
     {
         $listing = $this->publishedListing($id, ['company', 'user']);
-        abort_if($request->user()->id === $listing->user_id, 403);
+        abort_if(ActingProfile::belongsToSeller($request->user(), $listing), 403);
 
         $data = $request->validate([
             'message' => ['required', 'string', 'min:10', 'max:2000'],
@@ -268,9 +277,13 @@ class ListingController extends Controller
     {
         abort_unless(ctype_digit($id), 404);
 
-        return Listing::query()
+        $listing = Listing::query()
             ->published()
             ->with($with)
             ->findOrFail($id);
+
+        abort_if($listing->sellerSuspended(), 404);
+
+        return $listing;
     }
 }

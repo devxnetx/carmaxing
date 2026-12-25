@@ -96,23 +96,45 @@ class ImageProcessor
             throw new RuntimeException('GD extension is required for image processing.');
         }
 
-        $image = match (true) {
-            str_contains((string) $mime, 'png') => @imagecreatefrompng($path),
-            str_contains((string) $mime, 'webp') => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
-            str_contains((string) $mime, 'gif') => @imagecreatefromgif($path),
-            default => @imagecreatefromjpeg($path),
-        };
+        $converted = null;
 
-        if ($image === false) {
-            $image = @imagecreatefromstring(file_get_contents($path));
+        if ($this->isHeic($path, $mime)) {
+            $converted = $this->heicToJpeg($path);
+            $path = $converted;
+            $mime = 'image/jpeg';
+        }
+
+        try {
+            $info = @getimagesize($path);
+
+            if (! is_array($info) || ! isset($info[0], $info[1], $info[2])) {
+                throw new PhotoException('photo_unreadable');
+            }
+
+            if (! in_array((int) $info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF], true)) {
+                throw new PhotoException('photo_format');
+            }
+
+            $this->assertPixelCount((int) $info[0], (int) $info[1]);
+
+            $image = match ((int) $info[2]) {
+                IMAGETYPE_PNG => @imagecreatefrompng($path),
+                IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
+                IMAGETYPE_GIF => @imagecreatefromgif($path),
+                default => @imagecreatefromjpeg($path),
+            };
+
+            if ($image instanceof \GdImage && function_exists('exif_read_data') && str_contains((string) $mime, 'jpeg')) {
+                $image = $this->applyExifOrientation($image, $path);
+            }
+        } finally {
+            if (is_string($converted)) {
+                @unlink($converted);
+            }
         }
 
         if (! $image instanceof \GdImage) {
-            throw new RuntimeException('Unsupported or corrupt image file.');
-        }
-
-        if (function_exists('exif_read_data') && str_contains((string) $mime, 'jpeg')) {
-            $image = $this->applyExifOrientation($image, $path);
+            throw new PhotoException('photo_unreadable');
         }
 
         imagealphablending($image, true);
@@ -265,6 +287,78 @@ class ImageProcessor
         } finally {
             @unlink($temp);
         }
+    }
+
+    private function assertPixelCount(int $width, int $height): void
+    {
+        if ($width < 1 || $height < 1) {
+            throw new PhotoException('photo_unreadable');
+        }
+
+        $max = (int) config('images.max_pixels', 12_000_000);
+
+        if ($max > 0 && $width * $height > $max) {
+            throw new PhotoException('photo_too_large');
+        }
+    }
+
+    private function isHeic(string $path, ?string $mime): bool
+    {
+        $mime = strtolower((string) $mime);
+
+        if (str_contains($mime, 'heic') || str_contains($mime, 'heif')) {
+            return true;
+        }
+
+        $handle = fopen($path, 'rb');
+
+        if ($handle === false) {
+            return false;
+        }
+
+        $head = fread($handle, 32) ?: '';
+        fclose($handle);
+
+        return str_contains($head, 'ftypheic')
+            || str_contains($head, 'ftypheif')
+            || str_contains($head, 'ftypheix')
+            || str_contains($head, 'ftypmif1');
+    }
+
+    private function heicToJpeg(string $path): string
+    {
+        if (! extension_loaded('imagick') || ! $this->imagickSupportsHeic()) {
+            throw new PhotoException('photo_format');
+        }
+
+        try {
+            $probe = new \Imagick;
+            $probe->pingImage($path);
+            $width = $probe->getImageWidth();
+            $height = $probe->getImageHeight();
+            $probe->clear();
+            $this->assertPixelCount($width, $height);
+
+            $image = new \Imagick;
+            $image->readImage($path);
+            $image->setImageFormat('jpeg');
+            $temp = tempnam(sys_get_temp_dir(), 'heic');
+            $image->writeImage($temp);
+            $image->clear();
+        } catch (PhotoException $exception) {
+            throw $exception;
+        } catch (\Throwable) {
+            throw new PhotoException('photo_format');
+        }
+
+        return $temp;
+    }
+
+    private function imagickSupportsHeic(): bool
+    {
+        $formats = array_map('strtoupper', \Imagick::queryFormats());
+
+        return in_array('HEIC', $formats, true) || in_array('HEIF', $formats, true);
     }
 
     private function guessMime(string $binary): ?string

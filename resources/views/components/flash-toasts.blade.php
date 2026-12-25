@@ -13,6 +13,11 @@
     if (is_string($error) && $error !== '') {
         $toasts[] = ['tone' => 'error', 'text' => $error];
     }
+    foreach ((array) session('photo_errors', []) as $note) {
+        if (is_string($note) && $note !== '') {
+            $toasts[] = ['tone' => 'error', 'text' => $note];
+        }
+    }
 @endphp
 @if($toasts !== [])
     <div

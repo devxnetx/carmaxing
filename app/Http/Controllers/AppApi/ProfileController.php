@@ -191,9 +191,9 @@ class ProfileController extends Controller
 
         $persistence->persist($listing, $request, $request->user());
 
-        return response()->json([
+        return response()->json($this->withPhotoErrors([
             'data' => ['id' => $listing->id, 'status' => $listing->fresh()->status->value],
-        ]);
+        ], $persistence));
     }
 
     public function storeListing(Request $request, ListingPersistenceService $persistence): JsonResponse
@@ -208,15 +208,25 @@ class ProfileController extends Controller
         $listing->publish();
         $listing->load(['brand', 'model', 'images']);
 
-        return response()->json([
+        return response()->json($this->withPhotoErrors([
             'data' => ListingPayload::card($listing, false),
-        ], 201);
+        ], $persistence), 201);
+    }
+
+    /** @param  array<string, mixed>  $payload */
+    private function withPhotoErrors(array $payload, ListingPersistenceService $persistence): array
+    {
+        if ($persistence->photoErrors !== []) {
+            $payload['photo_errors'] = $persistence->photoErrors;
+        }
+
+        return $payload;
     }
 
     public function archiveListing(Request $request, string $id): JsonResponse
     {
         $listing = $this->ownedListing($request, $id);
-        $listing->archive();
+        $listing->archive($request->string('cancel_reason')->toString());
 
         return response()->json(['data' => ['id' => $listing->id, 'status' => $listing->status->value]]);
     }
@@ -224,7 +234,7 @@ class ProfileController extends Controller
     public function sellListing(Request $request, string $id): JsonResponse
     {
         $listing = $this->ownedListing($request, $id);
-        $listing->markSold();
+        $listing->markSold($request->string('cancel_reason')->toString());
 
         return response()->json(['data' => ['id' => $listing->id, 'status' => $listing->status->value]]);
     }

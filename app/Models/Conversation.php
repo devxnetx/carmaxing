@@ -15,6 +15,7 @@ class Conversation extends Model
         'buyer_id',
         'seller_id',
         'closed_at',
+        'closed_reason',
         'last_message_at',
     ];
 

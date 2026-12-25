@@ -113,6 +113,10 @@ class StaffProfileTest extends TestCase
 
         $this->assertSame(CompanyMember::REVOKED, $member->fresh()->status);
 
+        CompanyMember::query()
+            ->where('company_id', $company->id)
+            ->update(['created_at' => now()->subDay()]);
+
         $this->travel(2)->seconds();
         $this->actingAs($owner)
             ->post(route('company.staff.store'), [
@@ -126,6 +130,38 @@ class StaffProfileTest extends TestCase
             ->where('company_id', $company->id)
             ->whereIn('status', [CompanyMember::PENDING, CompanyMember::ACCEPTED])
             ->count());
+    }
+
+    #[Test]
+    public function test_a_company_can_send_ten_invites_in_a_day(): void
+    {
+        Mail::fake();
+        [$owner, $company] = $this->dealer();
+
+        foreach (range(1, 10) as $index) {
+            CompanyMember::query()->create([
+                'company_id' => $company->id,
+                'email' => "day{$index}@example.com",
+                'role' => CompanyMember::ROLE_STAFF,
+                'status' => CompanyMember::REVOKED,
+                'invited_by' => $owner->id,
+            ]);
+        }
+
+        CompanyMember::query()
+            ->where('company_id', $company->id)
+            ->update(['created_at' => now()->subMinute()]);
+
+        $this->actingAs($owner)
+            ->from(route('company.staff'))
+            ->post(route('company.staff.store'), [
+                'email' => 'eleventh@example.com',
+                'role' => 'staff',
+            ])
+            ->assertRedirect(route('company.staff'))
+            ->assertSessionHasErrors(['email' => __('messages.staff_invite_daily')]);
+
+        $this->assertSame(10, CompanyMember::query()->where('company_id', $company->id)->count());
     }
 
     #[Test]
@@ -153,7 +189,19 @@ class StaffProfileTest extends TestCase
 
         $this->actingAs($person)
             ->get(route('dashboard'))
-            ->assertRedirect(route('staff.invite'));
+            ->assertOk()
+            ->assertSee(__('messages.staff_invite_screen', ['company' => $company->name]))
+            ->assertSee(__('messages.staff_invite_later'));
+
+        $this->actingAs($person)
+            ->from(route('dashboard'))
+            ->post(route('staff.invite.dismiss'))
+            ->assertRedirect(route('dashboard'));
+
+        $this->actingAs($person)
+            ->get(route('search'))
+            ->assertOk()
+            ->assertDontSee(__('messages.staff_invite_screen', ['company' => $company->name]));
 
         $this->actingAs($person)
             ->get(route('staff.invite'))
@@ -418,6 +466,103 @@ class StaffProfileTest extends TestCase
         $this->assertNotSame(AccountType::Company, $person->account_type);
         $this->assertSame(CompanyMember::ACCEPTED, $member->fresh()->status);
         $this->assertCount(2, ActingProfile::profiles($person));
+    }
+
+    #[Test]
+    public function test_owner_and_staff_cannot_act_as_buyers_on_their_company_car(): void
+    {
+        [$owner, $company] = $this->dealer();
+        $staff = User::factory()->create();
+        $former = User::factory()->create();
+        $stranger = User::factory()->create();
+        CompanyMember::query()->create([
+            'company_id' => $company->id,
+            'email' => $staff->email,
+            'user_id' => $staff->id,
+            'role' => CompanyMember::ROLE_STAFF,
+            'status' => CompanyMember::ACCEPTED,
+            'invited_by' => $owner->id,
+            'responded_at' => now(),
+        ]);
+        CompanyMember::query()->create([
+            'company_id' => $company->id,
+            'email' => $former->email,
+            'user_id' => $former->id,
+            'role' => CompanyMember::ROLE_STAFF,
+            'status' => CompanyMember::REVOKED,
+            'invited_by' => $owner->id,
+            'responded_at' => now(),
+        ]);
+
+        $brand = VehicleBrand::query()->create(['name' => 'Own', 'slug' => 'own-brand']);
+        $model = VehicleModel::query()->create([
+            'brand_id' => $brand->id,
+            'name' => 'Lot',
+            'slug' => 'own-lot',
+        ]);
+        $listing = $this->car($owner, $company, $brand, $model, 'Company auction');
+        $listing->update([
+            'pricing_type' => 'auction',
+            'price' => 5000,
+            'auction_start_price' => 5000,
+            'auction_ends_at' => now()->addDays(14),
+        ]);
+
+        $show = route('listings.show', $listing);
+
+        foreach ([$owner, $staff] as $member) {
+            $this->actingAs($member)
+                ->from($show)
+                ->post(route('listings.bids.store', $listing), ['amount' => 5000])
+                ->assertRedirect($show)
+                ->assertSessionHasErrors(['amount' => __('messages.bid_own_listing')]);
+
+            $this->actingAs($member)
+                ->post(route('listings.messages.start', $listing), ['prompt' => 'interest'])
+                ->assertForbidden();
+
+            $this->actingAs($member)
+                ->from($show)
+                ->post(route('listings.favorite', $listing))
+                ->assertRedirect($show)
+                ->assertSessionHasErrors(['favorite' => __('messages.own_listing_action')]);
+        }
+
+        $this->assertSame(0, $listing->bids()->count());
+        $this->assertSame(0, Conversation::query()->where('listing_id', $listing->id)->count());
+
+        foreach ([$former, $stranger] as $buyer) {
+            $this->actingAs($buyer)
+                ->from($show)
+                ->post(route('listings.favorite', $listing))
+                ->assertRedirect();
+        }
+
+        $this->actingAs($former)
+            ->from($show)
+            ->post(route('listings.messages.start', $listing), ['prompt' => 'interest'])
+            ->assertRedirect();
+
+        $this->actingAs($stranger)
+            ->from($show)
+            ->post(route('listings.bids.store', $listing), ['amount' => 5000])
+            ->assertRedirect($show)
+            ->assertSessionHas('success');
+
+        $bid = $listing->bids()->firstOrFail();
+
+        $this->actingAs($staff)
+            ->post(route('listings.bids.accept', [$listing, $bid]))
+            ->assertForbidden();
+
+        $this->actingAs($staff)
+            ->withSession([ActingProfile::SESSION_KEY => (string) $company->id])
+            ->post(route('listings.bids.accept', [$listing, $bid]))
+            ->assertRedirect();
+
+        $listing->refresh();
+        $this->assertSame($bid->id, (int) $listing->accepted_bid_id);
+        $this->assertSame(ListingStatus::Sold, $listing->status);
     }
 
     /** @return array{0: User, 1: Company} */

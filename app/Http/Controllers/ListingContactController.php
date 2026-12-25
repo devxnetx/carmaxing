@@ -7,6 +7,7 @@ use App\Mail\ListingInquiryMail;
 use App\Models\Listing;
 use App\Models\ListingInquiry;
 use App\Services\ProductEvents;
+use App\Support\ActingProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -16,7 +17,7 @@ class ListingContactController extends Controller
     public function store(Request $request, Listing $listing): RedirectResponse
     {
         abort_unless($listing->status === ListingStatus::Published, 404);
-        abort_if($request->user()->id === $listing->user_id, 403);
+        abort_if(ActingProfile::belongsToSeller($request->user(), $listing), 403);
 
         $data = $request->validate([
             'message' => ['required', 'string', 'min:10', 'max:2000'],

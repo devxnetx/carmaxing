@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\CompanyApiKey;
 use App\Models\MobileBgImportRun;
 use App\Rules\BulgarianPhoneLocal;
+use App\Services\AccountSuspension;
 use App\Services\MobileBg\MobileBgClient;
 use App\Services\MobileBg\MobileBgProfileService;
 use App\Support\ManagedQueue;
@@ -90,6 +91,24 @@ class CompanyController extends Controller
         ]);
 
         return back()->with('success', __('admin.company_profile_updated'));
+    }
+
+    public function suspend(Request $request, Company $company, AccountSuspension $suspension): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $suspension->suspendCompany($company, $request->user(), $data['reason']);
+
+        return back()->with('success', __('admin.suspension_saved'));
+    }
+
+    public function restore(Company $company, AccountSuspension $suspension): RedirectResponse
+    {
+        $suspension->restoreCompany($company);
+
+        return back()->with('success', __('admin.suspension_lifted'));
     }
 
     public function updateVerification(Request $request, Company $company): RedirectResponse

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Listing;
 use App\Support\GeoCatalog;
+use App\Support\ListingFields;
 use App\Support\LocationCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -103,21 +104,10 @@ class ListingSearchService
             $query->where('mileage', '<=', $request->integer('mileage_to'));
         }
 
-        if ($request->filled('fuel_type')) {
-            $query->whereIn('fuel_type', (array) $request->input('fuel_type'));
-        }
-
-        if ($request->filled('transmission')) {
-            $query->whereIn('transmission', (array) $request->input('transmission'));
-        }
-
-        if ($request->filled('drivetrain')) {
-            $query->whereIn('drivetrain', (array) $request->input('drivetrain'));
-        }
-
-        if ($request->filled('body_type')) {
-            $query->whereIn('body_type', (array) $request->input('body_type'));
-        }
+        $this->whereAllowed($query, 'fuel_type', $request->input('fuel_type'), ListingFields::FUELS);
+        $this->whereAllowed($query, 'transmission', $request->input('transmission'), ListingFields::TRANSMISSIONS);
+        $this->whereAllowed($query, 'drivetrain', $request->input('drivetrain'), ListingFields::DRIVETRAINS);
+        $this->whereAllowed($query, 'body_type', $request->input('body_type'), ListingFields::BODIES);
 
         $this->applyLocationFilters($query, $request);
 
@@ -129,9 +119,7 @@ class ListingSearchService
             $query->where('engine_power_hp', '<=', $request->integer('engine_power_to'));
         }
 
-        if ($request->filled('euro_standard')) {
-            $query->whereIn('euro_standard', (array) $request->input('euro_standard'));
-        }
+        $this->whereAllowed($query, 'euro_standard', $request->input('euro_standard'), ListingFields::EUROS);
 
         if ($request->filled('doors')) {
             $query->whereIn('doors', array_map('intval', (array) $request->input('doors')));
@@ -167,8 +155,10 @@ class ListingSearchService
             });
         }
 
-        if ($request->filled('q')) {
-            $words = preg_split('/\s+/u', trim((string) $request->input('q')), 6, PREG_SPLIT_NO_EMPTY) ?: [];
+        $wordsQuery = $this->textInput($request, 'q');
+
+        if ($wordsQuery !== null) {
+            $words = preg_split('/\s+/u', trim($wordsQuery), 6, PREG_SPLIT_NO_EMPTY) ?: [];
 
             foreach ($words as $word) {
                 $term = '%'.$word.'%';
@@ -187,7 +177,7 @@ class ListingSearchService
 
     private function applyPricingTypeFilter(Builder $query, Request $request): void
     {
-        $type = (string) $request->input('pricing_type', '');
+        $type = $this->textInput($request, 'pricing_type') ?? '';
 
         if ($type === 'negotiable') {
             $query->where(function (Builder $inner) {
@@ -221,8 +211,10 @@ class ListingSearchService
         $locationType = $request->input('location_type');
 
         if ($locationType === 'abroad') {
-            if ($request->filled('country_code')) {
-                $query->where('country_code', strtoupper((string) $request->input('country_code')));
+            $country = $this->textInput($request, 'country_code');
+
+            if ($country !== null) {
+                $query->where('country_code', strtoupper($country));
             } else {
                 $query->whereNotNull('country_code')
                     ->where('country_code', '!=', LocationCatalog::BULGARIA_CODE);
@@ -242,8 +234,10 @@ class ListingSearchService
             $query->where('region_id', $request->integer('region_id'));
         }
 
-        if ($request->filled('city')) {
-            $query->where('city', $request->input('city'));
+        $city = $this->textInput($request, 'city');
+
+        if ($city !== null) {
+            $query->where('city', $city);
         }
 
         $this->applyRadiusFilter($query, $request);
@@ -312,5 +306,28 @@ class ListingSearchService
             'features',
             'activePromotion',
         ];
+    }
+
+    /** @param  array<string, string>|list<string>  $allowed */
+    private function whereAllowed(Builder $query, string $column, mixed $value, array $allowed): void
+    {
+        $picked = ListingFields::onlyAllowed($value, $allowed);
+
+        if ($picked !== []) {
+            $query->whereIn($column, $picked);
+        }
+    }
+
+    private function textInput(Request $request, string $key): ?string
+    {
+        $value = $request->input($key);
+
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        return $value === '' ? null : $value;
     }
 }

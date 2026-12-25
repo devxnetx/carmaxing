@@ -78,6 +78,16 @@ class SocialAuthController extends Controller
 
         $user = $this->findOrCreateFromSocial($provider, $socialUser);
 
+        if ($user->isSuspended()) {
+            if (is_string($appRedirect)) {
+                return $this->redirectToApp($appRedirect, ['error' => 'suspended']);
+            }
+
+            return redirect()->route('login')->withErrors([
+                'email' => __('messages.account_suspended_login'),
+            ]);
+        }
+
         if (is_string($appRedirect)) {
             return $this->redirectToApp($appRedirect, [
                 'code' => $codes->issue($user),

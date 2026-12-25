@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Cache;
 
 class ListingReport extends Model
 {
@@ -43,5 +44,36 @@ class ListingReport extends Model
     public function isPending(): bool
     {
         return $this->status === 'pending';
+    }
+
+    /**
+     * One report per person per ad. Guests are remembered by IP for a year.
+     */
+    public static function fileOnce(Listing $listing, ?int $userId, ?string $ip, string $reason, ?string $details): bool
+    {
+        if ($userId !== null) {
+            $already = static::query()
+                ->where('listing_id', $listing->id)
+                ->where('user_id', $userId)
+                ->exists();
+
+            if ($already) {
+                return false;
+            }
+        } elseif ($ip) {
+            $key = 'listing-report:'.$listing->id.':'.sha1($ip);
+            if (! Cache::add($key, 1, now()->addYear())) {
+                return false;
+            }
+        }
+
+        static::query()->create([
+            'listing_id' => $listing->id,
+            'user_id' => $userId,
+            'reason' => $reason,
+            'details' => $details,
+        ]);
+
+        return true;
     }
 }

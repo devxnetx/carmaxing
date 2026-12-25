@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AccountSuspension;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -58,5 +59,25 @@ class UserController extends Controller
         }
 
         return back()->with('success', __('admin.user_updated'));
+    }
+
+    public function suspend(Request $request, User $user, AccountSuspension $suspension): RedirectResponse
+    {
+        abort_if($user->id === $request->user()->id, 422);
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $suspension->suspendUser($user, $request->user(), $data['reason']);
+
+        return back()->with('success', __('admin.suspension_saved'));
+    }
+
+    public function restore(User $user, AccountSuspension $suspension): RedirectResponse
+    {
+        $suspension->restoreUser($user);
+
+        return back()->with('success', __('admin.suspension_lifted'));
     }
 }

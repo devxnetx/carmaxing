@@ -22,7 +22,7 @@ return [
     'body_403' => 'You cannot open this. Sign in with another account or go back to the ads.',
     'body_404' => 'The address is wrong, or the ad is no longer published.',
     'body_419' => 'The page was open for too long. Go back and try again.',
-    'body_429' => 'You sent too many requests. Try again in a moment.',
+    'body_429' => 'Please wait a moment and try again.',
     'body_500' => 'Try again in a moment, or go back to the homepage.',
     'body_503' => 'CARMAXING is briefly offline. Try again in a moment.',
     'back_home' => 'Back to homepage',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\WalletTopup;
 use App\Services\Ads\AdCampaignCheckout;
 use App\Services\Promotions\PromotionCheckout;
+use App\Services\Wallet\WalletDisputeService;
 use App\Services\Wallet\WalletPayoutService;
 use App\Services\Wallet\WalletRefundService;
 use App\Services\Wallet\WalletTopupService;
@@ -19,6 +20,7 @@ class StripeWebhookController extends Controller
         private AdCampaignCheckout $campaigns,
         private WalletTopupService $topups,
         private WalletRefundService $refunds,
+        private WalletDisputeService $disputes,
         private WalletPayoutService $payouts,
     ) {}
 
@@ -51,7 +53,10 @@ class StripeWebhookController extends Controller
             return response()->json(['received' => true]);
         }
 
-        if ($event->type === 'checkout.session.completed' && ($object->payment_status ?? null) === 'paid') {
+        $paidSession = ($event->type === 'checkout.session.completed' && ($object->payment_status ?? null) === 'paid')
+            || $event->type === 'checkout.session.async_payment_succeeded';
+
+        if ($paidSession) {
             if ($this->meta($object, 'purpose') === 'wallet_topup') {
                 $this->topups->confirm((string) $object->id);
             } else {
@@ -62,7 +67,7 @@ class StripeWebhookController extends Controller
             }
         }
 
-        if ($event->type === 'checkout.session.expired') {
+        if ($event->type === 'checkout.session.expired' || $event->type === 'checkout.session.async_payment_failed') {
             if ($this->meta($object, 'purpose') === 'wallet_topup') {
                 $this->topups->cancel((string) $object->id);
             } else {
@@ -84,8 +89,28 @@ class StripeWebhookController extends Controller
             $amount = (int) ($object->amount_refunded ?? 0);
 
             if ($refundId) {
-                $this->refunds->apply((string) ($object->id ?? ''), $amount, $refundId);
+                $intent = $object->payment_intent ?? null;
+                $intentId = is_object($intent) ? ($intent->id ?? null) : $intent;
+                $this->refunds->apply(
+                    (string) ($object->id ?? ''),
+                    $amount,
+                    $refundId,
+                    is_string($intentId) ? $intentId : null,
+                );
             }
+        }
+
+        if ($event->type === 'charge.dispute.created') {
+            $this->disputes->open(
+                (string) ($object->id ?? ''),
+                (int) ($object->amount ?? 0),
+                $this->stringId($object->charge ?? null),
+                $this->stringId($object->payment_intent ?? null),
+            );
+        }
+
+        if ($event->type === 'charge.dispute.closed') {
+            $this->disputes->close((string) ($object->id ?? ''), (string) ($object->status ?? ''));
         }
 
         if ($event->type === 'payout.paid') {
@@ -127,5 +152,14 @@ class StripeWebhookController extends Controller
         }
 
         return 'refund-'.$charge->id.'-'.$amount;
+    }
+
+    private function stringId(mixed $value): ?string
+    {
+        if (is_object($value)) {
+            $value = $value->id ?? null;
+        }
+
+        return is_string($value) && $value !== '' ? $value : null;
     }
 }

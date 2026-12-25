@@ -4,6 +4,7 @@ namespace App\Services\Ads;
 
 use App\Models\AdCampaign;
 use App\Support\AdSpot;
+use App\Support\AdVisitor;
 use App\Support\Device;
 use Illuminate\Support\Facades\DB;
 
@@ -63,11 +64,15 @@ class AdCampaignSelector
             })
             ->orderByRaw("case when tracking_type = 'impressions' then 0 else 1 end")
             ->orderByDesc('priority')
-            ->orderByDesc('id')
+            ->orderBy('impressions_served')
+            ->orderBy('id')
             ->get();
 
+        $visitor = app(AdVisitor::class);
+        $countView = $visitor->shouldCount($spot->value, 'view');
+
         foreach ($candidates as $campaign) {
-            if (! $campaign->isImpression()) {
+            if (! $campaign->isImpression() || ! $countView) {
                 return $campaign;
             }
 
@@ -77,6 +82,7 @@ class AdCampaignSelector
                 ->update(['impressions_served' => DB::raw('impressions_served + 1')]);
 
             if ($updated === 1) {
+                $visitor->remember($spot->value, 'view');
                 $campaign->impressions_served++;
 
                 return $campaign;

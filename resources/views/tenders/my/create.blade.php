@@ -55,11 +55,21 @@
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label class="text-sm">{{ __('messages.fuel_type') }}</label>
-                    <input type="text" name="fuel_type" value="{{ old('fuel_type') }}" class="input mt-1 w-full">
+                    <select name="fuel_type" class="input mt-1 w-full">
+                        <option value="">—</option>
+                        @foreach(\App\Support\ListingFields::labels(\App\Support\ListingFields::FUELS) as $value => $label)
+                            <option value="{{ $value }}" @selected(old('fuel_type') === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
                 </div>
                 <div>
                     <label class="text-sm">{{ __('messages.transmission') }}</label>
-                    <input type="text" name="transmission" value="{{ old('transmission') }}" class="input mt-1 w-full">
+                    <select name="transmission" class="input mt-1 w-full">
+                        <option value="">—</option>
+                        @foreach(\App\Support\ListingFields::labels(\App\Support\ListingFields::TRANSMISSIONS) as $value => $label)
+                            <option value="{{ $value }}" @selected(old('transmission') === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
 

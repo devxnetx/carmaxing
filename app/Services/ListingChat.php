@@ -21,6 +21,12 @@ class ListingChat
 {
     public const SOLD_PLACEHOLDER = 'Обявата вече е продадена.';
 
+    public const REASON_SOLD = 'sold';
+
+    public const REASON_USER = 'user';
+
+    public const REASON_BLOCKED = 'blocked';
+
     /** @var array<string, string> */
     public const PROMPTS = [
         'interest' => 'Интересувам се от тази обява.',
@@ -54,9 +60,7 @@ class ListingChat
     public function start(User $buyer, Listing $listing, string $body, array $files = []): Conversation
     {
         abort_unless($listing->status === ListingStatus::Published, 404);
-        $company = ActingProfile::company($buyer);
-        abort_if($company && (int) $listing->company_id === (int) $company->id, 403);
-        abort_if((int) $listing->user_id === (int) $buyer->id, 403);
+        abort_if(ActingProfile::belongsToSeller($buyer, $listing), 403);
 
         if ($listing->status === ListingStatus::Sold) {
             throw ValidationException::withMessages(['body' => self::SOLD_PLACEHOLDER]);
@@ -99,7 +103,37 @@ class ListingChat
         Conversation::query()
             ->where('listing_id', $listing->id)
             ->whereNull('closed_at')
-            ->update(['closed_at' => now()]);
+            ->update([
+                'closed_at' => now(),
+                'closed_reason' => self::REASON_SOLD,
+            ]);
+    }
+
+    public function reopenSoldForListing(Listing $listing): void
+    {
+        Conversation::query()
+            ->where('listing_id', $listing->id)
+            ->whereNotNull('closed_at')
+            ->where(function ($query) {
+                $query->where('closed_reason', self::REASON_SOLD)
+                    ->orWhereNull('closed_reason');
+            })
+            ->update([
+                'closed_at' => null,
+                'closed_reason' => null,
+            ]);
+    }
+
+    public function closedLabel(Conversation $conversation): string
+    {
+        $conversation->loadMissing('listing');
+
+        if (in_array($conversation->closed_reason, [self::REASON_USER, self::REASON_BLOCKED], true)
+            && $conversation->listing?->status !== ListingStatus::Sold) {
+            return __('messages.chat_closed');
+        }
+
+        return self::SOLD_PLACEHOLDER;
     }
 
     public function markRead(User $user, Conversation $conversation, ?int $messageId): void
@@ -222,7 +256,7 @@ class ListingChat
             'photo_url' => $this->coverUrl($conversation),
             'name' => $conversation->otherUser($speaker)->name,
             'closed' => $conversation->isClosed(),
-            'closed_label' => $conversation->isClosed() ? self::SOLD_PLACEHOLDER : null,
+            'closed_label' => $conversation->isClosed() ? $this->closedLabel($conversation) : null,
             'seen' => $this->seenLabel($speaker, $conversation),
             'messages' => $conversation->messages->map(fn (Message $message) => $this->messagePayload($user, $message))->values()->all(),
         ];
@@ -345,7 +379,7 @@ class ListingChat
         $body = trim($body);
 
         if ($conversation->isClosed()) {
-            throw ValidationException::withMessages(['body' => self::SOLD_PLACEHOLDER]);
+            throw ValidationException::withMessages(['body' => $this->closedLabel($conversation)]);
         }
 
         if ($body === '' && $files === []) {

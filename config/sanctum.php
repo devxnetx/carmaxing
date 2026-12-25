@@ -53,6 +53,14 @@ return [
     'expiration' => null,
 
     /*
+    | A token that has not been used for this many days is rejected.
+    | expiration stays empty so a token that is used stays valid.
+    | The check lives in AppServiceProvider and reads last_used_at.
+    */
+
+    'idle_days' => 180,
+
+    /*
     |--------------------------------------------------------------------------
     | Token Prefix
     |--------------------------------------------------------------------------

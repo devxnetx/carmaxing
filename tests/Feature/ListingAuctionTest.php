@@ -475,6 +475,106 @@ class ListingAuctionTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_an_impossible_bid_is_refused_and_a_far_higher_bid_must_be_confirmed(): void
+    {
+        [$seller, $listing] = $this->auctionListing();
+        $bidder = User::factory()->create();
+        $show = route('listings.show', $listing);
+
+        $this->actingAs($bidder)
+            ->from($show)
+            ->post(route('listings.bids.store', $listing), ['amount' => 9999999999])
+            ->assertRedirect($show)
+            ->assertSessionHasErrors('amount');
+
+        $this->assertSame(0, $listing->bids()->count());
+
+        $this->actingAs($bidder)
+            ->from($show)
+            ->post(route('listings.bids.store', $listing), ['amount' => 5000])
+            ->assertSessionHas('success');
+
+        $this->actingAs($bidder)
+            ->from($show)
+            ->post(route('listings.bids.store', $listing), ['amount' => 10001])
+            ->assertSessionHasErrors(['confirm_high_bid' => __('messages.bid_confirm_high')]);
+
+        $this->actingAs($bidder, 'sanctum')
+            ->postJson('/api/app/listings/'.$listing->id.'/bids', ['amount' => 10001])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.confirm_high_bid.0', __('messages.bid_confirm_high'));
+
+        $this->actingAs($bidder)
+            ->from($show)
+            ->post(route('listings.bids.store', $listing), [
+                'amount' => 10001,
+                'confirm_high_bid' => 1,
+            ])
+            ->assertSessionHas('success');
+
+        $listing->refresh();
+        $this->assertSame(10001, (int) $listing->price);
+        $this->assertSame(5000, (int) $listing->auction_start_price);
+        $this->assertNotSame($seller->id, $bidder->id);
+    }
+
+    public function test_bids_lock_the_car_and_stopping_the_auction_emails_every_bidder(): void
+    {
+        Mail::fake();
+        [$seller, $listing] = $this->auctionListing();
+        $first = User::factory()->create();
+        $second = User::factory()->create();
+
+        $this->actingAs($first)->post(route('listings.bids.store', $listing), ['amount' => 5000])->assertRedirect();
+        $this->actingAs($second)->post(route('listings.bids.store', $listing), ['amount' => 5100])->assertRedirect();
+
+        $this->actingAs($seller)
+            ->from(route('listings.edit', $listing))
+            ->put(route('listings.update', $listing), $this->payload($listing, [
+                'pricing_type' => 'fixed',
+                'price' => 4000,
+                'year' => 2019,
+                'mileage' => 10,
+            ]))
+            ->assertSessionHasErrors(['pricing_type', 'price', 'year', 'mileage']);
+
+        $listing->refresh();
+        $this->assertSame('auction', $listing->pricing_type);
+        $this->assertSame(2018, (int) $listing->year);
+        $this->assertSame(5100, (int) $listing->price);
+
+        $this->actingAs($seller)
+            ->put(route('listings.update', $listing), $this->payload($listing, [
+                'pricing_type' => 'auction',
+                'price' => 5000,
+                'year' => 2018,
+                'description' => 'Поправено описание.',
+            ]))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $listing->refresh();
+        $this->assertStringContainsString('Поправено описание.', (string) $listing->description);
+        $this->assertSame(5000, (int) $listing->auction_start_price);
+
+        $this->actingAs($seller)
+            ->post(route('listings.archive', $listing), [
+                'cancel_reason' => 'Колата е продадена другаде.',
+            ])
+            ->assertRedirect();
+
+        $listing->refresh();
+        $this->assertSame(ListingStatus::Archived, $listing->status);
+
+        foreach ([$first, $second] as $bidder) {
+            Mail::assertSent(AuctionNoticeMail::class, function (AuctionNoticeMail $mail) use ($bidder) {
+                return $mail->kind === 'cancelled'
+                    && $mail->reason === 'Колата е продадена другаде.'
+                    && $mail->hasTo($bidder->email);
+            });
+        }
+    }
+
     /** @return array{0: User, 1: Listing} */
     private function auctionListing(): array
     {

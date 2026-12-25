@@ -92,6 +92,13 @@ class LoginController extends Controller
         }
 
         $user = $this->findOrCreate($email);
+
+        if ($user->isSuspended()) {
+            throw ValidationException::withMessages([
+                'code' => __('messages.account_suspended_login'),
+            ]);
+        }
+
         Auth::login($user, remember: true);
         $request->session()->regenerate();
         $request->session()->forget('login.email');

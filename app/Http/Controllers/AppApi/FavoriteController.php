@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\FavoriteListing;
 use App\Models\Listing;
 use App\Services\ListingSearchService;
+use App\Support\ActingProfile;
 use App\Support\AppApi\ListingPayload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -45,6 +46,10 @@ class FavoriteController extends Controller
         abort_unless(ctype_digit($id), 404);
 
         $listing = Listing::query()->published()->findOrFail($id);
+
+        if (ActingProfile::belongsToSeller($request->user(), $listing)) {
+            return response()->json(['message' => __('messages.own_listing_action')], 422);
+        }
 
         $existing = FavoriteListing::query()
             ->where('user_id', $request->user()->id)

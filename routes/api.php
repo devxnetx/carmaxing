@@ -50,10 +50,10 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
     Route::get('/listings/{id}/auction', [AppListingController::class, 'auction'])
         ->withoutMiddleware('throttle:60,1')
         ->middleware('throttle:180,1');
-    Route::post('/listings/{id}/phone', [AppListingController::class, 'phoneClick']);
-    Route::post('/listings/{id}/report', [AppListingController::class, 'report']);
+    Route::post('/listings/{id}/phone', [AppListingController::class, 'phoneClick'])->middleware('throttle:phone-taps');
+    Route::post('/listings/{id}/report', [AppListingController::class, 'report'])->middleware('throttle:listing-reports');
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'suspended'])->group(function () {
         Route::post('/logout', [AppAuthController::class, 'logout']);
         Route::get('/me', [AppAuthController::class, 'me']);
         Route::post('/onboarding', [AppAuthController::class, 'onboarding']);
@@ -81,17 +81,17 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
         Route::post('/wallet/checkout', [AppWalletController::class, 'checkout']);
         Route::get('/conversations', [AppChatController::class, 'index']);
         Route::get('/conversations/{conversation}', [AppChatController::class, 'show']);
-        Route::post('/conversations/{conversation}', [AppChatController::class, 'reply']);
-        Route::post('/listings/{id}/messages', [AppChatController::class, 'start']);
+        Route::post('/conversations/{conversation}', [AppChatController::class, 'reply'])->middleware('throttle:chat-replies');
+        Route::post('/listings/{id}/messages', [AppChatController::class, 'start'])->middleware('throttle:seller-conversations');
         Route::get('/saved-searches', [AppProfileController::class, 'savedSearches']);
         Route::get('/search-history', [AppProfileController::class, 'searchHistory']);
         Route::get('/tenders', [AppProfileController::class, 'tenders']);
         Route::put('/settings', [AppProfileController::class, 'updateSettings']);
         Route::put('/subscriptions', [AppProfileController::class, 'updateSubscription']);
         Route::get('/favorites', [AppFavoriteController::class, 'index']);
-        Route::post('/listings/{id}/favorite', [AppFavoriteController::class, 'toggle']);
-        Route::post('/listings/{id}/bids', [AppListingController::class, 'bid']);
+        Route::post('/listings/{id}/favorite', [AppFavoriteController::class, 'toggle'])->middleware('throttle:listing-favorites');
+        Route::post('/listings/{id}/bids', [AppListingController::class, 'bid'])->middleware('throttle:listing-bids');
         Route::post('/listings/{id}/bids/{bid}/accept', [AppListingController::class, 'acceptBid']);
-        Route::post('/listings/{id}/contact', [AppListingController::class, 'contact']);
+        Route::post('/listings/{id}/contact', [AppListingController::class, 'contact'])->middleware('throttle:listing-contacts');
     });
 });

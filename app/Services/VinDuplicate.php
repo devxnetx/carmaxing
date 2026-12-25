@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ListingStatus;
 use App\Models\Listing;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class VinDuplicate
@@ -47,6 +48,23 @@ class VinDuplicate
         }
 
         return $this->other($request->input('vin'), $exceptId);
+    }
+
+    public function hold(Request $request, Listing $listing): ?RedirectResponse
+    {
+        if ($request->boolean('confirm_duplicate_vin')) {
+            return null;
+        }
+
+        $other = $this->other($listing->vin, $listing->id);
+
+        if (! $other) {
+            return null;
+        }
+
+        return back()
+            ->with('vin_match', $this->flash($other))
+            ->with('error', __('messages.vin_duplicate'));
     }
 
     /** @return array{id: int, url: string, title: string} */

@@ -14,6 +14,7 @@ use App\Services\Promotions\PromotionCheckoutGateway;
 use App\Services\Promotions\StripePromotionCheckoutGateway;
 use App\Services\Wallet\StripeWalletCheckoutGateway;
 use App\Services\Wallet\WalletCheckoutGateway;
+use App\Support\ActionRateLimits;
 use App\Support\CloudConfiguration;
 use App\View\Composers\FooterComposer;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 use SocialiteProviders\Apple\Provider as AppleProvider;
 use SocialiteProviders\Manager\SocialiteWasCalled;
 
@@ -51,15 +53,47 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(config('api.requests_per_minute', 60))->by('api:'.$key);
         });
 
+        $this->limitActions('seller-conversations', 'conversations_per_hour', 'hour');
+        $this->limitActions('chat-replies', 'messages_per_minute', 'minute');
+        $this->limitActions('listing-contacts', 'contacts_per_hour', 'hour');
+        $this->limitActions('listing-reports', 'reports_per_hour', 'hour');
+        $this->limitActions('listing-bids', 'bids_per_hour', 'hour');
+        $this->limitActions('listing-favorites', 'favorites_per_minute', 'minute');
+        $this->limitActions('phone-taps', 'phone_taps_per_hour', 'hour');
+
         View::composer('components.footer', FooterComposer::class);
 
         Vite::useStyleTagAttributes(fn () => ['fetchpriority' => 'high']);
+
+        Sanctum::authenticateAccessTokensUsing(function ($accessToken, bool $isValid) {
+            if (! $isValid || ! $accessToken) {
+                return $isValid;
+            }
+
+            $used = $accessToken->last_used_at ?? $accessToken->created_at;
+            $days = (int) config('sanctum.idle_days', 180);
+
+            if ($days > 0 && $used && $used->lt(now()->subDays($days))) {
+                $accessToken->delete();
+
+                return false;
+            }
+
+            return true;
+        });
 
         Listing::observe(ListingObserver::class);
         ListingPriceChange::observe(ListingPriceChangeObserver::class);
 
         $this->app['events']->listen(function (SocialiteWasCalled $event) {
             $event->extendSocialite('apple', AppleProvider::class);
+        });
+    }
+
+    private function limitActions(string $name, string $configKey, string $period): void
+    {
+        RateLimiter::for($name, function (Request $request) use ($configKey, $period) {
+            return ActionRateLimits::perUserAndIp($request, (int) config('rate_limits.'.$configKey), $period);
         });
     }
 }

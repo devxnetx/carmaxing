@@ -35,11 +35,11 @@ class AdCampaignCheckout
             }
 
             $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->first();
-            $lockedCampaign->forceFill(['status' => AdCampaign::ACTIVE])->save();
+            $lockedCampaign->forceFill(['status' => AdCampaign::REVIEW])->save();
             $this->ledger->debit($lockedUser, (int) $lockedCampaign->price_cents, WalletTransaction::BANNER, $lockedCampaign->name, [
                 'ad_campaign_id' => $lockedCampaign->id,
             ]);
-            $campaign->status = AdCampaign::ACTIVE;
+            $campaign->status = AdCampaign::REVIEW;
             $user->wallet_balance_cents = $lockedUser->wallet_balance_cents;
         });
     }

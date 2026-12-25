@@ -5,6 +5,7 @@ namespace App\Services\Wallet;
 use App\Mail\FiscalDocumentMail;
 use App\Models\CreditNote;
 use App\Models\Invoice;
+use App\Models\StripeAlert;
 use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Services\Accounting\FiscalDocument;
@@ -20,9 +21,11 @@ class WalletRefundService
         private FiscalDocument $documents,
     ) {}
 
-    public function apply(string $chargeId, int $refundedGrossCumulative, string $refundId): void
+    public function apply(string $chargeId, int $refundedGrossCumulative, string $refundId, ?string $paymentIntentId = null): void
     {
-        if ($chargeId === '' || $refundId === '' || $refundedGrossCumulative < 1) {
+        $paymentIntentId = trim((string) $paymentIntentId);
+
+        if ($refundId === '' || $refundedGrossCumulative < 1 || ($chargeId === '' && $paymentIntentId === '')) {
             return;
         }
 
@@ -31,15 +34,31 @@ class WalletRefundService
         }
 
         $note = null;
+        $unmatched = false;
 
-        DB::transaction(function () use ($chargeId, $refundedGrossCumulative, $refundId, &$note) {
+        DB::transaction(function () use ($chargeId, $paymentIntentId, $refundedGrossCumulative, $refundId, &$note, &$unmatched) {
             if (CreditNote::query()->where('stripe_refund_id', $refundId)->lockForUpdate()->exists()) {
                 return;
             }
 
-            $invoice = Invoice::query()->where('stripe_charge_id', $chargeId)->lockForUpdate()->first();
+            $invoice = Invoice::query()
+                ->where(function ($query) use ($chargeId, $paymentIntentId) {
+                    if ($chargeId !== '') {
+                        $query->where('stripe_charge_id', $chargeId);
+                    }
+
+                    if ($paymentIntentId !== '') {
+                        $chargeId === ''
+                            ? $query->where('stripe_payment_intent_id', $paymentIntentId)
+                            : $query->orWhere('stripe_payment_intent_id', $paymentIntentId);
+                    }
+                })
+                ->lockForUpdate()
+                ->first();
 
             if (! $invoice || (int) $invoice->gross_cents < 1) {
+                $unmatched = true;
+
                 return;
             }
 
@@ -51,13 +70,12 @@ class WalletRefundService
 
             $delta = min($delta, (int) $invoice->gross_cents - (int) $invoice->refunded_gross_cents);
             [$net, $vat] = $this->split($invoice, $delta);
-            $sofia = now()->timezone('Europe/Sofia');
             $created = CreditNote::query()->create([
                 'invoice_id' => $invoice->id,
                 'user_id' => $invoice->user_id,
                 'number' => $this->numbers->next(),
-                'issue_date' => $sofia->toDateString(),
-                'issued_at' => $sofia,
+                'issue_date' => now()->timezone('Europe/Sofia')->toDateString(),
+                'issued_at' => now(),
                 'net_cents' => $net,
                 'vat_rate' => $invoice->vat_rate,
                 'vat_cents' => $vat,
@@ -81,8 +99,33 @@ class WalletRefundService
             $note = $created;
         });
 
+        if ($unmatched) {
+            StripeAlert::notify(
+                'unmatched_refund',
+                $refundId,
+                'Stripe refund '.$refundId.' did not match an invoice. Charge '.$chargeId.'. Payment '.$paymentIntentId.'.',
+                null,
+                null,
+                $refundedGrossCumulative,
+            );
+
+            return;
+        }
+
         if ($note) {
             $this->email($note);
+            $balance = (int) User::query()->whereKey($note->user_id)->value('wallet_balance_cents');
+
+            if ($balance < 0) {
+                StripeAlert::notify(
+                    'negative_balance',
+                    $refundId,
+                    'Invoice '.$note->invoice_id.' was refunded and the wallet is now '.$balance.' cents. Spending stays blocked until the balance is positive.',
+                    (int) $note->user_id,
+                    (int) $note->invoice_id,
+                    $balance,
+                );
+            }
         }
     }
 
@@ -115,8 +158,14 @@ class WalletRefundService
                 $date.'_CN-'.$note->number.'.pdf',
                 __('messages.wallet_credit_note_subject', ['number' => $note->number]),
             ));
+            $note->forceFill(['mail_failed_at' => null])->save();
         } catch (\Throwable) {
-            // The credit note is already saved.
+            $note->forceFill(['mail_failed_at' => now()])->save();
         }
+    }
+
+    public function send(CreditNote $note): void
+    {
+        $this->email($note);
     }
 }

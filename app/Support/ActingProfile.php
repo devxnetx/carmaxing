@@ -136,6 +136,27 @@ class ActingProfile
         return (int) $listing->user_id === (int) $actor->id && $listing->company_id === null;
     }
 
+    public static function belongsToSeller(?User $user, Listing $listing): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        if ((int) $listing->user_id === (int) $user->id) {
+            return true;
+        }
+
+        if (! $listing->company_id) {
+            return false;
+        }
+
+        return CompanyMember::query()
+            ->where('company_id', $listing->company_id)
+            ->where('user_id', $user->id)
+            ->where('status', CompanyMember::ACCEPTED)
+            ->exists();
+    }
+
     public static function canSwitch(User $user, ?Request $request = null): bool
     {
         return count(self::profiles($user, $request)) > 1;

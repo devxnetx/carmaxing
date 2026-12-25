@@ -7,12 +7,14 @@ use App\Http\Middleware\EnsureOnboardingComplete;
 use App\Http\Middleware\EnsureTendersEnabled;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\RedirectPendingStaffInvite;
+use App\Http\Middleware\RejectSuspendedAccount;
 use App\Http\Middleware\SetLocale;
 use App\Support\RequestLocale;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -47,11 +49,13 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
             CaptureAttribution::class,
             RedirectPendingStaffInvite::class,
+            RejectSuspendedAccount::class,
         ]);
 
         $middleware->alias([
             'onboarding' => EnsureOnboardingComplete::class,
             'admin' => EnsureUserIsAdmin::class,
+            'suspended' => RejectSuspendedAccount::class,
             'company.api' => AuthenticateCompanyApiKey::class,
             'bid-cars.import' => AuthenticateBidCarsImportApiKey::class,
             'tenders.enabled' => EnsureTendersEnabled::class,
@@ -76,6 +80,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
+
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                return null;
+            }
+
+            return response()->json([
+                'message' => __('errors.body_429'),
+            ], 429, $e->getHeaders());
+        });
 
         $exceptions->render(function (Throwable $e, Request $request) {
             if ($request->is('api/*') || config('app.debug')) {

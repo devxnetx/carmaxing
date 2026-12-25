@@ -2,10 +2,10 @@
 
 namespace App\Support;
 
-use App\Services\SearchFilterHelper;
 use App\Models\Region;
 use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
+use App\Services\SearchFilterHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -211,15 +211,18 @@ class SearchSeoBuilder
 
     private function locationSuffix(Request $request): ?string
     {
-        if ($request->input('location_type') === 'abroad' && $request->filled('country_code')) {
-            $country = LocationCatalog::countryName($request->input('country_code'));
+        $countryCode = $request->input('country_code');
+        $city = $request->input('city');
+
+        if ($request->input('location_type') === 'abroad' && is_string($countryCode) && $countryCode !== '') {
+            $country = LocationCatalog::countryName($countryCode);
 
             return $country ? __('messages.seo_search_in_country', ['country' => $country]) : null;
         }
 
-        if ($request->input('location_type') === 'bg' || $request->filled('region_id') || $request->filled('city')) {
-            if ($request->filled('city')) {
-                return __('messages.seo_search_in_city', ['city' => $request->input('city')]);
+        if ($request->input('location_type') === 'bg' || $request->filled('region_id') || (is_string($city) && $city !== '')) {
+            if (is_string($city) && $city !== '') {
+                return __('messages.seo_search_in_city', ['city' => $city]);
             }
 
             if ($request->filled('region_id')) {

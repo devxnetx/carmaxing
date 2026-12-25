@@ -27,7 +27,13 @@ class WalletLedger
             throw new PromotionCheckoutException('wallet_insufficient');
         }
 
-        if ((int) $user->wallet_balance_cents < $cents) {
+        if ($user->suspended_at !== null) {
+            throw new PromotionCheckoutException('account_suspended');
+        }
+
+        $available = (int) $user->wallet_balance_cents - (int) $user->wallet_hold_cents;
+
+        if ($available < $cents || (int) $user->wallet_balance_cents < 0) {
             throw new PromotionCheckoutException('wallet_insufficient');
         }
 

@@ -83,6 +83,29 @@
                     @endif
                 </form>
             </div>
+
+            <div class="card p-5">
+                <h2 class="font-semibold">{{ __('admin.suspend') }}</h2>
+                @if($user->suspended_at)
+                    <p class="mt-2 text-sm">{{ $user->suspension_reason }}</p>
+                    <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('admin.suspended_since', ['date' => $user->suspended_at->timezone('Europe/Sofia')->format('d.m.Y H:i'), 'name' => $user->suspended_by]) }}</p>
+                    <form method="POST" action="{{ route('admin.users.restore', $user) }}" class="mt-4">
+                        @csrf
+                        <button type="submit" class="btn-primary w-full text-sm">{{ __('admin.restore') }}</button>
+                    </form>
+                @elseif($user->id === auth()->id())
+                    <p class="mt-2 text-xs text-[var(--color-text-muted)]">{{ __('admin.cannot_suspend_self') }}</p>
+                @else
+                    <form method="POST" action="{{ route('admin.users.suspend', $user) }}" class="mt-4 space-y-3">
+                        @csrf
+                        <label class="block text-sm">
+                            {{ __('admin.suspension_reason') }}
+                            <textarea name="reason" required maxlength="500" rows="3" class="input mt-1 w-full">{{ old('reason') }}</textarea>
+                        </label>
+                        <button type="submit" class="btn-secondary w-full text-sm text-red-600">{{ __('admin.suspend') }}</button>
+                    </form>
+                @endif
+            </div>
         </div>
     </div>
 </div>

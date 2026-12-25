@@ -18,7 +18,17 @@
         <x-admin-table :headers="[__('ads.heading'), __('ads.provider'), __('ads.spot'), __('ads.type'), __('ads.buyer'), __('ads.impression_limit'), '']">
             @foreach($campaigns as $campaign)
                 <tr class="bg-[var(--color-surface)]">
-                    <td class="px-4 py-3 font-medium">{{ $campaign->name }}</td>
+                    <td class="px-4 py-3 font-medium">
+                        {{ $campaign->name }}
+                        @if($campaign->status === \App\Models\AdCampaign::REVIEW)
+                            <div class="mt-1 text-xs text-amber-700">{{ __('ads.status_review') }}</div>
+                        @elseif($campaign->status === \App\Models\AdCampaign::REFUSED)
+                            <div class="mt-1 text-xs text-red-600">{{ __('ads.status_refused') }}</div>
+                            @if($campaign->refusal_reason)
+                                <div class="mt-1 text-xs text-[var(--color-text-muted)]">{{ $campaign->refusal_reason }}</div>
+                            @endif
+                        @endif
+                    </td>
                     <td class="px-4 py-3">{{ $campaign->provider }}</td>
                     <td class="px-4 py-3">{{ $campaign->spot->label() }}</td>
                     <td class="px-4 py-3">{{ $campaign->isImpression() ? __('ads.type_impressions') : __('ads.type_affiliate') }}</td>
@@ -41,6 +51,17 @@
                         @endif
                     </td>
                     <td class="px-4 py-3 text-right">
+                        @if($campaign->status === \App\Models\AdCampaign::REVIEW)
+                            <form method="POST" action="{{ route('admin.campaigns.approve', $campaign) }}" class="mb-2">
+                                @csrf
+                                <button type="submit" class="btn-primary text-sm">{{ __('ads.approve') }}</button>
+                            </form>
+                            <form method="POST" action="{{ route('admin.campaigns.refuse', $campaign) }}" class="mb-2 space-y-2">
+                                @csrf
+                                <input name="reason" required maxlength="500" class="input text-sm" placeholder="{{ __('ads.refusal_reason') }}">
+                                <button type="submit" class="btn-secondary text-sm text-red-600">{{ __('ads.refuse') }}</button>
+                            </form>
+                        @endif
                         <x-admin-action icon="pencil" :href="route('admin.campaigns.edit', $campaign)">{{ __('admin.plan_edit') }}</x-admin-action>
                     </td>
                 </tr>
