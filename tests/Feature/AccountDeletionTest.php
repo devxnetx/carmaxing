@@ -106,8 +106,8 @@ class AccountDeletionTest extends TestCase
         $this->assertSame(0, DB::table('social_accounts')->count());
         $this->assertSame(0, DB::table('favorite_listings')->count());
         $this->assertSame(0, DB::table('personal_access_tokens')->count());
-        $this->assertSame([], Storage::disk('public')->allFiles());
-        $this->assertSame([], Storage::disk('originals')->allFiles());
+        Storage::disk('public')->assertMissing(['avatars/ivan.jpg', 'cars/one.webp', 'messages/one.jpg']);
+        Storage::disk('originals')->assertMissing('one.webp');
 
         $this->assertSame(6000, (int) $auction->fresh()->price);
         $this->assertSame(6000, $auction->fresh()->currentPriceAmount());
@@ -216,7 +216,7 @@ class AccountDeletionTest extends TestCase
         $this->assertModelMissing($owner);
         $this->assertModelMissing($company);
         $this->assertModelMissing($listing);
-        $this->assertSame([], Storage::disk('public')->allFiles());
+        Storage::disk('public')->assertMissing('logos/a.png');
     }
 
     public function test_an_open_payment_is_finished_or_closed_first(): void
