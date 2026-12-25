@@ -6,7 +6,7 @@
 <div
     x-data="cookieConsent(@js($consent->toFrontend()), @js(route('cookie-consent.store')), @js(route('legal.cookies')))"
     @open-cookie-settings.window="openSettings()"
-    class="no-print fixed inset-x-0 bottom-0 z-[60] px-4 pb-4 sm:px-6"
+    class="cookie-banner no-print fixed inset-x-0 bottom-0 z-[60] px-4 pb-4 sm:px-6"
     x-cloak
 >
     <div

@@ -99,7 +99,7 @@
 </head>
 <body data-compare="{{ implode(',', $compareIds) }}" class="flex min-h-screen flex-col pb-16 lg:pb-0{{ $chatInbox ? ' chat-inbox' : '' }}">
     @if(!empty($staffInviteBanner) && $staffInviteBanner->company)
-        <div class="relative z-[70] flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm" style="background:#facc15;color:#422006">
+        <div class="site-banner relative z-[70] flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm" style="background:#facc15;color:#422006">
             <p class="min-w-0 flex-1 font-semibold">{{ __('messages.staff_invite_screen', ['company' => $staffInviteBanner->company->name]) }}</p>
             <div class="flex items-center gap-2">
                 <a href="{{ route('staff.invite') }}" class="rounded-full bg-[#422006] px-3 py-1.5 font-semibold text-[#facc15]">{{ __('messages.staff_invite_open') }}</a>

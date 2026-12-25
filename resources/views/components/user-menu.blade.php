@@ -12,14 +12,87 @@
     $dealer = $acting ?: ($owns ? $user->company : null);
 @endphp
 
-<div x-data="{ open: false }" class="header-account relative shrink-0">
+<div
+    x-data="{ open: false }"
+    x-effect="document.body.classList.toggle('account-drawer-open', open)"
+    @click.outside="if (!$event.target.closest('#account-drawer')) open = false"
+    @keydown.escape.window="open = false"
+    class="header-account shrink-0"
+>
+    <style>
+        .account-drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 30;
+            display: flex;
+            width: 18rem;
+            flex-direction: column;
+            border-left: 1px solid var(--color-border);
+            background: var(--color-surface);
+            transform: translateX(100%);
+            transition: transform 200ms ease;
+            pointer-events: none;
+        }
+        .account-drawer-head {
+            box-sizing: border-box;
+            display: flex;
+            height: 4rem;
+            flex: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            border-bottom: 1px solid var(--color-border);
+            padding: 0 1rem;
+        }
+        .account-drawer-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+        }
+        body.account-drawer-open .account-drawer {
+            transform: none;
+            pointer-events: auto;
+        }
+        @media (min-width: 1024px) {
+            body > .site-header,
+            body > .site-banner,
+            body > main,
+            body > footer {
+                transition: margin-right 200ms ease;
+            }
+            body.account-drawer-open > .site-header,
+            body.account-drawer-open > .site-banner,
+            body.account-drawer-open > main,
+            body.account-drawer-open > footer {
+                margin-right: 18rem;
+            }
+            body.account-drawer-open .site-rail { display: none; }
+            body.account-drawer-open .flash-toasts { right: calc(18rem + 1rem) !important; }
+            body.account-drawer-open .compare-tray { right: calc(18rem + 1.5rem); }
+            body.account-drawer-open .cookie-banner { right: 18rem; }
+        }
+        @media (max-width: 1023px) {
+            .account-drawer { display: none; }
+        }
+        @media print {
+            .account-drawer { display: none !important; }
+            body.account-drawer-open > .site-header,
+            body.account-drawer-open > .site-banner,
+            body.account-drawer-open > main,
+            body.account-drawer-open > footer {
+                margin-right: 0 !important;
+            }
+        }
+    </style>
     <button
         type="button"
         @click="open = !open"
-        @keydown.escape.window="open = false"
         class="avatar-initials relative h-9 w-9 overflow-hidden text-[0.8125rem]"
         aria-label="{{ __('messages.my_account') }}"
-        aria-haspopup="true"
+        aria-controls="account-drawer"
+        aria-haspopup="dialog"
         :aria-expanded="open"
     >
         {{ $user->initials() }}
@@ -28,18 +101,31 @@
         @endif
     </button>
 
-    <div
-        x-show="open"
-        x-cloak
-        @click.outside="open = false"
-        x-transition
-        class="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] py-2 shadow-xl"
-        role="menu"
+    <template x-teleport="body">
+    <aside
+        id="account-drawer"
+        class="account-drawer"
+        role="dialog"
+        aria-label="{{ __('messages.my_account') }}"
+        :aria-hidden="(!open).toString()"
+        :inert="!open"
     >
+        <div class="account-drawer-head">
+            <div class="min-w-0 truncate font-medium">{{ $user->name }}</div>
+            <button
+                type="button"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-text)] transition hover:bg-[var(--color-surface-3)]"
+                @click="open = false"
+                aria-label="{{ __('messages.close') }}"
+            >
+                <x-icon name="x" class="h-5 w-5" />
+            </button>
+        </div>
+
+        <div class="account-drawer-body">
         <div class="border-b border-[var(--color-border)] px-4 py-3">
-            <div class="truncate font-medium">{{ $user->name }}</div>
             @if($companyMenu || $canUseWallet)
-                <div class="mt-1 flex items-center justify-between gap-2">
+                <div class="mb-1 flex items-center justify-between gap-2">
                     <span class="text-sm font-semibold">{{ \App\Support\Money::euros((int) $walletUser->wallet_balance_cents) }}</span>
                     @if($canUseWallet)
                         <a href="{{ route('wallet.show') }}" class="text-sm font-semibold text-brand-600">{{ __('messages.top_up') }}</a>
@@ -125,5 +211,7 @@
                 </button>
             </form>
         </div>
-    </div>
+        </div>
+    </aside>
+    </template>
 </div>
