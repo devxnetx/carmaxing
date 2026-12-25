@@ -352,7 +352,7 @@
                         <a href="{{ route('listings.edit', $listing) }}" class="btn-secondary flex-1">{{ __('messages.edit') }}</a>
                         <form method="POST" action="{{ route('listings.archive', $listing) }}" class="flex-1">
                             @csrf
-                            @include('listings.auction-cancel-reason')
+                            {{-- @include('listings.auction-cancel-reason') --}}
                             <button type="submit" class="btn-danger w-full">{{ __('messages.archive') }}</button>
                         </form>
                     @endif
@@ -360,7 +360,7 @@
                 @unless($listing->status->isInactive())
                     <form method="POST" action="{{ route('listings.sold', $listing) }}" class="mt-2">
                         @csrf
-                        @include('listings.auction-cancel-reason')
+                        {{-- @include('listings.auction-cancel-reason') --}}
                         <button type="submit" class="btn-secondary w-full">{{ __('messages.mark_sold') }}</button>
                     </form>
                 @endunless
