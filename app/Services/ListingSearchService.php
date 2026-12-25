@@ -18,12 +18,9 @@ class ListingSearchService
 
     public function search(Request $request, ?int $perPage = null): LengthAwarePaginator
     {
-        $query = Listing::query()
+        $query = $this->matching($request)
             ->with($this->gridRelations())
-            ->withCount('images')
-            ->inMarket();
-
-        $this->applyFilters($query, $request);
+            ->withCount('images');
 
         $sort = $request->input('sort', 'newest');
 
@@ -77,10 +74,16 @@ class ListingSearchService
 
     public function count(Request $request): int
     {
+        return $this->matching($request)->count();
+    }
+
+    /** Every ad on the results page of this search, in no order. */
+    public function matching(Request $request): Builder
+    {
         $query = Listing::query()->inMarket();
         $this->applyFilters($query, $request);
 
-        return $query->count();
+        return $query;
     }
 
     public function applyFilters(Builder $query, Request $request): void
@@ -304,6 +307,7 @@ class ListingSearchService
             'user',
             'features',
             'activePromotion',
+            'latestPriceChange',
         ];
     }
 

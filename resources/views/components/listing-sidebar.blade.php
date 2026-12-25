@@ -18,6 +18,8 @@
     $auctionInterval = $listing->isAuction()
         ? \App\Support\AppApi\ListingPayload::auctionPollIntervalFor($listing)
         : null;
+    $priceChange = $listing->shownPriceChange();
+    $showsPriceHistory = $listing->showsPriceHistory();
     $offerSignature = $auctionBids
         ->map(fn ($bid) => $bid->id.':'.$bid->amount.':'.((int) $listing->accepted_bid_id === (int) $bid->id ? '1' : '0'))
         ->implode('|');
@@ -123,21 +125,23 @@
             @else
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <div class="listing-price" @if($listing->isAuction()) data-auction-price @endif>{{ number_format($shownPrice) }} {{ __('messages.eur') }}</div>
-                    @if($listing->priceChanges->isNotEmpty())
-                        <button
-                            type="button"
-                            @click="priceHistoryOpen = true"
-                            class="inline-flex h-9 w-9 items-center justify-center rounded-[0.625rem] border border-[var(--color-control-border)] transition hover:bg-[var(--color-surface-3)]"
-                            title="{{ __('messages.price_history_title') }}"
-                            aria-label="{{ __('messages.price_history_title') }}"
-                        >
-                            <x-icon name="arrows-up-down" class="h-4 w-4" />
-                        </button>
-                    @endif
                     @if($listing->price_negotiable && $listing->hasFixedPrice() && ! $listing->isAuction())
                         <span class="pill-muted">{{ __('messages.negotiable') }}</span>
                     @endif
+                    @if($listing->priceIncludesVat())
+                        <span class="pill-muted">{{ __('messages.price_vat_included') }}</span>
+                    @endif
                 </div>
+                @if($showsPriceHistory)
+                    <button type="button" @click="priceHistoryOpen = true" class="price-history-link">
+                        @if($priceChange)
+                            <x-price-change-arrow :change="$priceChange" />
+                            <span>{{ __('messages.price_before', ['old' => number_format($priceChange->old_price)]) }}</span>
+                            <span aria-hidden="true">·</span>
+                        @endif
+                        <span class="link-action">{{ __('messages.price_history_title') }}</span>
+                    </button>
+                @endif
             @endif
             @if($listing->isAuction())
                 <p class="pill-good mt-3" data-auction-accepted @unless($listing->accepted_bid_id) hidden @endunless>{{ __('messages.auction_accepted') }}</p>
@@ -183,7 +187,7 @@
             @if($marketEstimate && ! $listing->isAuction())
                 <x-market-gauge :price="$shownPrice" :estimate="$marketEstimate" />
             @endif
-            @if($listing->hasFixedPrice() && $listing->priceChanges->isNotEmpty())
+            @if($showsPriceHistory)
                 <x-listing-price-history-modal :listing="$listing" />
             @endif
             @if($showLeasing)

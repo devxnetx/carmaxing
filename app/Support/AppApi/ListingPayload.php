@@ -51,6 +51,8 @@ class ListingPayload
             'price_bgn' => null,
             'price_on_request' => $listing->showsNegotiablePrice(),
             'price_negotiable' => (bool) $listing->price_negotiable,
+            'price_change' => self::priceChange($listing),
+            'price_includes_vat' => $listing->priceIncludesVat(),
             'pricing_type' => $listing->displayPricingType(),
             'auction_ends_at' => $listing->isAuction() ? $listing->auction_ends_at?->toIso8601String() : null,
             'mileage' => $listing->mileage,
@@ -89,7 +91,27 @@ class ListingPayload
             'published_at' => $listing->published_at?->toIso8601String(),
             'list_key' => (string) ($listing->getAttribute('promotion_list_key') ?: $listing->id),
             'promotion' => self::promotion($listing),
+            'seller' => self::seller($listing),
         ];
+    }
+
+    /** @return array{type: string, id: ?int, name: ?string, is_verified: bool} */
+    private static function seller(Listing $listing): array
+    {
+        return [
+            'type' => $listing->company_id ? 'company' : 'private',
+            'id' => $listing->company_id,
+            'name' => $listing->company?->name,
+            'is_verified' => (bool) $listing->company?->isVerifiedDealer(),
+        ];
+    }
+
+    /** @return array{old_price: int, new_price: int}|null */
+    private static function priceChange(Listing $listing): ?array
+    {
+        $change = $listing->shownPriceChange();
+
+        return $change ? ['old_price' => $change->old_price, 'new_price' => $change->new_price] : null;
     }
 
     /** @return array{name: string, border_color: string, ends_at: ?string}|null */
@@ -173,6 +195,7 @@ class ListingPayload
 
         $records = new \Illuminate\Database\Eloquent\Collection($models->all());
         $records->load('features');
+        $records->loadMissing(['company', 'latestPriceChange']);
         $records->each(fn (Listing $listing) => $listing->unsetRelation('images'));
         $records->load('images');
     }
@@ -252,7 +275,7 @@ class ListingPayload
             'views_count' => (int) $listing->views_count,
             'ad_number' => $listing->displayAdNumber(),
             'updated_at' => $listing->updated_at?->toIso8601String(),
-            'price_history' => $listing->priceChanges->map(fn ($change) => [
+            'price_history' => ($listing->showsPriceHistory() ? $listing->priceChanges : collect())->map(fn ($change) => [
                 'old_price' => (int) $change->old_price,
                 'new_price' => (int) $change->new_price,
                 'changed_at' => $change->created_at?->toIso8601String(),
@@ -270,9 +293,7 @@ class ListingPayload
                 'category' => $feature->category?->name,
             ])->values()->all(),
             'seller' => [
-                'type' => $listing->company_id ? 'company' : 'private',
-                'id' => $listing->company_id,
-                'name' => $listing->company?->name,
+                ...self::seller($listing),
                 'phone' => $listing->contactPhone(),
                 'logo_url' => PublicUrl::storage($listing->company?->logoUrl()),
                 'listings_count' => $listing->company_id

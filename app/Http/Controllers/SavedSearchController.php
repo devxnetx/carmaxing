@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\SearchScope;
 use App\Models\SavedSearch;
+use App\Services\SavedSearchAlertService;
 use App\Services\SearchFilterHelper;
 use App\Support\SearchSeoBuilder;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,7 @@ class SavedSearchController extends Controller
 {
     public function __construct(
         private SearchFilterHelper $filterHelper,
+        private SavedSearchAlertService $alerts,
     ) {}
 
     public function index(): View
@@ -41,12 +43,13 @@ class SavedSearchController extends Controller
             return back()->with('error', __('messages.saved_search_empty'));
         }
 
-        auth()->user()->savedSearches()->create([
+        $search = auth()->user()->savedSearches()->make([
             'name' => $data['name'] ?: Str::limit(app(SearchSeoBuilder::class)->labelForFilters($filters), 110),
             'filters' => $filters,
             'alert_enabled' => $request->boolean('alert_enabled', true),
-            'last_match_count' => 0,
         ]);
+        $search->last_match_count = $this->alerts->matchCount($search);
+        $search->save();
 
         return back()->with('success', __('messages.saved_search_created'));
     }
@@ -62,7 +65,13 @@ class SavedSearchController extends Controller
     public function toggleAlert(SavedSearch $savedSearch): RedirectResponse
     {
         abort_unless($savedSearch->user_id === auth()->id(), 403);
-        $savedSearch->update(['alert_enabled' => ! $savedSearch->alert_enabled]);
+        $enabled = ! $savedSearch->alert_enabled;
+
+        $savedSearch->update([
+            'alert_enabled' => $enabled,
+            // The time without alerts is not made up for in one big email.
+            ...($enabled ? ['alerts_checked_at' => now()] : []),
+        ]);
 
         return back()->with('success', __('messages.saved_search_updated'));
     }

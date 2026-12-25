@@ -15,6 +15,7 @@ class SavedSearch extends Model
         'last_notified_at',
         'last_match_count',
         'auction_noted_on',
+        'alerts_checked_at',
     ];
 
     protected function casts(): array
@@ -24,7 +25,16 @@ class SavedSearch extends Model
             'alert_enabled' => 'boolean',
             'last_notified_at' => 'datetime',
             'auction_noted_on' => 'date',
+            'alerts_checked_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Cars that are online before this moment are not news for the buyer.
+        static::creating(function (SavedSearch $search) {
+            $search->alerts_checked_at ??= now();
+        });
     }
 
     public function user(): BelongsTo

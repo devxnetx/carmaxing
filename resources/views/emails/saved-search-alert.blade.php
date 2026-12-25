@@ -11,14 +11,25 @@
             'new' => $newMatches,
             'total' => $totalMatches,
         ]) }}</p>
+        <ul>
+            @foreach($newLines as $line)
+                <li style="margin-bottom: 0.5rem;">
+                    <a href="{{ $line['url'] }}" style="color: #1d4ed8;">{{ $line['title'] }}</a>
+                    @if($line['price']) — {{ $line['price'] }} @endif
+                </li>
+            @endforeach
+        </ul>
+        @if($newMatches > $newLines->count())
+            <p>{{ trans_choice('messages.saved_search_alert_more', $newMatches - $newLines->count()) }}</p>
+        @endif
     @endif
     @if($endingAuctions->isNotEmpty())
         <p>{{ __('messages.saved_search_auctions_intro') }}</p>
         <ul>
-            @foreach($endingAuctions as $listing)
+            @foreach($endingLines as $line)
                 <li>
-                    <a href="{{ route('listings.show', $listing) }}">{{ $listing->composeDisplayTitle() }}</a>
-                    — {{ $listing->auction_ends_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') }}
+                    <a href="{{ $line['url'] }}">{{ $line['title'] }}</a>
+                    — {{ $line['ends_at'] }}
                 </li>
             @endforeach
         </ul>

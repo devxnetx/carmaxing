@@ -37,7 +37,7 @@ class CompanyController extends Controller
         $listingsQuery = Listing::query()
             ->inMarket()
             ->where('company_id', $company->id)
-            ->with(['brand', 'model.parent', 'images', 'region', 'features', 'company'])
+            ->with(['brand', 'model.parent', 'images', 'region', 'features', 'company', 'latestPriceChange'])
             ->when(request()->filled('ad_number'), fn ($q) => $q->where('ad_number', request()->integer('ad_number')))
             ->when(request()->filled('brand_id'), fn ($q) => $q->where('brand_id', request()->integer('brand_id')));
 

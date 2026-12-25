@@ -36,8 +36,8 @@
             @else
                 <div class="truncate font-bold">{{ $sellerName }}</div>
             @endif
-            @if($countLabel !== '')
-                <div class="mt-0.5 truncate text-sm text-[var(--color-text-muted)]">{{ $countLabel }}</div>
+            @if($company || $countLabel !== '')
+                <div class="mt-0.5 truncate text-sm text-[var(--color-text-muted)]">{{ implode(' · ', array_filter([$company ? __('messages.dealer_seller') : null, $countLabel])) }}</div>
             @endif
         </div>
 

@@ -6,6 +6,7 @@ use App\Enums\ListingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Listing;
+use App\Models\ListingPriceChange;
 use App\Models\VehicleBrand;
 use App\Services\ListingLifecycle;
 use App\Support\AuctionIdentity;
@@ -102,9 +103,11 @@ class ListingApiController extends Controller
         $data = $this->validateListing($request, partial: true);
         $this->assertModelBrand($data, $listing);
         AuctionIdentity::assertUnchanged($listing, $data);
+        $previousPrice = ListingPriceChange::priceBefore($listing);
         $listing->fill($data);
         $listing->save();
         $this->syncRelations($listing, $data);
+        ListingPriceChange::record($listing, $previousPrice);
 
         return response()->json(['data' => $listing->fresh(['brand', 'model', 'features'])]);
     }

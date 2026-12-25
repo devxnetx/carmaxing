@@ -12,11 +12,8 @@ class AuctionLotSearchService
 {
     public function search(Request $request): LengthAwarePaginator
     {
-        $query = AuctionLot::query()
-            ->open()
+        $query = $this->matching($request)
             ->with(['brand', 'model.parent']);
-
-        $this->applyFilters($query, $request);
 
         $sort = $request->input('sort', 'newest');
 
@@ -36,10 +33,16 @@ class AuctionLotSearchService
 
     public function count(Request $request): int
     {
+        return $this->matching($request)->count();
+    }
+
+    /** Every car on the results page of this search, in no order. */
+    public function matching(Request $request): Builder
+    {
         $query = AuctionLot::query()->open();
         $this->applyFilters($query, $request);
 
-        return $query->count();
+        return $query;
     }
 
     /**

@@ -51,6 +51,7 @@ class Listing extends Model
             'warranty_until' => 'date',
             'first_registration_date' => 'date',
             'published_at' => 'datetime',
+            'first_published_at' => 'datetime',
             'archived_at' => 'datetime',
             'expires_at' => 'datetime',
             'free_renewal_used' => 'boolean',
@@ -86,6 +87,11 @@ class Listing extends Model
     protected static function booted(): void
     {
         static::saving(function (Listing $listing) {
+            // A bump moves published_at forward. This one stays, so the ad is new only once.
+            if ($listing->first_published_at === null && $listing->published_at !== null) {
+                $listing->first_published_at = $listing->published_at;
+            }
+
             if ($listing->brand_id && $listing->model_id) {
                 $listing->loadMissing(['brand', 'model.parent']);
                 $listing->title = $listing->composeDisplayTitle();
@@ -331,7 +337,38 @@ class Listing extends Model
 
     public function priceChanges(): HasMany
     {
-        return $this->hasMany(ListingPriceChange::class)->orderByDesc('created_at');
+        return $this->hasMany(ListingPriceChange::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    public function latestPriceChange(): HasOne
+    {
+        return $this->hasOne(ListingPriceChange::class)->ofMany(['created_at' => 'max', 'id' => 'max']);
+    }
+
+    /** An auction shows its bids, not a price history. */
+    public function showsPriceHistory(): bool
+    {
+        return ! $this->isAuction() && ! $this->showsNegotiablePrice() && $this->priceChanges->isNotEmpty();
+    }
+
+    /** The change that led to the price shown now, for the arrow next to it. */
+    public function shownPriceChange(): ?ListingPriceChange
+    {
+        if ($this->isAuction() || $this->showsNegotiablePrice()) {
+            return null;
+        }
+
+        $change = $this->relationLoaded('priceChanges') ? $this->priceChanges->first() : $this->latestPriceChange;
+
+        return $change && $change->new_price === (int) $this->price && $change->new_price !== $change->old_price
+            ? $change
+            : null;
+    }
+
+    /** True when the seller has ticked "Price includes VAT". No tick says nothing about VAT. */
+    public function priceIncludesVat(): bool
+    {
+        return ! $this->showsNegotiablePrice() && $this->features->contains('slug', VehicleFeature::WITH_VAT);
     }
 
     public function reports(): HasMany

@@ -11,7 +11,7 @@
             <x-icon name="check" class="h-3.5 w-3.5 shrink-0" />
             <span>{{ __('messages.verified_dealer') }}</span>
         @else
-            <span>{{ $company?->name ?: __('messages.private_seller') }}</span>
+            <span>{{ $company ? __('messages.dealer_seller').' · '.$company->name : __('messages.private_seller') }}</span>
         @endif
     </span>
     @if($listing->price_negotiable && $listing->hasFixedPrice())

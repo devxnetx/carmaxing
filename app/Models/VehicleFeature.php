@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class VehicleFeature extends Model
 {
+    /** The slug of "Price includes VAT" in database/data/vehicle_features.json. */
+    public const WITH_VAT = 'with-vat';
+
     public $timestamps = false;
 
     protected $fillable = ['category_id', 'slug', 'name_bg', 'name_en', 'sort_order'];

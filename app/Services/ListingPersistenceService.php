@@ -70,7 +70,7 @@ class ListingPersistenceService
         $data['month'] = null;
         $data['description'] = RichText::sanitize($data['description'] ?? null);
 
-        $previousPrice = $listing->exists && ! $listing->price_on_request ? (int) $listing->price : null;
+        $previousPrice = ListingPriceChange::priceBefore($listing);
 
         $listing->fill($data);
         $listing->latitude = null;
@@ -86,13 +86,7 @@ class ListingPersistenceService
 
         $this->listingGeo->syncCoordinates($listing);
 
-        if ($previousPrice !== null && ! $listing->price_on_request && (int) $listing->price !== $previousPrice) {
-            ListingPriceChange::query()->create([
-                'listing_id' => $listing->id,
-                'old_price' => $previousPrice,
-                'new_price' => (int) $listing->price,
-            ]);
-        }
+        ListingPriceChange::record($listing, $previousPrice);
 
         $listing->features()->sync($data['features'] ?? []);
 

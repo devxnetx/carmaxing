@@ -20,6 +20,9 @@
                 @if($listing->isAuction())
                     <div class="text-sm">{{ __('messages.auction_badge') }}</div>
                 @endif
+                @if($listing->priceIncludesVat())
+                    <div class="text-sm">{{ __('messages.price_vat_included') }}</div>
+                @endif
             @endif
             @if($listing->locationLabel())
                 <p class="mt-2 text-sm text-gray-600">{{ $listing->locationLabel() }}</p>
@@ -42,11 +45,11 @@
         </dl>
     </div>
 
-    @isset($latestPriceChange)
+    @if($latestPriceChange && $listing->showsPriceHistory())
         <p class="mt-3 text-sm text-gray-600">
             {{ __('messages.price_was', ['old' => number_format($latestPriceChange->old_price), 'new' => number_format($latestPriceChange->new_price)]) }}
         </p>
-    @endisset
+    @endif
 
     @isset($marketEstimate)
         @if($marketEstimate['delta'] > 0)
@@ -63,7 +66,7 @@
         <div class="mt-4 border-t border-gray-200 pt-4 text-sm">
             <strong>{{ __('messages.seller_info') }}:</strong>
             @if($listing->company)
-                {{ $listing->company->name }}
+                {{ __('messages.dealer_seller') }} {{ $listing->company->name }}
             @else
                 {{ __('messages.private_seller') }}
             @endif

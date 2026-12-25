@@ -12,11 +12,8 @@ class TenderSearchService
 {
     public function search(Request $request): LengthAwarePaginator
     {
-        $query = Tender::query()
+        $query = $this->matching($request)
             ->with(['brand', 'model.parent', 'region', 'images']);
-
-        $this->applyPeriodScope($query, $request);
-        $this->applyFilters($query, $request);
 
         $sort = $request->input('sort', 'ending_soon');
 
@@ -29,6 +26,16 @@ class TenderSearchService
         };
 
         return $query->paginate(24)->withQueryString();
+    }
+
+    /** Every auction on the results page of this search, in no order. */
+    public function matching(Request $request): Builder
+    {
+        $query = Tender::query();
+        $this->applyPeriodScope($query, $request);
+        $this->applyFilters($query, $request);
+
+        return $query;
     }
 
     public function applyPeriodScope(Builder $query, Request $request): void

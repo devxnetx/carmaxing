@@ -147,7 +147,7 @@ class ListingShowService
                 ->inMarket()
                 ->where('company_id', $listing->company_id)
                 ->where('id', '!=', $listing->id)
-                ->with(['brand', 'model.parent', 'images', 'region', 'features', 'company'])
+                ->with(['brand', 'model.parent', 'images', 'region', 'features', 'company', 'latestPriceChange'])
                 ->latest('published_at')
                 ->limit(4)
                 ->get()
@@ -157,7 +157,7 @@ class ListingShowService
             ->inMarket()
             ->where('brand_id', $listing->brand_id)
             ->where('id', '!=', $listing->id)
-            ->with(['brand', 'model.parent', 'images', 'region', 'features', 'company'])
+            ->with(['brand', 'model.parent', 'images', 'region', 'features', 'company', 'latestPriceChange'])
             ->limit(4)
             ->get();
 

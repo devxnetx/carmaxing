@@ -204,7 +204,7 @@ class ProfileController extends Controller
 
         $listing = $persistence->persist(new Listing, $request, $request->user());
         $listing->publish();
-        $listing->load(['brand', 'model', 'images']);
+        $listing->load(['brand', 'model', 'images', 'features', 'company', 'latestPriceChange']);
 
         return response()->json($this->withPhotoErrors([
             'data' => ListingPayload::card($listing, false),

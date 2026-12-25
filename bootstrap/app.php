@@ -66,7 +66,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withSchedule(function (Schedule $schedule): void {
-        $schedule->command('searches:notify')->hourly();
+        $schedule->command('searches:notify')->hourly()->withoutOverlapping();
 
         $schedule->command('digests:price-changes')->dailyAt('08:00')->timezone('Europe/Sofia');
         $schedule->command('digests:new-listings')->dailyAt('08:05')->timezone('Europe/Sofia');
