@@ -7,6 +7,7 @@
     $due = \Carbon\Carbon::create($year, $month, 15)->addMonthNoOverflow()->format('d.m.Y');
     $hasTests = $test['invoices']->isNotEmpty() || $test['notes']->isNotEmpty();
     $sales = $real['invoices']->isNotEmpty() || $real['notes']->isNotEmpty();
+    $shown = $testMode ? $test : $real;
 @endphp
 
 @section('content')
@@ -27,12 +28,22 @@
         <button type="submit" class="btn-secondary">{{ __('admin.accounting_open_month') }}</button>
     </form>
 
+    @if($testMode)
+        <p class="card mb-6 border-l-4 border-l-amber-500 p-4 text-sm">{{ __('admin.billing_test_totals') }}</p>
+    @endif
+
     <div class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <x-admin-stat :label="__('admin.accounting_total')" :value="$money($real['gross'])" :note="__('admin.accounting_count', ['invoices' => $real['invoices']->count(), 'notes' => $real['notes']->count()])" />
-        <x-admin-stat :label="__('messages.invoice_vat')" :value="$money($real['vat'])" :note="__('admin.accounting_net', ['amount' => $money($real['net'])])" />
-        <x-admin-stat :label="__('admin.billing_stat_refunded')" :value="$money($real['refunded'])" />
-        <x-admin-stat :label="__('admin.accounting_paid_out')" :value="$money($real['paid_out'])" :note="__('admin.accounting_fees', ['amount' => $money($real['fees'])])" />
+        <x-admin-stat :label="__('admin.accounting_total')" :value="$money($shown['gross'])" :note="__('admin.accounting_count', ['invoices' => $shown['invoices']->count(), 'notes' => $shown['notes']->count()])" />
+        <x-admin-stat :label="__('messages.invoice_vat')" :value="$money($shown['vat'])" :note="__('admin.accounting_net', ['amount' => $money($shown['net'])])" />
+        <x-admin-stat :label="__('admin.billing_stat_refunded')" :value="$money($shown['refunded'])" />
+        <x-admin-stat :label="__('admin.accounting_paid_out')" :value="$money($shown['paid_out'])" :note="__('admin.accounting_fees', ['amount' => $money($shown['fees'])])" />
     </div>
+
+    @if($testMode)
+        <div class="mb-6">
+            @include('admin.accounting._test-package')
+        </div>
+    @endif
 
     <section class="card p-5">
         <h2 class="text-lg font-semibold">{{ __('admin.accounting_package') }}</h2>
@@ -43,7 +54,7 @@
             <li>{{ __('admin.accounting_file_payouts') }}</li>
             <li>{{ __('admin.accounting_file_audit') }}</li>
         </ul>
-        <p class="mt-3 rounded-lg bg-[var(--color-surface-3)] p-3 text-sm">{{ $sales ? __('admin.accounting_due', ['date' => $due]) : __('admin.accounting_no_sales') }}</p>
+        <p class="mt-3 rounded-lg bg-[var(--color-surface-3)] p-3 text-sm">{{ $sales ? __('admin.accounting_due', ['date' => $due]) : __($testMode ? 'admin.accounting_no_real_sales' : 'admin.accounting_no_sales') }}</p>
         @if($sales && ! $settings->nra_eshop_number)
             <p class="mt-3 text-sm text-red-600">{{ __('admin.accounting_no_eshop') }} <a href="{{ route('admin.accounting.edit') }}" class="underline">{{ __('admin.accounting_heading') }}</a></p>
         @endif
@@ -92,28 +103,10 @@
         </div>
     </section>
 
-    <section class="card mt-6 p-5">
-        <h2 class="font-semibold">{{ __('admin.accounting_test_heading') }}</h2>
-        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('admin.accounting_sample_help') }}</p>
-        <div class="mt-4 flex flex-wrap gap-3">
-            @if($hasTests)
-                <a href="{{ route('admin.accounting.exports.download', ['year' => $year, 'month' => $month, 'test' => 1]) }}" class="btn-secondary">{{ __('admin.accounting_download_test') }}</a>
-                <form method="POST" action="{{ route('admin.accounting.exports.send') }}">
-                    @csrf
-                    <input type="hidden" name="year" value="{{ $year }}">
-                    <input type="hidden" name="month" value="{{ $month }}">
-                    <input type="hidden" name="test" value="1">
-                    <button type="submit" class="btn-secondary">{{ __('admin.accounting_send') }}</button>
-                </form>
-            @else
-                <form method="POST" action="{{ route('admin.accounting.exports.samples') }}">
-                    @csrf
-                    <input type="hidden" name="year" value="{{ $year }}">
-                    <input type="hidden" name="month" value="{{ $month }}">
-                    <button type="submit" class="btn-secondary">{{ __('admin.accounting_samples') }}</button>
-                </form>
-            @endif
+    @unless($testMode)
+        <div class="mt-6">
+            @include('admin.accounting._test-package')
         </div>
-    </section>
+    @endunless
 </div>
 @endsection

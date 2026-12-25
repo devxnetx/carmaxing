@@ -134,7 +134,8 @@ class AccountingPackage
             ->orderBy('number')
             ->get();
         $payoutIds = $invoices->pluck('stripe_payout_id')->filter()->unique()->values();
-        $payouts = $test ? new Collection : StripePayout::query()
+        $payouts = StripePayout::query()
+            ->where('is_test', $test)
             ->where(function ($query) use ($start, $end, $payoutIds) {
                 $query->where(fn ($query) => $query->where('paid_at', '>=', $start)->where('paid_at', '<', $end));
 
@@ -340,8 +341,9 @@ class AccountingPackage
         foreach ($payouts as $payout) {
             $rows[] = [
                 $payout->stripe_payout_id,
-                $this->number((int) $payout->gross_cents),
-                $this->number((int) $payout->fee_cents),
+                // Empty for a manual payout, because Stripe does not break it down.
+                $payout->gross_cents === null ? '' : $this->number((int) $payout->gross_cents),
+                $payout->fee_cents === null ? '' : $this->number((int) $payout->fee_cents),
                 $this->number((int) $payout->net_cents),
                 $payout->paid_at?->timezone('Europe/Sofia')->format('d.m.Y H:i'),
             ];

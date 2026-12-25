@@ -22,8 +22,9 @@ class WalletPayoutService
             [
                 'net_cents' => $remote['net_cents'],
                 'fee_cents' => $remote['fee_cents'],
-                'gross_cents' => $remote['net_cents'] + $remote['fee_cents'],
+                'gross_cents' => $remote['fee_cents'] === null ? null : $remote['net_cents'] + $remote['fee_cents'],
                 'paid_at' => $remote['paid_at'],
+                'is_test' => $remote['is_test'],
             ],
         );
 

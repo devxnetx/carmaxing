@@ -8,6 +8,7 @@ use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\StripeAlert;
 use App\Services\Accounting\AccountingPackage;
+use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,14 +24,15 @@ class AccountingExportController extends Controller
             'year' => ['nullable', 'integer', 'min:2020', 'max:2100'],
             'month' => ['nullable', 'integer', 'min:1', 'max:12'],
         ]);
-        // The accountant needs the month that has just ended, so that one opens first.
-        $last = now('Europe/Sofia')->subMonthNoOverflow();
-        $year = (int) ($data['year'] ?? $last->year);
-        $month = (int) ($data['month'] ?? $last->month);
+        $testMode = CompanySetting::testMode();
+        $first = $this->firstMonth($testMode);
+        $year = (int) ($data['year'] ?? $first->year);
+        $month = (int) ($data['month'] ?? $first->month);
 
         return view('admin.accounting.exports', [
             'year' => $year,
             'month' => $month,
+            'testMode' => $testMode,
             'settings' => CompanySetting::current(),
             'real' => $this->package->month($year, $month, false),
             'test' => $this->package->month($year, $month, true),
@@ -77,6 +79,16 @@ class AccountingExportController extends Controller
         abort_unless(is_file($path), 404);
 
         return response()->download($path, basename($path));
+    }
+
+    /** The accountant needs the month that has just ended. When it is empty, the current one opens. */
+    private function firstMonth(bool $test): CarbonInterface
+    {
+        $now = now('Europe/Sofia');
+        $last = $now->copy()->subMonthNoOverflow();
+        $data = $this->package->month($last->year, $last->month, $test);
+
+        return $data['invoices']->isEmpty() && $data['notes']->isEmpty() ? $now : $last;
     }
 
     /** @return array{0: int, 1: int} */

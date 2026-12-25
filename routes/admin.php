@@ -57,6 +57,7 @@ Route::middleware(['auth', 'onboarding', 'admin'])
         Route::get('/funnel', ProductFunnelController::class)->name('funnel');
         Route::put('/campaign-prices', [AdPricingController::class, 'update'])->name('campaign-prices.update');
         Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
+        Route::post('/billing/check-stripe', [BillingController::class, 'checkStripe'])->name('billing.check-stripe');
         Route::get('/billing/movements', [BillingController::class, 'movements'])->name('movements');
         Route::get('/billing/{invoice}', [BillingController::class, 'show'])->whereNumber('invoice')->name('billing.show');
         Route::post('/billing/{invoice}/refund', [BillingController::class, 'refund'])->whereNumber('invoice')->name('billing.refund');

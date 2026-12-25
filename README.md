@@ -94,7 +94,9 @@ Money enters the site in one place: a balance top-up. That is when the invoice i
 
 **VAT** is off by default (invoices carry чл. 113, ал. 9 ЗДДС). The switch has a start date. The page shows the year's turnover against the legal limit, which is in `config/invoicing.php` and has to be checked every January.
 
-**Test payments** (Stripe test keys) get numbers that start with `T`, a stamp on the PDF, and never enter the real package or the turnover.
+**Test payments** (Stripe test keys) get numbers that start with `T`, a stamp on the PDF, and never enter the real package or the turnover. While the test key is set, the admin totals show the test payments with a notice. With a live key they show only real ones.
+
+**Missed webhooks**: `wallet:check-stripe` runs every hour and finishes top-ups that Stripe took but the site never heard about. The button *Check in Stripe* on the invoices page does the same at once and also looks at canceled orders. Payouts that were started by hand in Stripe are saved without a fee, because Stripe does not break them down.
 
 **Monthly package**: PDFs, sales journal (CSV for Bulgarian Excel), balances by customer, Stripe payouts, and the NRA audit file (Annex 38 of Ordinance N-18). The accountant uploads the audit file by the 15th. It follows the published field list but has not been checked against the NRA's own schema yet.
 

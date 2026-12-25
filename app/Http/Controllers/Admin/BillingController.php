@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CompanySetting;
 use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\WalletRefund;
@@ -62,13 +63,15 @@ class BillingController extends Controller
             ->withQueryString();
 
         $start = Carbon::now('Europe/Sofia')->startOfMonth()->utc();
-        $real = fn ($query) => $query->where('is_sample', false)->where('is_test', false);
+        // With Stripe test keys the totals show the test payments, or they would stay at zero.
+        $test = CompanySetting::testMode();
 
         return view('admin.billing.index', [
             'invoices' => $invoices,
             'desk' => $this->desk,
             'search' => $search,
             'show' => $show,
+            'testMode' => $test,
             'refunds' => WalletRefund::query()
                 ->with(['invoice', 'user'])
                 ->whereIn('status', WalletRefund::OPEN)
@@ -81,8 +84,8 @@ class BillingController extends Controller
                 ->latest('id')
                 ->get(),
             'stats' => [
-                'received' => (int) Invoice::query()->where($real)->where('issued_at', '>=', $start)->sum('gross_cents'),
-                'refunded' => (int) CreditNote::query()->where('is_test', false)->where('issued_at', '>=', $start)->sum('gross_cents'),
+                'received' => (int) Invoice::query()->where('is_sample', false)->where('is_test', $test)->where('issued_at', '>=', $start)->sum('gross_cents'),
+                'refunded' => (int) CreditNote::query()->where('is_test', $test)->where('issued_at', '>=', $start)->sum('gross_cents'),
                 'waiting' => (int) WalletTopup::query()
                     ->where('payment_method', WalletTopup::BANK_TRANSFER)
                     ->where('status', WalletTopup::PENDING)
@@ -90,6 +93,18 @@ class BillingController extends Controller
                 'tests' => Invoice::query()->where('is_test', true)->exists(),
             ],
         ]);
+    }
+
+    /** For payments that Stripe took while the webhook was not working. */
+    public function checkStripe(): RedirectResponse
+    {
+        $result = $this->topups->checkStripe(withCanceled: true);
+        $message = trans_choice('admin.billing_check_found', $result['finished'], ['count' => $result['finished']]);
+
+        return redirect()->route('admin.billing.index')->with(
+            $result['failed'] > 0 ? 'error' : 'success',
+            $result['failed'] > 0 ? $message.' '.__('admin.billing_check_failed', ['count' => $result['failed']]) : $message,
+        );
     }
 
     public function show(Invoice $invoice): View

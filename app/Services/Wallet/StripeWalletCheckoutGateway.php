@@ -150,6 +150,20 @@ class StripeWalletCheckoutGateway implements WalletCheckoutGateway
     public function payout(string $payoutId): array
     {
         $payout = $this->client()->payouts->retrieve($payoutId);
+        $result = [
+            'id' => (string) $payout->id,
+            'net_cents' => (int) $payout->amount,
+            'fee_cents' => null,
+            'paid_at' => isset($payout->arrival_date) ? date('c', (int) $payout->arrival_date) : null,
+            'charge_ids' => [],
+            'is_test' => ! $payout->livemode,
+        ];
+
+        // Stripe lists the payments of automatic payouts only and refuses the question for a manual one.
+        if (! $payout->automatic) {
+            return $result;
+        }
+
         $charges = [];
         $fee = 0;
         $startingAfter = null;
@@ -172,15 +186,7 @@ class StripeWalletCheckoutGateway implements WalletCheckoutGateway
             $startingAfter = $page->has_more ? ($page->data[array_key_last($page->data)]->id ?? null) : null;
         } while ($startingAfter);
 
-        $net = (int) $payout->amount;
-
-        return [
-            'id' => (string) $payout->id,
-            'net_cents' => $net,
-            'fee_cents' => $fee,
-            'paid_at' => isset($payout->arrival_date) ? date('c', (int) $payout->arrival_date) : null,
-            'charge_ids' => $charges,
-        ];
+        return [...$result, 'fee_cents' => $fee, 'charge_ids' => $charges];
     }
 
     /** @return array{payment_intent: ?string, charge_id: ?string, balance_transaction_id: ?string, fee_cents: ?int, net_cents: ?int} */
