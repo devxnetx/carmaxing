@@ -168,6 +168,7 @@ class ListingLifecycle
 
         Listing::query()
             ->where('status', ListingStatus::Published)
+            ->fromActiveSeller()
             ->whereNotNull('expires_at')
             ->where('expires_at', '>', now())
             ->where('expires_at', '<=', now()->addDays(7))

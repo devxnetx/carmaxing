@@ -503,7 +503,8 @@ class Listing extends Model
 
     /**
      * End bidding and tell the bidders. The ad stays published, so a later
-     * restore puts it back in search. The clock is not started again.
+     * restore puts it back in search. The clock is not started again. They have
+     * their notice, so the usual "ending soon" and "closed" mails are skipped.
      */
     public function stopOpenAuction(?string $reason = null): void
     {
@@ -512,7 +513,11 @@ class Listing extends Model
         }
 
         $this->tellBiddersAuctionStopped($reason);
-        static::withoutTimestamps(fn () => $this->update(['auction_ends_at' => now()]));
+        static::withoutTimestamps(fn () => $this->forceFill([
+            'auction_ends_at' => now(),
+            'auction_ending_notified_at' => $this->auction_ending_notified_at ?? now(),
+            'auction_closed_notified_at' => now(),
+        ])->save());
     }
 
     public function openAuction(): bool

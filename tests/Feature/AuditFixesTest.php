@@ -12,6 +12,8 @@ use App\Models\Region;
 use App\Models\User;
 use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
+use App\Services\AuctionNotifier;
+use App\Services\ListingLifecycle;
 use App\Support\ActingProfile;
 use App\Support\AdSpot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -111,6 +113,31 @@ class AuditFixesTest extends TestCase
         $this->post(route('logout'))->assertSessionHasNoErrors();
         // Signing out goes back to the other account that is signed in on this browser.
         $this->assertNotSame($owner->id, auth('web')->id());
+    }
+
+    public function test_a_stopped_auction_sends_one_mail_and_a_suspended_seller_gets_none(): void
+    {
+        $auction = ['pricing_type' => 'auction', 'auction_start_price' => 1000, 'price' => 1000, 'auction_ends_at' => now()->addMinutes(40)];
+        $stopped = $this->car(User::factory()->create(), $auction);
+        $bidder = User::factory()->create();
+        $stopped->bids()->create(['user_id' => $bidder->id, 'amount' => 1100]);
+        $suspended = $this->car(User::factory()->create(), [...$auction, 'expires_at' => now()->addDays(3)]);
+        $suspended->user->forceFill(['suspended_at' => now()])->save();
+
+        $stopped->stopOpenAuction('Спряна');
+        Mail::assertSentCount(1);
+
+        $notifier = app(AuctionNotifier::class);
+        $this->assertSame(0, $notifier->notifyEndingSoon());
+        $this->travel(2)->hours();
+        $this->assertSame(0, $notifier->notifyClosed());
+        $this->assertSame(0, app(ListingLifecycle::class)->warnExpiring());
+        Mail::assertSentCount(1);
+
+        // The notices wait for the seller to come back.
+        $suspended->user->forceFill(['suspended_at' => null])->save();
+        $this->assertSame(1, $notifier->notifyClosed());
+        $this->assertSame(1, app(ListingLifecycle::class)->warnExpiring());
     }
 
     // helpers
