@@ -47,6 +47,26 @@ class FixedTextTest extends TestCase
         $this->assertSame([], $found, 'Move this text to lang/bg and lang/en.');
     }
 
+    /** A wrong or missing key shows up on the page as "messages.some_key". */
+    public function test_every_key_in_the_code_has_a_text(): void
+    {
+        $missing = [];
+
+        foreach ([app_path(), resource_path('views')] as $folder) {
+            foreach (File::allFiles($folder) as $file) {
+                preg_match_all("/(?:__|trans_choice|@lang)\(\s*'([a-z_]+\.[a-z0-9_.]+)'\s*[,)]/", $file->getContents(), $found);
+
+                foreach ($found[1] as $key) {
+                    if (! trans()->has($key, 'bg', false)) {
+                        $missing[] = $file->getFilename().' '.$key;
+                    }
+                }
+            }
+        }
+
+        $this->assertSame([], $missing, 'Add these keys to lang/bg and lang/en.');
+    }
+
     public function test_both_languages_have_the_same_keys(): void
     {
         foreach (File::files(lang_path('bg')) as $file) {

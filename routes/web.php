@@ -81,7 +81,7 @@ Route::get('/compare', [CompareController::class, 'index'])->name('compare.index
 Route::post('/compare/{listing:slug}/add', [CompareController::class, 'add'])->name('compare.add');
 Route::post('/compare/{listing:slug}/remove', [CompareController::class, 'remove'])->name('compare.remove');
 Route::post('/compare/clear', [CompareController::class, 'clear'])->name('compare.clear');
-Route::get('/compare/state', [CompareController::class, 'state'])->name('compare.state');
+Route::get('/compare/state', [CompareController::class, 'show'])->name('compare.state');
 Route::get('/api/brands/{brand}/models', [SearchController::class, 'models'])->name('brands.models');
 Route::get('/api/brands/{brand}/model-tree', [SearchController::class, 'modelTree'])->name('brands.model-tree');
 Route::get('/api/regions/{region}/cities', [SearchController::class, 'cities'])->name('regions.cities');

@@ -909,6 +909,11 @@
         text-align: right;
     }
 
+    .compare-differs > td:not(:first-child) {
+        background-color: var(--color-accent-soft);
+        font-weight: 700;
+    }
+
     .leasing-row {
         display: flex;
         width: 100%;

@@ -8,6 +8,7 @@ use App\Http\Controllers\AppApi\AuthController as AppAuthController;
 use App\Http\Controllers\AppApi\CatalogController as AppCatalogController;
 use App\Http\Controllers\AppApi\ChatController as AppChatController;
 use App\Http\Controllers\AppApi\CompanyController as AppCompanyController;
+use App\Http\Controllers\AppApi\CompareController as AppCompareController;
 use App\Http\Controllers\AppApi\DealerController as AppDealerController;
 use App\Http\Controllers\AppApi\FavoriteController as AppFavoriteController;
 use App\Http\Controllers\AppApi\ListingCommercialController as AppListingCommercialController;
@@ -48,6 +49,7 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
     Route::get('/dealers/map', [AppDealerController::class, 'map']);
     Route::get('/dealers', [AppDealerController::class, 'index']);
     Route::get('/promotion-plans', [AppPromotionController::class, 'plans']);
+    Route::get('/compare', AppCompareController::class);
     Route::get('/listings', [AppListingController::class, 'index']);
     Route::get('/listings/{id}', [AppListingController::class, 'show']);
     Route::get('/photos/{image}/original', [ListingController::class, 'signedOriginalPhoto'])

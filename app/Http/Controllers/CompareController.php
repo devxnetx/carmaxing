@@ -21,30 +21,27 @@ class CompareController extends Controller
 
         return view('compare.index', [
             'listings' => $listings,
-            'specSections' => ComparePresenter::specSections(),
-            'featureSections' => ComparePresenter::featureSections($listings),
+            'sections' => ComparePresenter::sections($listings),
         ]);
     }
 
     public function add(Request $request, Listing $listing): JsonResponse
     {
-        $count = $this->compare->add($request, $listing->id);
+        abort_unless($listing->status->isPublic() || $listing->status->isInactive(), 404);
 
-        return response()->json([
-            'count' => $count,
-            'ids' => $this->compare->ids($request),
-            'message' => __('messages.compare_added'),
+        $replaced = $this->compare->add($request, $listing->id);
+
+        return $this->state($request, [
+            'message' => __($replaced ? 'messages.compare_replaced' : 'messages.compare_added'),
+            'replaced' => $replaced,
         ]);
     }
 
     public function remove(Request $request, Listing $listing): JsonResponse
     {
-        $count = $this->compare->remove($request, $listing->id);
+        $this->compare->remove($request, $listing->id);
 
-        return response()->json([
-            'count' => $count,
-            'ids' => $this->compare->ids($request),
-        ]);
+        return $this->state($request);
     }
 
     public function clear(Request $request): JsonResponse
@@ -54,11 +51,16 @@ class CompareController extends Controller
         return response()->json(['count' => 0, 'ids' => []]);
     }
 
-    public function state(Request $request): JsonResponse
+    public function show(Request $request): JsonResponse
     {
-        return response()->json([
-            'count' => count($this->compare->ids($request)),
-            'ids' => $this->compare->ids($request),
-        ]);
+        return $this->state($request);
+    }
+
+    /** @param  array<string, mixed>  $extra */
+    private function state(Request $request, array $extra = []): JsonResponse
+    {
+        $ids = $this->compare->ids($request);
+
+        return response()->json(['count' => count($ids), 'ids' => $ids, ...$extra]);
     }
 }

@@ -1667,16 +1667,22 @@ Alpine.data('compareButton', (listingId, addUrl, removeUrl) => ({
 
 Alpine.data('compareTray', (compareUrl, stateUrl, labels) => ({
     count: 0,
+    note: '',
+    noteTimer: null,
     compareUrl,
     stateUrl,
 
     get label() {
-        return (this.count === 1 ? labels.one : labels.many).replace(':count', String(this.count));
+        return this.note || (this.count === 1 ? labels.one : labels.many).replace(':count', String(this.count));
     },
 
     async init() {
         window.addEventListener('compare-updated', (event) => {
             this.count = event.detail?.count ?? this.count;
+            // The fifth car takes the place of the first one, so say it.
+            clearTimeout(this.noteTimer);
+            this.note = event.detail?.replaced ? event.detail.message : '';
+            this.noteTimer = setTimeout(() => (this.note = ''), 6000);
         });
         // The browser's Back button can bring back a page from before the last change.
         window.addEventListener('pageshow', (event) => {

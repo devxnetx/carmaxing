@@ -19,7 +19,8 @@ class CompareService
         return array_values(array_unique(array_map('intval', (array) $request->session()->get(self::SESSION_KEY, []))));
     }
 
-    public function add(Request $request, int $listingId): int
+    /** With four cars picked, the one picked first makes room. Returns whether that happened. */
+    public function add(Request $request, int $listingId): bool
     {
         $ids = $this->ids($request);
 
@@ -27,21 +28,16 @@ class CompareService
             $ids[] = $listingId;
         }
 
-        if (count($ids) > self::MAX) {
-            $ids = array_slice($ids, -self::MAX);
-        }
+        $full = count($ids) > self::MAX;
+        $request->session()->put(self::SESSION_KEY, array_slice($ids, -self::MAX));
 
-        $request->session()->put(self::SESSION_KEY, $ids);
-
-        return count($ids);
+        return $full;
     }
 
-    public function remove(Request $request, int $listingId): int
+    public function remove(Request $request, int $listingId): void
     {
         $ids = array_values(array_filter($this->ids($request), fn (int $id) => $id !== $listingId));
         $request->session()->put(self::SESSION_KEY, $ids);
-
-        return count($ids);
     }
 
     public function clear(Request $request): void
@@ -49,20 +45,39 @@ class CompareService
         $request->session()->forget(self::SESSION_KEY);
     }
 
-    /** @return Collection<int, Listing> */
+    /**
+     * The picked cars. Ads that were deleted leave the list, so that the counter stays right.
+     *
+     * @return Collection<int, Listing>
+     */
     public function listings(Request $request): Collection
     {
-        $ids = $this->ids($request);
+        $listings = $this->find($this->ids($request));
+        $request->session()->put(self::SESSION_KEY, $listings->pluck('id')->all());
+
+        return $listings;
+    }
+
+    /**
+     * Sold and archived cars stay, with "available" set to false. Their pages are public as well.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, Listing>
+     */
+    public function find(array $ids): Collection
+    {
+        $ids = array_slice(array_values(array_unique($ids)), 0, self::MAX);
 
         if ($ids === []) {
             return collect();
         }
 
         return Listing::query()
-            ->with(['brand', 'model.parent', 'region', 'images', 'features.category', 'company'])
+            ->with(['brand', 'model.parent', 'region', 'images', 'features.category', 'company', 'user', 'acceptedBid'])
             ->whereIn('id', $ids)
-            ->where('status', ListingStatus::Published)
+            ->whereIn('status', [ListingStatus::Published, ListingStatus::Archived, ListingStatus::Sold])
             ->get()
+            ->reject(fn (Listing $listing) => $listing->sellerSuspended())
             ->sortBy(fn (Listing $listing) => array_search($listing->id, $ids, true))
             ->values();
     }
