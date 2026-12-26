@@ -78,6 +78,25 @@ class AdCampaign extends Model
         return $this->tracking_type === self::IMPRESSIONS;
     }
 
+    /** All the views that were paid for have been shown. */
+    public function isUsedUp(): bool
+    {
+        return $this->isImpression() && (int) $this->impressions_served >= (int) $this->impression_limit;
+    }
+
+    /** The part of the price for views that were not shown. */
+    public function unusedCents(): int
+    {
+        $price = (int) $this->price_cents;
+        $limit = (int) $this->impression_limit;
+
+        if (! $this->isImpression() || $limit < 1) {
+            return $price;
+        }
+
+        return intdiv($price * max(0, $limit - (int) $this->impressions_served), $limit);
+    }
+
     public function clickRate(): ?float
     {
         $impressions = (int) $this->impressions_served;

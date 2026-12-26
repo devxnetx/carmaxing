@@ -34,7 +34,7 @@
                                 {{ __('ads.status_canceled') }}
                             @elseif($campaign->is_paused)
                                 {{ __('ads.status_paused') }}
-                            @elseif($campaign->isImpression() && $campaign->impressions_served >= $campaign->impression_limit)
+                            @elseif($campaign->isUsedUp())
                                 {{ __('ads.status_ended') }}
                             @elseif($campaign->status === \App\Models\AdCampaign::ACTIVE)
                                 {{ __('ads.status_active') }}
@@ -59,11 +59,13 @@
                                     </a>
                                 @endif
                             @endif
-                            <a href="{{ route('campaigns.edit', $campaign) }}" class="btn-secondary">{{ __('ads.edit_creative') }}</a>
+                            @unless($campaign->isUsedUp())
+                                <a href="{{ route('campaigns.edit', $campaign) }}" class="btn-secondary">{{ __('ads.edit_creative') }}</a>
+                            @endunless
                         </div>
                     @elseif($campaign->status === \App\Models\AdCampaign::REFUSED)
                         <p class="mt-3 text-sm">{{ $campaign->refusal_reason }}</p>
-                        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('ads.money_returned') }}</p>
+                        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('ads.money_returned', ['amount' => \App\Support\Money::euros($campaign->unusedCents())]) }}</p>
                     @endif
                 </article>
             @endforeach

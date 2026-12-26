@@ -14,6 +14,7 @@ use App\Models\VehicleModel;
 use App\Services\Ads\AdCampaignCheckoutGateway;
 use App\Services\Ads\AdPricing;
 use App\Support\AdSpot;
+use App\Support\Money;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -534,7 +535,7 @@ class AdCampaignTest extends TestCase
                 'reason' => 'Връзката е вредна.',
             ])
             ->assertRedirect()
-            ->assertSessionHas('success', __('ads.refused'));
+            ->assertSessionHas('success', __('ads.refused', ['amount' => Money::euros(19000)]));
 
         $campaign->refresh();
         $this->assertSame(AdCampaign::REFUSED, $campaign->status);
@@ -549,7 +550,7 @@ class AdCampaignTest extends TestCase
             ->get(route('campaigns.index'))
             ->assertOk()
             ->assertSee('Връзката е вредна.')
-            ->assertSee(__('ads.money_returned'));
+            ->assertSee(__('ads.money_returned', ['amount' => Money::euros(19000)]));
     }
 
     public function test_a_changed_link_goes_back_to_review_without_a_second_charge(): void

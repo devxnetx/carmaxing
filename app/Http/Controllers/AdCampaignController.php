@@ -292,7 +292,8 @@ class AdCampaignController extends Controller
 
         abort_unless(
             $campaign->user_id === $user->id
-            && in_array($campaign->status, [AdCampaign::REVIEW, AdCampaign::ACTIVE], true),
+            && in_array($campaign->status, [AdCampaign::REVIEW, AdCampaign::ACTIVE], true)
+            && ! $campaign->isUsedUp(),
             404,
         );
     }

@@ -7,6 +7,7 @@ use App\Models\AdCampaign;
 use App\Services\Ads\AdCampaignCheckoutException;
 use App\Services\Ads\AdCampaignReview;
 use App\Support\AdSpot;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -125,7 +126,7 @@ class AdCampaignController extends Controller
             return back()->with('error', __('ads.campaign_forbidden'));
         }
 
-        return back()->with('success', __('ads.refused'));
+        return back()->with('success', __('ads.refused', ['amount' => Money::euros($campaign->refresh()->unusedCents())]));
     }
 
     /** @return array<string, mixed> */

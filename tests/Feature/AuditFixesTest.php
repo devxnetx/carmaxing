@@ -4,12 +4,14 @@ namespace Tests\Feature;
 
 use App\Enums\AccountType;
 use App\Enums\ListingStatus;
+use App\Models\AdCampaign;
 use App\Models\Company;
 use App\Models\Listing;
 use App\Models\Region;
 use App\Models\User;
 use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
+use App\Support\AdSpot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -52,6 +54,33 @@ class AuditFixesTest extends TestCase
                 ->assertSee('rel="canonical" href="'.$page.'?page=2"', false);
             $this->get($page.'?page=9')->assertRedirect($page.'?page=2');
         }
+    }
+
+    public function test_refusing_a_changed_banner_returns_only_the_unused_views(): void
+    {
+        $dealer = $this->dealer();
+        $admin = User::factory()->admin()->create();
+        $banner = fn (int $served) => AdCampaign::query()->create([
+            'user_id' => $dealer->id, 'name' => 'Банер', 'provider' => 'Фирма', 'spot' => AdSpot::HomeBelowSearch->value,
+            'tracking_type' => AdCampaign::IMPRESSIONS, 'link' => 'https://example.com/old', 'desktop_image_path' => 'a.jpg', 'mobile_image_path' => 'b.jpg',
+            'impression_limit' => 1000, 'impressions_served' => $served, 'priority' => 1, 'price_cents' => 1000, 'currency' => 'EUR', 'status' => AdCampaign::ACTIVE,
+        ]);
+        $change = fn (AdCampaign $campaign) => $this->actingAs($dealer)->put(route('campaigns.update', $campaign), ['link' => 'https://example.com/new']);
+
+        $running = $banner(750);
+        $change($running)->assertRedirect(route('campaigns.index'));
+        $this->actingAs($admin)->post(route('admin.campaigns.refuse', $running), ['reason' => 'Не'])->assertSessionHas('success');
+        $this->assertSame(250, $dealer->fresh()->wallet_balance_cents);
+
+        $finished = $banner(1000);
+        $change($finished)->assertNotFound();
+        $this->actingAs($dealer)->get(route('campaigns.index'))->assertOk()->assertDontSee(route('campaigns.edit', $finished));
+
+        // An admin can still change a finished banner, and refusing it afterwards costs nothing.
+        $finished->update(['status' => AdCampaign::REVIEW]);
+        $this->actingAs($admin)->post(route('admin.campaigns.refuse', $finished), ['reason' => 'Не'])->assertSessionHas('success');
+        $this->assertSame(AdCampaign::REFUSED, $finished->fresh()->status);
+        $this->assertSame(250, $dealer->fresh()->wallet_balance_cents);
     }
 
     // helpers

@@ -30,6 +30,7 @@ class AdCampaignReview
         });
     }
 
+    /** Gives back only the views that were not shown. A banner can be refused after a change, when a part of it has already run. */
     public function refuse(AdCampaign $campaign, User $admin, string $reason): void
     {
         DB::transaction(function () use ($campaign, $admin, $reason) {
@@ -46,7 +47,9 @@ class AdCampaignReview
                 'reviewed_by' => $admin->name,
             ])->save();
 
-            if ((int) $locked->price_cents < 1 || $locked->user_id === null) {
+            $refund = $locked->unusedCents();
+
+            if ($refund < 1 || $locked->user_id === null) {
                 return;
             }
 
@@ -56,7 +59,7 @@ class AdCampaignReview
                 return;
             }
 
-            $this->ledger->credit($owner, (int) $locked->price_cents, WalletTransaction::BANNER, (string) $locked->name, [
+            $this->ledger->credit($owner, $refund, WalletTransaction::BANNER, (string) $locked->name, [
                 'ad_campaign_id' => $locked->id,
             ]);
         });
