@@ -286,6 +286,27 @@ class AuditFixesTest extends TestCase
         $this->assertEquals($quote('amount_cents=500000'), $this->json('GET', '/api/app/wallet/quote', ['amount' => 5000])->assertOk()->json());
     }
 
+    public function test_a_series_and_a_model_together_find_both(): void
+    {
+        $seller = User::factory()->create();
+        $make = fn (string $slug, string $type, ?int $parent = null) => VehicleModel::query()->create(['brand_id' => $this->brand->id, 'name' => $slug, 'slug' => $slug, 'type' => $type, 'parent_id' => $parent]);
+        $series = $make('s1', 'series');
+        $other = $make('s2', 'series');
+        $inSeries = $this->car($seller, ['model_id' => $make('s1a', 'model', $series->id)->id]);
+        $inOther = $this->car($seller, ['model_id' => $make('s2a', 'model', $other->id)->id]);
+        $single = $this->car($seller);
+        $this->car($seller, ['model_id' => $make('alone', 'model')->id]);
+
+        $found = fn (array $query) => collect($this->getJson('/api/app/listings?'.http_build_query($query))->assertOk()->json('data'))->pluck('id')->sort()->values()->all();
+        $this->assertSame([$inSeries->id, $single->id], $found(['series_ids' => [$series->id], 'model_ids' => [$this->model->id]]));
+        $this->assertSame([$inSeries->id, $inOther->id], $found(['series_ids' => [$series->id, $other->id]]));
+        $this->assertSame([$single->id], $found(['model_id' => $this->model->id]));
+
+        // A list inside a list is skipped, not read as the number 1.
+        $this->assertCount(4, $found(['model_ids' => [[7]], 'brand_ids' => [[7]]]));
+        $this->get(route('search', ['model_ids' => [[7]], 'series_ids' => [$series->id, $other->id]]))->assertOk();
+    }
+
     // helpers
 
     /** @param  array<string, mixed>  $extra */

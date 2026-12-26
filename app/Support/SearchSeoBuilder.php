@@ -7,6 +7,7 @@ use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
 use App\Services\SearchFilterHelper;
 use App\Services\SearchMakeFilter;
+use App\Services\SearchModelFilter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -84,7 +85,7 @@ class SearchSeoBuilder
     {
         $series = VehicleModel::query()
             ->with('brand')
-            ->whereIn('id', array_filter(array_map('intval', (array) $request->input('series_ids', []))))
+            ->whereIn('id', SearchModelFilter::idList($request->input('series_ids')))
             ->orderBy('name')
             ->get()
             ->map(fn (VehicleModel $model) => trim($model->brand?->name.' '.$model->name))

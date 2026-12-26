@@ -58,7 +58,7 @@
                     <input type="hidden" name="scope" value="{{ $scope->value }}">
                     @foreach(request()->except('page') as $key => $value)
                         @if(is_array($value))
-                            @foreach($value as $v)
+                            @foreach(array_filter($value, 'is_scalar') as $v)
                                 <input type="hidden" name="{{ $key }}[]" value="{{ $v }}">
                             @endforeach
                         @else
@@ -87,7 +87,7 @@
             <form method="GET" class="results-toolbar-sort">
                 @foreach(request()->except('sort', 'page') as $key => $value)
                     @if(is_array($value))
-                        @foreach($value as $v)
+                        @foreach(array_filter($value, 'is_scalar') as $v)
                             <input type="hidden" name="{{ $key }}[]" value="{{ $v }}">
                         @endforeach
                     @else

@@ -71,10 +71,7 @@ class SearchFilterHelper
                 continue;
             }
 
-            $filters[$key] = array_values(array_unique(array_filter(
-                array_map('intval', (array) $filters[$key]),
-                fn (int $id) => $id > 0,
-            )));
+            $filters[$key] = SearchModelFilter::idList($filters[$key]);
         }
 
         foreach (self::RANGE_KEYS as $key) {

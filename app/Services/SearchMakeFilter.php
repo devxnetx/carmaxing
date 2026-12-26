@@ -53,10 +53,10 @@ class SearchMakeFilter
      */
     public static function present(array $filters): array
     {
-        $whole = self::idList($filters['brand_ids'] ?? []);
+        $whole = SearchModelFilter::idList($filters['brand_ids'] ?? []);
         $modelIds = array_values(array_unique(array_merge(
-            self::idList($filters['model_ids'] ?? []),
-            self::modelIdsForSeries(self::idList($filters['series_ids'] ?? [])),
+            SearchModelFilter::idList($filters['model_ids'] ?? []),
+            self::modelIdsForSeries(SearchModelFilter::idList($filters['series_ids'] ?? [])),
         )));
         $legacyBrandId = (int) ($filters['brand_id'] ?? 0);
 
@@ -128,7 +128,7 @@ class SearchMakeFilter
     /** @return list<int> */
     public static function wholeBrandIds(Request $request): array
     {
-        return self::idList($request->input('brand_ids', []));
+        return SearchModelFilter::idList($request->input('brand_ids', []));
     }
 
     /**
@@ -180,27 +180,12 @@ class SearchMakeFilter
             return [];
         }
 
-        $expanded = [];
-
-        foreach (VehicleModel::query()->whereIn('id', $seriesIds)->get() as $series) {
-            $expanded = array_merge($expanded, $series->descendantIds());
-        }
-
         return VehicleModel::query()
-            ->whereIn('id', array_unique($expanded))
+            ->whereIn('id', SearchModelFilter::withDescendants($seriesIds))
             ->where('type', 'model')
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();
-    }
-
-    /** @return list<int> */
-    private static function idList(mixed $values): array
-    {
-        return array_values(array_unique(array_filter(
-            array_map('intval', (array) $values),
-            fn (int $id) => $id > 0,
-        )));
     }
 
     /** @return array<string, mixed> */

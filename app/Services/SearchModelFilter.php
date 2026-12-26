@@ -7,25 +7,55 @@ use Illuminate\Http\Request;
 
 class SearchModelFilter
 {
-    /** @return list<int> */
+    /**
+     * The picked models and every model of the picked series. A single model_id is
+     * the older form of the same choice and counts only without the lists.
+     *
+     * @return list<int>
+     */
     public static function resolveIds(Request $request): array
     {
-        $ids = [];
+        $ids = array_values(array_unique([
+            ...self::idList($request->input('model_ids')),
+            ...self::withDescendants(self::idList($request->input('series_ids'))),
+        ]));
 
-        if ($request->filled('model_ids')) {
-            $ids = array_map('intval', (array) $request->input('model_ids'));
-        } elseif ($request->filled('series_ids')) {
-            foreach ((array) $request->input('series_ids') as $seriesId) {
-                $series = VehicleModel::query()->find($seriesId);
+        return $ids !== [] ? $ids : self::idList($request->input('model_id'));
+    }
 
-                if ($series) {
-                    $ids = array_merge($ids, $series->descendantIds());
-                }
-            }
-        } elseif ($request->filled('model_id')) {
-            $ids = [$request->integer('model_id')];
+    /**
+     * The series themselves and everything below them.
+     *
+     * @param  list<int>  $ids
+     * @return list<int>
+     */
+    public static function withDescendants(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
         }
 
-        return array_values(array_unique(array_filter($ids)));
+        $found = VehicleModel::query()->whereIn('id', $ids)->pluck('id')->all();
+        $level = $found;
+
+        while ($level !== []) {
+            $level = VehicleModel::query()->whereIn('parent_id', $level)->whereNotIn('id', $found)->pluck('id')->all();
+            $found = [...$found, ...$level];
+        }
+
+        return array_map('intval', $found);
+    }
+
+    /**
+     * Ids from an address. Anything that isn't a plain number is skipped, also a list inside the list.
+     *
+     * @return list<int>
+     */
+    public static function idList(mixed $values): array
+    {
+        return array_values(array_unique(array_filter(
+            array_map('intval', array_filter((array) $values, 'is_scalar')),
+            fn (int $id) => $id > 0,
+        )));
     }
 }
