@@ -174,6 +174,7 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
 
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('/messages/{conversation}', [MessageController::class, 'show'])->name('messages.show')->whereNumber('conversation');
+    Route::put('/messages/quick-replies', [MessageController::class, 'saveQuickReplies'])->middleware('throttle:30,1,quick-replies')->name('messages.quick-replies');
     Route::post('/messages/{conversation}', [MessageController::class, 'store'])->middleware('throttle:chat-replies')->name('messages.store')->whereNumber('conversation');
 
     Route::post('/listings/{listing}/promote', [ListingPromotionController::class, 'store'])->name('listings.promote');

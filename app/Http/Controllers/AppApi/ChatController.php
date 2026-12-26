@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Models\Listing;
 use App\Services\ListingChat;
+use App\Support\QuickReplies;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -27,6 +28,7 @@ class ChatController extends Controller
     {
         return response()->json([
             'data' => $this->chat->thread($request->user(), $conversation),
+            'quick_replies' => QuickReplies::for($request->user()),
         ]);
     }
 
@@ -50,6 +52,11 @@ class ChatController extends Controller
             'seen' => $this->chat->seenLabel($request->user(), $conversation->fresh()),
             'closed' => $conversation->fresh()->isClosed(),
         ]);
+    }
+
+    public function saveQuickReplies(Request $request): JsonResponse
+    {
+        return response()->json(['data' => QuickReplies::save($request)]);
     }
 
     public function start(Request $request, string $id): JsonResponse

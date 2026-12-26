@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Conversation;
 use App\Models\Listing;
 use App\Services\ListingChat;
+use App\Support\QuickReplies;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class MessageController extends Controller
@@ -28,6 +31,7 @@ class MessageController extends Controller
         return view('messages.index', [
             'rows' => $this->chat->inbox($request->user()),
             'thread' => $this->chat->thread($request->user(), $conversation),
+            'quickReplies' => QuickReplies::for($request->user()),
         ]);
     }
 
@@ -47,6 +51,16 @@ class MessageController extends Controller
         );
 
         return redirect()->route('messages.show', $conversation);
+    }
+
+    public function saveQuickReplies(Request $request): JsonResponse
+    {
+        // Outside /api a failed check answers with a redirect, which the chat page can't show.
+        try {
+            return response()->json(['data' => QuickReplies::save($request)]);
+        } catch (ValidationException $e) {
+            return response()->json(['message' => $e->getMessage(), 'errors' => $e->errors()], $e->status);
+        }
     }
 
     public function start(Request $request, Listing $listing): RedirectResponse

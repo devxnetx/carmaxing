@@ -1816,6 +1816,65 @@ Alpine.data('phoneReveal', (config) => ({
 
 
 
+/** A company's ready answers. A click only fills the message, it never sends it. */
+Alpine.data('quickReplies', (config) => ({
+    replies: config.replies,
+    rows: [],
+    error: '',
+    saving: false,
+
+    insert(reply) {
+        const field = document.querySelector('.chat-compose input[name="body"]');
+
+        if (!field) {
+            return;
+        }
+
+        const typed = field.value.trimEnd();
+        field.value = (typed ? `${typed} ${reply}` : reply).slice(0, field.maxLength);
+        field.focus();
+        field.setSelectionRange(field.value.length, field.value.length);
+        field.scrollLeft = field.scrollWidth;
+    },
+
+    open() {
+        this.rows = Array.from({ length: config.limit }, (_, index) => this.replies[index] || '');
+        this.error = '';
+        this.$refs.dialog.showModal();
+    },
+
+    async save() {
+        this.saving = true;
+        this.error = '';
+
+        try {
+            const response = await fetch(config.url, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    Accept: 'application/json',
+                },
+                body: JSON.stringify({ replies: this.rows }),
+            });
+            const payload = await response.json();
+
+            if (response.status === 422) {
+                this.error = Object.values(payload.errors)[0][0];
+            } else if (response.ok) {
+                this.replies = payload.data;
+                this.$refs.dialog.close();
+            } else {
+                this.error = config.failed;
+            }
+        } catch {
+            this.error = config.failed;
+        } finally {
+            this.saving = false;
+        }
+    },
+}));
+
 Alpine.data('subscriptionToggles', (initialSettings, updateUrl) => ({
     settings: { ...initialSettings },
     saving: false,

@@ -35,12 +35,16 @@ class Company extends Model
         'mobile_bg_url',
         'mobile_bg_last_sync_at',
         'watermark_photos',
+        'quick_replies',
     ];
+
+    protected $hidden = ['quick_replies'];
 
     protected function casts(): array
     {
         return [
             'working_hours' => 'array',
+            'quick_replies' => 'array',
             'is_verified' => 'boolean',
             'watermark_photos' => 'boolean',
             'verified_at' => 'datetime',

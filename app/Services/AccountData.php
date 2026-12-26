@@ -34,7 +34,7 @@ class AccountData
                 'sign_in_with' => $user->socialAccounts->pluck('provider')->all(),
             ],
             'company' => $company ? [
-                ...$company->only(['name', 'description', 'phone', 'email', 'website', 'address', 'eik', 'vat_number', 'mol', 'city', 'working_hours']),
+                ...$company->only(['name', 'description', 'phone', 'email', 'website', 'address', 'eik', 'vat_number', 'mol', 'city', 'working_hours', 'quick_replies']),
                 'region' => $company->region?->name,
                 'logo' => PublicUrl::storage($company->logoUrl()),
                 'cover' => PublicUrl::storage($company->coverUrl()),

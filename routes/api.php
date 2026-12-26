@@ -98,6 +98,7 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
         Route::post('/wallet/proformas/{topup}/cancel', [AppWalletController::class, 'cancelProforma']);
         Route::post('/my/payments/{invoice}/withdraw', [AppWalletController::class, 'withdraw']);
         Route::get('/conversations', [AppChatController::class, 'index']);
+        Route::put('/conversations/quick-replies', [AppChatController::class, 'saveQuickReplies'])->middleware('throttle:30,1,quick-replies');
         Route::get('/conversations/{conversation}', [AppChatController::class, 'show']);
         Route::post('/conversations/{conversation}', [AppChatController::class, 'reply'])->middleware('throttle:chat-replies');
         Route::post('/listings/{id}/messages', [AppChatController::class, 'start'])->middleware('throttle:seller-conversations');

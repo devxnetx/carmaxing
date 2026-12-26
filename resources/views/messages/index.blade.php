@@ -31,6 +31,11 @@
         .chat-pending-name { display: flex; align-items: center; width: 64px; height: 64px; padding: 6px; overflow: hidden; border: 1px solid var(--color-border); border-radius: 12px; font-size: 12px; line-height: 1.2; word-break: break-word; }
         .chat-pending-remove { position: absolute; top: -6px; right: -6px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 1px solid var(--color-control-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text); cursor: pointer; }
         .chat-pending-remove svg { width: 12px; height: 12px; }
+        .chat-reply { display: inline-block; flex: none; max-width: 16rem; min-height: 44px; overflow: hidden; padding: 0 14px; border: 1px solid var(--color-control-border); border-radius: 999px; background: var(--color-surface); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+        button.chat-reply-edit { display: inline-flex; align-items: center; gap: 6px; border-color: transparent; color: var(--color-link); font-weight: 600; }
+        .chat-reply:hover { background: var(--color-surface-3); }
+        .chat-replies-dialog { width: min(32rem, calc(100vw - 32px)); margin: auto; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); color: var(--color-text); }
+        .chat-replies-dialog::backdrop { background: rgb(0 0 0 / 0.5); }
         .unread-name { font-weight: 700; }
         .chat-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--color-link); display: inline-block; }
         @media (max-width: 767px) {
@@ -100,6 +105,9 @@
                 @if($thread['closed'])
                     <p class="px-4 py-3 text-sm text-[var(--color-text-muted)]">{{ $thread['closed_label'] }}</p>
                 @else
+                    @if($quickReplies !== null)
+                        <x-quick-replies :replies="$quickReplies" />
+                    @endif
                     <form class="chat-compose" method="POST" action="{{ route('messages.store', $thread['id']) }}" enctype="multipart/form-data">
                         @csrf
                         <div class="chat-pending" data-chat-pending hidden></div>
