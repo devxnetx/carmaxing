@@ -135,6 +135,7 @@ class CatalogCountService
                 'total' => $this->listingsForPlace($place, $regionId)->count(),
                 'bulgaria_count' => $this->publishedBulgariaCount(),
                 'abroad_count' => $this->publishedAbroadCount(),
+                'parts_count' => $this->publishedPartsCount(),
                 'regions' => CatalogCache::regions()
                     ->map(fn ($region) => [
                         'id' => $region->id,

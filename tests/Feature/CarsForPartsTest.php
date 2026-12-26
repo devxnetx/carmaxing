@@ -205,6 +205,9 @@ class CarsForPartsTest extends TestCase
         $this->getJson('/api/app/my/ad-form', $knows)->assertOk()->assertJsonPath('data.can_sell_parts', true);
         $this->getJson('/api/app/catalog')->assertOk()->assertJsonPath('part_groups.0.parts.0.code', 'engine');
 
+        $this->getJson('/api/app/catalog/counts')->assertOk()->assertJsonPath('parts_count', 1);
+        $this->getJson('/api/app/companies/'.$this->company->id)->assertOk()->assertJsonPath('company.parts_count', 1);
+
         $this->postJson("/api/app/my/listings/{$ad->id}/parts/engine", ['sold' => true], $knows)->assertOk()->assertJsonPath('data.sold', true);
 
         // An older version that saves the ad says nothing about parts, so they stay.

@@ -173,7 +173,7 @@ return [
     'part_not_found' => 'Няма такава част.',
     'part_ask' => 'Попитай',
     'part_find' => 'Търси част',
-    'part_mark_sold' => 'Продадена',
+    'part_mark_sold' => 'Продадох я',
     'part_mark_available' => 'Върни в продажба',
     'parts_show_all' => 'Покажи всички части',
     'parts_search_title' => 'Коли на части',

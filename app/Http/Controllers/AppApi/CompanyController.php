@@ -95,6 +95,7 @@ class CompanyController extends Controller
                 // Never the number itself: see PhoneReveal.
                 'phone' => null,
                 'has_phone' => filled($company->phone),
+                'parts_count' => Listing::query()->partsInMarket()->where('company_id', $company->id)->count(),
                 'email' => $company->email,
                 'website' => $company->website,
                 'address' => $company->address,

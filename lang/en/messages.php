@@ -173,7 +173,7 @@ return [
     'part_not_found' => 'No such part.',
     'part_ask' => 'Ask',
     'part_find' => 'Find a part',
-    'part_mark_sold' => 'Sold',
+    'part_mark_sold' => 'Mark sold',
     'part_mark_available' => 'Sell again',
     'parts_show_all' => 'Show all parts',
     'parts_search_title' => 'Cars for parts',
