@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\SearchScope;
 use App\Models\Listing;
+use App\Models\ListingPart;
+use App\Support\CarParts;
 use App\Support\GeoCatalog;
 use App\Support\ListingFields;
 use App\Support\LocationCatalog;
@@ -16,12 +19,13 @@ class ListingSearchService
 {
     private const GRID_IMAGE_LIMIT = 4;
 
-    public function search(Request $request, ?int $perPage = null): LengthAwarePaginator
+    public function search(Request $request, ?int $perPage = null, SearchScope $scope = SearchScope::Listings): LengthAwarePaginator
     {
-        $query = $this->matching($request)
+        $query = $this->matching($request, $scope)
             ->with($this->gridRelations())
             ->withCount('images');
 
+        $this->sortByPartPrice($query, $request, $scope);
         $query->sortedFor($request->input('sort', 'newest'));
 
         return $query
@@ -30,7 +34,7 @@ class ListingSearchService
                 ['*'],
                 'page',
                 max(1, $request->integer('page', 1)),
-                $this->cachedTotal('search', $request, $query),
+                $this->cachedTotal($scope === SearchScope::Parts ? 'parts' : 'search', $request, $query),
             )
             ->withQueryString();
     }
@@ -70,12 +74,75 @@ class ListingSearchService
     }
 
     /** Every ad on the results page of this search, in no order. */
-    public function matching(Request $request): Builder
+    public function matching(Request $request, SearchScope $scope = SearchScope::Listings): Builder
     {
-        $query = Listing::query()->inMarket();
+        $query = $scope === SearchScope::Parts ? Listing::query()->partsInMarket() : Listing::query()->inMarket();
         $this->applyFilters($query, $request);
 
+        if ($scope === SearchScope::Parts) {
+            $this->applyPartFilters($query, $request);
+        }
+
         return $query;
+    }
+
+    /** The part a buyer looks for, or null when the address names none that we know. */
+    public static function wantedPart(Request $request): ?string
+    {
+        $part = $request->input('part');
+
+        return CarParts::known($part) ? $part : null;
+    }
+
+    /**
+     * The versions that the cars for parts of this search have, to narrow it further.
+     *
+     * @return list<string>
+     */
+    public function partModifications(Request $request): array
+    {
+        if (! $request->filled('model_id')) {
+            return [];
+        }
+
+        $others = $request->duplicate($request->except('modification'));
+
+        return $this->matching($others, SearchScope::Parts)
+            ->whereNotNull('modification_name')
+            ->distinct()
+            ->orderBy('modification_name')
+            ->pluck('modification_name')
+            ->all();
+    }
+
+    private function applyPartFilters(Builder $query, Request $request): void
+    {
+        if ($part = self::wantedPart($request)) {
+            $query->whereHas('parts', fn (Builder $parts) => $parts->available()->where('part', $part));
+        }
+
+        if ($modification = $this->textInput($request, 'modification')) {
+            $query->where('modification_name', $modification);
+        }
+
+        if ($request->filled('company_id')) {
+            $query->where('company_id', $request->integer('company_id'));
+        }
+    }
+
+    /** With a part picked, the price is the one of the part. Parts without a price come last. */
+    private function sortByPartPrice(Builder $query, Request $request, SearchScope $scope): void
+    {
+        $direction = ['price_asc' => 'asc', 'price_desc' => 'desc'][$this->textInput($request, 'sort') ?? ''] ?? null;
+        $part = self::wantedPart($request);
+
+        if ($scope !== SearchScope::Parts || ! $part || ! $direction) {
+            return;
+        }
+
+        $price = ListingPart::query()->select('price')->whereColumn('listing_id', 'listings.id')->where('part', $part);
+
+        $query->orderByRaw('('.$price->toSql().') is null', $price->getBindings())->orderBy($price, $direction);
     }
 
     public function applyFilters(Builder $query, Request $request): void
@@ -320,6 +387,7 @@ class ListingSearchService
             'features',
             'activePromotion',
             'latestPriceChange',
+            'parts',
         ];
     }
 

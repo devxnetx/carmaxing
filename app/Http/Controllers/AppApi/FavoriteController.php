@@ -23,7 +23,7 @@ class FavoriteController extends Controller
 
         $page = FavoriteListing::query()
             ->where('user_id', $request->user()->id)
-            ->whereHas('listing', fn ($query) => $query->published()->fromActiveSeller())
+            ->whereHas('listing', fn ($query) => $query->published()->knownToApp()->fromActiveSeller())
             ->with(['listing' => fn ($query) => $query->with($this->search->gridEagerLoads())])
             ->orderByDesc('created_at')
             ->paginate($perPage);
@@ -45,7 +45,7 @@ class FavoriteController extends Controller
     {
         abort_unless(ctype_digit($id), 404);
 
-        $listing = Listing::query()->published()->findOrFail($id);
+        $listing = Listing::query()->published()->knownToApp()->findOrFail($id);
 
         if (ActingProfile::belongsToSeller($request->user(), $listing)) {
             return response()->json(['message' => __('messages.own_listing_action')], 422);

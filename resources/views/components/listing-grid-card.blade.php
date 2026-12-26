@@ -1,4 +1,4 @@
-@props(['listing', 'showFavorite' => true, 'favorited' => false])
+@props(['listing', 'showFavorite' => true, 'favorited' => false, 'part' => null])
 
 @php
     $mainImage = $listing->images->first();
@@ -8,7 +8,7 @@
 @endphp
 
 <article class="listing-grid-card card group relative flex h-full flex-col overflow-hidden" @if($auctionLive) data-auction-live data-auction-url="{{ route('listings.auction-state', $listing) }}" @endif>
-    <a href="{{ route('listings.show', $listing) }}" class="flex min-h-0 flex-1 flex-col">
+    <a href="{{ route('listings.show', $part ? [$listing, 'part' => $part] : $listing) }}" class="flex min-h-0 flex-1 flex-col">
         <div class="listing-grid-card-photos-main">
             @if($mainImage)
                 <x-listing-image
@@ -30,7 +30,7 @@
 
         <div class="listing-card-body">
             <h3 class="listing-card-title group-hover:text-brand-600" title="{{ $title }}">{{ $title }}</h3>
-            <x-listing-card-price :listing="$listing" :live="$auctionLive" />
+            <x-listing-card-price :listing="$listing" :live="$auctionLive" :part="$part" />
             <x-listing-card-facts :listing="$listing" />
             <x-listing-card-trust :listing="$listing" />
             <x-listing-card-foot :listing="$listing" />

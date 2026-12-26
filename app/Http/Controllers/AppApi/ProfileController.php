@@ -13,6 +13,7 @@ use App\Services\Emails\EmailPreferences;
 use App\Services\ListingAnalyticsService;
 use App\Services\ListingLifecycle;
 use App\Services\ListingPersistenceService;
+use App\Services\PartsForSale;
 use App\Services\VehicleModifications;
 use App\Services\VinDecoder;
 use App\Services\VinDuplicate;
@@ -29,7 +30,10 @@ class ProfileController extends Controller
     /** What the form of a new ad can fill in by itself. */
     public function adForm(Request $request, AdFormHelp $help): JsonResponse
     {
-        return response()->json(['data' => ['location' => $help->lastLocation($request->user())]]);
+        return response()->json(['data' => [
+            'location' => $help->lastLocation($request->user()),
+            'can_sell_parts' => PartsForSale::allowed($request->user()),
+        ]]);
     }
 
     public function similarPrice(Request $request, AdFormHelp $help): JsonResponse
@@ -54,6 +58,7 @@ class ProfileController extends Controller
         $actor = $request->user();
         $acting = ActingProfile::company($actor);
         $page = Listing::query()
+            ->knownToApp()
             ->when($acting, fn ($query) => $query->where('user_id', $acting->user_id)->where('company_id', $acting->id))
             ->when(! $acting, function ($query) use ($actor) {
                 $query->where('user_id', $actor->id);
@@ -262,6 +267,14 @@ class ProfileController extends Controller
         $listing->publish();
 
         return response()->json(['data' => ['id' => $listing->id, 'status' => $listing->status->value]]);
+    }
+
+    /** One part of a car for parts is sold, or is for sale again. */
+    public function markPart(Request $request, string $id, string $part, PartsForSale $parts): JsonResponse
+    {
+        $marked = $parts->markSold($this->ownedListing($request, $id), $part, $request->boolean('sold'));
+
+        return response()->json(['data' => ListingPayload::part($marked)]);
     }
 
     private function readyToPublish(Request $request): void

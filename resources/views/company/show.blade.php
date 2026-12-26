@@ -17,6 +17,14 @@
         :page-title="true"
     />
 
+    @if($partsCount > 0)
+        <a href="{{ route('search.parts', ['company_id' => $company->id]) }}" class="card mt-4 flex items-center gap-3 p-4 font-bold hover:text-brand-600">
+            <x-icon name="cog" class="h-5 w-5 shrink-0 text-[var(--color-link)]" />
+            <span class="flex-1">{{ trans_choice('messages.parts_dealer_link', $partsCount, ['count' => $partsCount]) }}</span>
+            <x-icon name="chevron-right" class="h-4 w-4 text-[var(--color-text-muted)]" />
+        </a>
+    @endif
+
     <div class="mt-5">
         <form method="GET" class="company-filter card">
             <div class="min-w-0">

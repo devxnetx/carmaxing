@@ -11,6 +11,7 @@ use App\Models\Message;
 use App\Models\User;
 use App\Support\ActingProfile;
 use App\Support\AppApi\PublicUrl;
+use App\Support\CarParts;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
@@ -43,6 +44,36 @@ class ListingChat
         }
 
         return $prompts;
+    }
+
+    /** What a tap on "Ask" next to a part sends. */
+    public static function partQuestion(Listing $listing, string $part): string
+    {
+        return __('messages.chat_prompt_part', [
+            'part' => CarParts::nameInText($part),
+            'car' => $listing->composeDisplayTitle(),
+            'year' => $listing->year,
+        ]);
+    }
+
+    /**
+     * The words of a tapped button.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function promptBody(Listing $listing, array $data): string
+    {
+        if (isset($data['part'])) {
+            $part = $listing->parts()->available()->where('part', $data['part'])->first();
+
+            if (! $listing->for_parts || ! $part) {
+                throw ValidationException::withMessages(['part' => __('messages.part_gone')]);
+            }
+
+            return self::partQuestion($listing, $part->part);
+        }
+
+        return isset($data['prompt']) ? self::prompts()[$data['prompt']] : '';
     }
 
     public function unreadCount(User $user): int

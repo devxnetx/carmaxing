@@ -5,12 +5,15 @@ namespace App\Support\AppApi;
 use App\Enums\ListingStatus;
 use App\Models\Listing;
 use App\Models\ListingImage;
+use App\Models\ListingPart;
 use App\Models\User;
 use App\Services\MarketValueService;
+use App\Services\PartsForSale;
 use App\Services\PlatformSettings;
 use App\Services\VideoLink;
 use App\Support\ActingProfile;
 use App\Support\CarColors;
+use App\Support\CarParts;
 use App\Support\HtmlToPlainText;
 use App\Support\LeasingEstimate;
 use App\Support\ListingPresenter;
@@ -55,6 +58,8 @@ class ListingPayload
             'price_on_request' => $listing->showsNegotiablePrice(),
             'price_negotiable' => (bool) $listing->price_negotiable,
             'price_change' => self::priceChange($listing),
+            'for_parts' => (bool) $listing->for_parts,
+            'parts_count' => $listing->for_parts ? $listing->parts->reject->isSold()->count() : null,
             'price_includes_vat' => $listing->priceIncludesVat(),
             'pricing_type' => $listing->displayPricingType(),
             'auction_ends_at' => $listing->isAuction() ? $listing->auction_ends_at?->toIso8601String() : null,
@@ -97,6 +102,24 @@ class ListingPayload
             'promotion' => self::promotion($listing),
             'seller' => self::seller($listing),
         ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function parts(Listing $listing): array
+    {
+        return $listing->for_parts ? $listing->sortedParts()->map(fn (ListingPart $part) => self::part($part))->all() : [];
+    }
+
+    /** @return array{code: string, name: string, icon: string, price: ?int, sold: bool}|null */
+    public static function part(?ListingPart $part): ?array
+    {
+        return $part ? [
+            'code' => $part->part,
+            'name' => $part->name(),
+            'icon' => CarParts::icon($part->part),
+            'price' => $part->price,
+            'sold' => $part->isSold(),
+        ] : null;
     }
 
     /** @return array{type: string, id: ?int, name: ?string, is_verified: bool} */
@@ -148,6 +171,9 @@ class ListingPayload
             'custom_model' => $listing->custom_model,
             'car_variant' => $listing->car_variant,
             'modification_id' => $listing->modification_id,
+            'for_parts' => (bool) $listing->for_parts,
+            'can_sell_parts' => PartsForSale::allowed(auth('sanctum')->user(), $listing),
+            'parts' => self::parts($listing),
             'year' => $listing->year ? (int) $listing->year : null,
             'mileage' => $listing->mileage,
             'description' => $listing->description,
@@ -260,6 +286,7 @@ class ListingPayload
                 default => null,
             },
             'modification' => $listing->modification_name,
+            'parts' => self::parts($listing),
             'vin' => $listing->vin,
             'has_vin' => $listing->has_vin,
             'wltp_consumption' => $listing->wltp_consumption,
@@ -288,7 +315,7 @@ class ListingPayload
                 'changed_at' => $change->created_at?->toIso8601String(),
             ])->values()->all(),
             'market_estimate' => app(MarketValueService::class)->estimate($listing),
-            'leasing' => $listing->hasFixedPrice() && ! $listing->isAuction() ? [
+            'leasing' => $listing->hasFixedPrice() && ! $listing->for_parts && ! $listing->isAuction() ? [
                 ...LeasingEstimate::settings(),
                 // Installed apps from before CAR-68 can only calculate for a bank from this list.
                 'banks' => [[

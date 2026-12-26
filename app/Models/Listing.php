@@ -7,6 +7,8 @@ use App\Models\Concerns\HasCustomVehicleName;
 use App\Services\AuctionNotifier;
 use App\Services\ListingChat;
 use App\Services\ListingLifecycle;
+use App\Support\AppApi\AppFeatures;
+use App\Support\CarParts;
 use App\Support\LocationCatalog;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -27,7 +30,7 @@ class Listing extends Model
 
     protected $fillable = [
         'user_id', 'company_id', 'brand_id', 'model_id', 'custom_brand', 'custom_model', 'car_variant', 'modification_id', 'modification_name', 'generation', 'ad_name', 'title', 'slug', 'description',
-        'status', 'price', 'currency', 'price_negotiable', 'price_on_request', 'pricing_type',
+        'status', 'price', 'currency', 'price_negotiable', 'price_on_request', 'pricing_type', 'for_parts',
         'auction_start_price', 'auction_ends_at', 'accepted_bid_id',
         'auction_ending_notified_at', 'auction_closed_notified_at', 'year', 'month', 'mileage',
         'mileage_unit', 'fuel_type', 'engine_power_hp', 'engine_displacement_cc',
@@ -45,6 +48,7 @@ class Listing extends Model
             'status' => ListingStatus::class,
             'price_negotiable' => 'boolean',
             'price_on_request' => 'boolean',
+            'for_parts' => 'boolean',
             'has_vin' => 'boolean',
             'has_video' => 'boolean',
             'has_vr360' => 'boolean',
@@ -343,6 +347,32 @@ class Listing extends Model
         return $this->hasMany(ListingImage::class)->orderBy('sort_order');
     }
 
+    /** @return HasMany<ListingPart, $this> */
+    public function parts(): HasMany
+    {
+        return $this->hasMany(ListingPart::class);
+    }
+
+    /**
+     * As buyers see them: those with a price first, the sold ones last, otherwise in the order of the catalog.
+     *
+     * @return Collection<int, ListingPart>
+     */
+    public function sortedParts(?string $first = null): Collection
+    {
+        $order = array_flip(CarParts::codes());
+
+        return $this->parts
+            ->filter(fn (ListingPart $part) => isset($order[$part->part]))
+            ->sortBy(fn (ListingPart $part) => [
+                $part->part === $first ? 0 : 1,
+                $part->isSold() ? 1 : 0,
+                $part->price ? 0 : 1,
+                $order[$part->part],
+            ])
+            ->values();
+    }
+
     public function priceChanges(): HasMany
     {
         return $this->hasMany(ListingPriceChange::class)->orderByDesc('created_at')->orderByDesc('id');
@@ -450,11 +480,34 @@ class Listing extends Model
         return $query;
     }
 
-    /**
-     * Published ads still inside their sale period. An open listing auction
-     * stays visible until its own clock ends, even if the ad period has passed.
-     */
+    /** The cars that everybody sees. Cars for parts are only in their own search, see partsInMarket. */
     public function scopeInMarket(Builder $query): Builder
+    {
+        return $query->onSale()->where('for_parts', false);
+    }
+
+    public function scopePartsInMarket(Builder $query): Builder
+    {
+        return $query->onSale()->where('for_parts', true);
+    }
+
+    /** The ads next to this one: whole cars for a whole car, cars for parts for a car for parts. */
+    public function scopeInMarketLike(Builder $query, self $listing): Builder
+    {
+        return $listing->for_parts ? $query->partsInMarket() : $query->inMarket();
+    }
+
+    /** App versions from before the cars for parts would show one as a normal car. */
+    public function scopeKnownToApp(Builder $query): Builder
+    {
+        return AppFeatures::knowsParts() ? $query : $query->where('for_parts', false);
+    }
+
+    /**
+     * Published ads still inside their sale period, whole cars and cars for parts. An open listing
+     * auction stays visible until its own clock ends, even if the ad period has passed.
+     */
+    public function scopeOnSale(Builder $query): Builder
     {
         return $query->where('status', ListingStatus::Published)
             ->where(function (Builder $visible) {

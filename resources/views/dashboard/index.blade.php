@@ -128,6 +128,9 @@
                             {{ number_format($listing->price) }} €
                         @endif
                     </span>
+                    @if($listing->for_parts)
+                        <span class="pill-warn">{{ __('messages.search_scope_parts') }}</span>
+                    @endif
                     @if($listing->isAuction())
                         <span class="pill-warn">{{ __('messages.auction_badge') }}</span>
                     @endif
@@ -229,6 +232,9 @@
                             </div>
                             <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ \App\Support\ListingPresenter::specLine($listing) }}</p>
                             <div class="mt-2 flex flex-wrap items-center gap-2">
+                                @if($listing->for_parts)
+                                    <span class="pill-warn">{{ __('messages.search_scope_parts') }}</span>
+                                @endif
                                 @if($listing->isAuction())
                                     <span class="pill-warn">{{ __('messages.auction_badge') }}</span>
                                 @endif

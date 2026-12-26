@@ -64,6 +64,7 @@ class DealerTrust
             'sold_count' => Listing::query()
                 ->where('company_id', $company->id)
                 ->where('status', ListingStatus::Sold)
+                ->where('for_parts', false)
                 ->where('archived_at', '>=', now()->subYear())
                 ->count(),
         ];

@@ -1,7 +1,9 @@
 @php
     use App\Services\AdFormHelp;
+    use App\Services\PartsForSale;
     use App\Support\AdFacts;
     use App\Support\CarColors;
+    use App\Support\CarParts;
     use App\Support\LocationCatalog;
     use App\Support\RichText;
     use App\Support\VehicleFeatures;
@@ -26,6 +28,21 @@
             $priceInput = $listing->price_on_request ? '' : $listing->price;
         }
     }
+    $canSellParts = PartsForSale::allowed(auth()->user(), $listing);
+    $forParts = $canSellParts && (bool) old('for_parts', $listing->for_parts);
+    $partGroups = $canSellParts ? CarParts::options() : [];
+    $savedParts = $listing->for_parts ? $listing->parts->keyBy('part') : null;
+    $partStates = [];
+
+    // A car starts with everything. The seller only removes what is missing.
+    foreach ($canSellParts ? CarParts::codes() : [] as $code) {
+        $saved = $savedParts?->get($code);
+        $partStates[$code] = [
+            'state' => (string) old("parts.$code.state", $savedParts === null ? 'available' : ($saved === null ? 'missing' : ($saved->isSold() ? 'sold' : 'available'))),
+            'price' => (string) old("parts.$code.price", $saved?->price),
+        ];
+    }
+
     $yearMax = (int) date('Y') + 1;
     $selectedYear = old('year', $listing->year);
     $selectedModelId = old('model_id', $listing->model_id);
@@ -74,9 +91,9 @@
         : [];
     $moreFields = ['doors', 'seats', 'euro_standard', 'registration_type', 'condition', 'warranty_until', 'first_registration_date', 'wltp_consumption', 'battery_capacity_kwh', 'color_interior'];
     $stepFields = [
-        0 => ['vin', 'modification_id', 'brand_id', 'model_id', 'custom_brand', 'custom_model', 'year', 'mileage', 'confirm_mileage', 'fuel_type', 'transmission', 'body_type', 'drivetrain', 'engine_power_hp', 'engine_displacement_cc'],
+        0 => ['for_parts', 'vin', 'modification_id', 'brand_id', 'model_id', 'custom_brand', 'custom_model', 'year', 'mileage', 'confirm_mileage', 'fuel_type', 'transmission', 'body_type', 'drivetrain', 'engine_power_hp', 'engine_displacement_cc'],
         1 => ['images', 'photo_order', 'remove_images', 'color_exterior', 'video_url', 'vr_url'],
-        2 => ['features', ...$moreFields],
+        2 => ['parts', 'features', ...$moreFields],
         3 => ['price', 'confirm_price', 'pricing_type', 'currency', 'location_type', 'region_id', 'city', 'country_code', 'description', 'car_variant', 'title'],
     ];
     $moreDetailsOpen = $errors->hasAny($moreFields);
@@ -100,6 +117,8 @@
     }
 
     $needs = fn (string $field) => AdFacts::required($listing, $field);
+    // The same, but for a car for parts only what a buyer of parts needs.
+    $neededNow = fn (string $field) => AdFacts::required($listing, $field, $forParts);
     $photoRequired = AdFacts::photoRequired($listing);
     // A saved value was already accepted. Changing it asks again.
     $confirmed = fn (string $field) => $errors->any() ? (bool) old($field) : $listing->exists;
@@ -108,6 +127,9 @@
         'initialStep' => $initialStep,
         'existing' => $listing->exists && ! $errors->any(),
         'draftKey' => $draftKey,
+        'forParts' => $forParts,
+        'partsLabel' => __('messages.form_step_parts'),
+        'partsMessage' => __('messages.parts_none'),
         'startOverQuestion' => __('messages.form_draft_start_over_question'),
         // After a refused form the fields come back from the server, so only the photos are missing.
         'returned' => $errors->any() || session()->hasOldInput(),
@@ -205,12 +227,23 @@
                 :aria-selected="step === {{ $index }} ? 'true' : 'false'"
             >
                 <span class="listing-wizard-number" x-text="done[{{ $index }}] ? '✓' : '{{ $index + 1 }}'">{{ $index + 1 }}</span>
-                <span class="listing-wizard-label">{{ $label }}</span>
+                <span class="listing-wizard-label" @if($index === 2) x-text="forParts ? partsLabel : @js($label)" @endif>{{ $index === 2 && $forParts ? __('messages.form_step_parts') : $label }}</span>
             </button>
         @endforeach
     </div>
 
     <div data-step="0" x-show="step === 0" x-cloak class="space-y-4">
+    @if($canSellParts)
+        <section class="card p-4 sm:p-5">
+            <span class="label" id="for-parts-label">{{ __('messages.form_what_to_sell') }}</span>
+            <input type="hidden" name="for_parts" :value="forParts ? '1' : '0'" value="{{ $forParts ? 1 : 0 }}">
+            <div class="segmented" role="group" aria-labelledby="for-parts-label">
+                <button type="button" :class="{ 'is-on': !forParts }" :aria-pressed="!forParts" @click="sellAs(false)">{{ __('messages.form_whole_car') }}</button>
+                <button type="button" :class="{ 'is-on': forParts }" :aria-pressed="forParts" @click="sellAs(true)">{{ __('messages.search_scope_parts') }}</button>
+            </div>
+            <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]" x-show="forParts" @if(! $forParts) x-cloak @endif>{{ __('messages.form_for_parts_help') }}</p>
+        </section>
+    @endif
     <section class="card p-4 sm:p-5">
         <label class="label" for="ad-vin">{{ __('messages.form_vin_label') }}</label>
         <div class="flex gap-2">
@@ -281,8 +314,8 @@
                     </select>
                 </div>
                 <div x-data="{ mileage: @js((string) old('mileage', $listing->mileage)), confirmed: @js($confirmed('confirm_mileage')) }">
-                    <label class="label">{{ __('messages.mileage') }}@if($needs('mileage')) *@endif</label>
-                    <input type="number" name="mileage" x-model="mileage" @input="confirmed = false" @required($needs('mileage')) class="input" min="0" max="9999999" step="1" inputmode="numeric" value="{{ old('mileage', $listing->mileage) }}">
+                    <label class="label">{{ __('messages.mileage') }}@if($needs('mileage'))<span x-show="!forParts"> *</span>@endif</label>
+                    <input type="number" name="mileage" x-model="mileage" @input="confirmed = false" @required($neededNow('mileage')) @if($needs('mileage')) :required="!forParts" @endif class="input" min="0" max="9999999" step="1" inputmode="numeric" value="{{ old('mileage', $listing->mileage) }}">
                     <template x-if="Number(mileage) > @js(AdFacts::HIGHEST_USUAL_MILEAGE) && Number(mileage) <= 9999999">
                         <label class="unlikely-value">
                             <input type="checkbox" name="confirm_mileage" value="1" x-model="confirmed" required>
@@ -337,8 +370,8 @@
                 <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.modification_help') }}</p>
             </div>
             <div>
-                <label class="label">{{ __('messages.transmission') }}@if($needs('transmission')) *@endif</label>
-                <select name="transmission" class="input" @required($needs('transmission'))>
+                <label class="label">{{ __('messages.transmission') }}@if($needs('transmission'))<span x-show="!forParts"> *</span>@endif</label>
+                <select name="transmission" class="input" @required($neededNow('transmission')) @if($needs('transmission')) :required="!forParts" @endif>
                     <option value="">—</option>
                     @foreach(\App\Support\ListingFields::TRANSMISSIONS as $value => $labelKey)
                         <option value="{{ $value }}" @selected(old('transmission', $listing->transmission) === $value)>{{ __('messages.'.$labelKey) }}</option>
@@ -454,7 +487,52 @@
     </div>
 
     <div data-step="2" x-show="step === 2" x-cloak class="space-y-4">
-    <section class="card p-4 sm:p-5" x-data="featurePicker(@js(array_map('strval', $selectedFeatures)))" @ad-draft.window="restoreDraft($event.detail.fields['features[]'])">
+    @if($canSellParts)
+    <section class="card p-4 sm:p-5" x-show="forParts" x-cloak x-data="partsPicker(@js($partStates))" @ad-draft.window="restoreDraft($event.detail.fields)">
+        <h2 class="section-title">{{ __('messages.form_step_parts') }}</h2>
+        <p class="mt-1 text-sm text-[var(--color-text-muted)]"><strong class="text-[var(--color-text)]">{{ __('messages.form_parts_all_on') }}</strong> {{ __('messages.form_parts_help') }}</p>
+        {{-- Switched off for a whole car, so that nothing about parts is sent. --}}
+        <fieldset :disabled="!forParts" @disabled(! $forParts)>
+            @foreach($partGroups as $group)
+                @php $codes = array_column($group['parts'], 'code'); @endphp
+                <div class="mt-5 flex items-center justify-between gap-3">
+                    <h3 class="text-sm font-bold">{{ $group['name'] }}</h3>
+                    <button type="button" class="link-action" @click="toggleGroup(@js($codes))" x-text="anyOn(@js($codes)) ? @js(__('messages.form_parts_remove_group')) : @js(__('messages.form_parts_add_group'))"></button>
+                </div>
+                <div class="part-tiles mt-2">
+                    @foreach($group['parts'] as $part)
+                        <div class="part-tile" :class="{ 'is-on': isOn('{{ $part['code'] }}'), 'is-sold': isSold('{{ $part['code'] }}') }">
+                            <input type="hidden" name="parts[{{ $part['code'] }}][state]" :value="items.{{ $part['code'] }}.state" value="{{ $partStates[$part['code']]['state'] }}">
+                            <button type="button" class="part-tile-main" @click="toggle('{{ $part['code'] }}')" :aria-pressed="isOn('{{ $part['code'] }}')">
+                                <x-part-icon :name="$part['icon']" class="h-6 w-6 shrink-0" />
+                                <span class="part-tile-name">{{ $part['name'] }}</span>
+                                <x-icon name="check" class="part-tile-check h-4 w-4" />
+                            </button>
+                            <div class="part-tile-price">
+                                <input
+                                    type="number"
+                                    name="parts[{{ $part['code'] }}][price]"
+                                    x-model="items.{{ $part['code'] }}.price"
+                                    x-show="isOn('{{ $part['code'] }}')"
+                                    :disabled="!isOn('{{ $part['code'] }}')"
+                                    min="1"
+                                    max="{{ CarParts::HIGHEST_PRICE }}"
+                                    step="1"
+                                    inputmode="numeric"
+                                    placeholder="{{ __('messages.pricing_negotiable') }}"
+                                    aria-label="{{ $part['name'] }}: {{ __('messages.price') }} (EUR)"
+                                >
+                                <span x-show="!isOn('{{ $part['code'] }}')" x-text="isSold('{{ $part['code'] }}') ? @js(__('messages.part_sold')) : @js(__('messages.part_missing'))"></span>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endforeach
+        </fieldset>
+        <p class="field-error mt-4" data-parts-error x-show="partsError" x-cloak x-text="partsError" role="alert"></p>
+    </section>
+    @endif
+    <section class="card p-4 sm:p-5" x-show="!forParts" x-data="featurePicker(@js(array_map('strval', $selectedFeatures)))" @ad-draft.window="restoreDraft($event.detail.fields['features[]'])">
         <h2 class="section-title">{{ __('messages.features') }}</h2>
         <h3 class="mt-4 mb-2 text-sm font-bold" id="popular-features">{{ __('messages.form_features_popular') }}</h3>
         <div class="flex flex-wrap gap-2" role="group" aria-labelledby="popular-features">
@@ -555,13 +633,14 @@
 
     <div data-step="3" x-show="step === 3" x-cloak class="space-y-4">
     <section class="card p-4 sm:p-5">
-        <h2 class="section-title">{{ __('messages.form_step_price') }}</h2>
-        <div class="mt-4 space-y-4" x-data="{ pricingType: @js($pricingType), price: @js((string) $priceInput), confirmed: @js($confirmed('confirm_price')) }">
+        <h2 class="section-title" x-text="forParts ? @js(__('messages.form_price_whole_car')) : @js(__('messages.form_step_price'))">{{ $forParts ? __('messages.form_price_whole_car') : __('messages.form_step_price') }}</h2>
+        <p class="mt-1 text-sm text-[var(--color-text-muted)]" x-show="forParts" @if(! $forParts) x-cloak @endif>{{ __('messages.form_price_whole_car_help') }}</p>
+        <div class="mt-4 space-y-4" @sell-as.window="pricingType = $event.detail && !price ? 'negotiable' : (pricingType === 'negotiable' && !price ? 'fixed' : pricingType)" x-data="{ pricingType: @js($pricingType), price: @js((string) $priceInput), confirmed: @js($confirmed('confirm_price')) }">
             <div>
                 <label class="label">{{ __('messages.pricing_type') }}</label>
                 <div class="location-switch segmented price-switch" role="radiogroup" aria-label="{{ __('messages.pricing_type') }}">
                     @foreach(['fixed' => 'pricing_priced', 'negotiable' => 'pricing_negotiable', 'auction' => 'pricing_auction'] as $type => $labelKey)
-                        <label>
+                        <label @if($type === 'auction') x-show="!forParts" @endif>
                             <input type="radio" name="pricing_type" value="{{ $type }}" x-model="pricingType" @checked($pricingType === $type)>
                             <span>{{ __('messages.'.$labelKey) }}</span>
                         </label>
@@ -600,7 +679,7 @@
                     </label>
                 </template>
             </div>
-            <p class="price-hint" x-show="similarPrice && pricingType === 'fixed'" x-cloak x-text="similarPrice" role="status"></p>
+            <p class="price-hint" x-show="similarPrice && pricingType === 'fixed' && !forParts" x-cloak x-text="similarPrice" role="status"></p>
         </div>
     </section>
 

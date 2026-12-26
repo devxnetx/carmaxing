@@ -425,6 +425,9 @@ Alpine.data('listingFormWizard', (config) => ({
     vinFilled: false,
     vinNote: '',
     restored: false,
+    forParts: config.forParts,
+    partsLabel: config.partsLabel,
+    partsError: '',
     drafting: false,
     draftTimer: null,
 
@@ -462,6 +465,18 @@ Alpine.data('listingFormWizard', (config) => ({
         this.findName();
         this.findSimilarPrice();
         this.saveDraftSoon();
+    },
+
+    /** One choice at the start decides which fields are needed and what the third step is about. */
+    sellAs(parts) {
+        this.forParts = parts;
+        this.partsError = '';
+        // The price step has its own component.
+        window.dispatchEvent(new CustomEvent('sell-as', { detail: parts }));
+        this.$nextTick(() => {
+            this.$root.querySelectorAll('[data-step="0"] [data-field-error]').forEach((note) => note.remove());
+            this.refresh();
+        });
     },
 
     /** The name buyers will see, put together as the seller fills in the form. */
@@ -548,6 +563,10 @@ Alpine.data('listingFormWizard', (config) => ({
 
     /** Writes values into the form, from an unfinished ad, a VIN or a picked modification. */
     applyFields(fields, photos = []) {
+        if (fields.for_parts !== undefined && this.fieldNamed('for_parts')) {
+            this.forParts = fields.for_parts === '1';
+        }
+
         Object.entries(fields).forEach(([name, value]) => {
             const field = Array.isArray(value) ? null : this.fieldNamed(name);
 
@@ -684,7 +703,7 @@ Alpine.data('listingFormWizard', (config) => ({
         this.gaps = [
             { name: 'photos', step: 1, missing: photos < good.photos, text: gapTexts.photos.replace(':count', photos) },
             { name: 'description', step: 3, missing: description.length < good.description, text: gapTexts.description },
-            { name: 'price', step: 3, missing: pricing === 'negotiable', text: gapTexts.price },
+            { name: 'price', step: 3, missing: pricing === 'negotiable' && !this.forParts, text: gapTexts.price },
             { name: 'vin', step: 0, missing: value('vin').trim().length < good.vin, text: gapTexts.vin },
         ].filter((gap) => gap.missing);
     },
@@ -804,7 +823,25 @@ Alpine.data('listingFormWizard', (config) => ({
             this.focusField(failed[0]);
         }
 
+        if (index === 2 && this.forParts && failed.length === 0) {
+            return this.partsAreLeft(report);
+        }
+
         return failed.length === 0;
+    },
+
+    partsAreLeft(report) {
+        const left = [...this.$root.querySelectorAll('[name^="parts["][name$="[state]"]')].some((field) => field.value !== 'missing');
+
+        if (report) {
+            this.partsError = left ? '' : config.partsMessage;
+
+            if (!left) {
+                this.$nextTick(() => this.$root.querySelector('[data-parts-error]').scrollIntoView({ behavior: 'smooth', block: 'center' }));
+            }
+        }
+
+        return left;
     },
 
     errorText(field) {
@@ -961,6 +998,52 @@ Alpine.data('listingPhotos', (existing) => ({
 
         this.items = files.map((file) => ({ kind: 'new', file, url: URL.createObjectURL(file), name: file.name }));
         this.syncFiles();
+    },
+}));
+
+/** The parts of a car for parts. All are for sale until the seller takes one off. */
+Alpine.data('partsPicker', (items) => ({
+    items,
+
+    isOn(code) {
+        return this.items[code].state === 'available';
+    },
+
+    isSold(code) {
+        return this.items[code].state === 'sold';
+    },
+
+    toggle(code) {
+        this.items[code].state = this.isOn(code) ? 'missing' : 'available';
+        this.changed();
+    },
+
+    anyOn(codes) {
+        return codes.some((code) => this.isOn(code));
+    },
+
+    /** A sold part stays sold, so that buyers still see it. */
+    toggleGroup(codes) {
+        const state = this.anyOn(codes) ? 'missing' : 'available';
+        codes.filter((code) => !this.isSold(code)).forEach((code) => {
+            this.items[code].state = state;
+        });
+        this.changed();
+    },
+
+    changed() {
+        this.partsError = '';
+        this.$dispatch('ad-changed');
+    },
+
+    restoreDraft(fields) {
+        Object.keys(this.items).forEach((code) => {
+            const state = fields[`parts[${code}][state]`];
+
+            if (state) {
+                this.items[code] = { state, price: fields[`parts[${code}][price]`] || '' };
+            }
+        });
     },
 }));
 
@@ -2640,3 +2723,8 @@ if (finishedDraft) {
 }
 
 Alpine.start();
+
+// The tabs scroll sideways on a phone, so the open one may start outside the screen.
+document.querySelectorAll('.market-tab.is-on').forEach((tab) => {
+    tab.parentElement.scrollLeft = tab.offsetLeft - tab.parentElement.offsetLeft - 16;
+});

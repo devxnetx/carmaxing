@@ -64,7 +64,9 @@ class CompanyController extends Controller
 
         $viewMode = request()->input('view', 'grid') === 'list' ? 'list' : 'grid';
 
-        return view('company.show', compact('company', 'listings', 'favoritedIds', 'brands', 'viewMode'));
+        $partsCount = Listing::query()->partsInMarket()->where('company_id', $company->id)->count();
+
+        return view('company.show', compact('company', 'listings', 'favoritedIds', 'brands', 'viewMode', 'partsCount'));
     }
 
     public function edit(): View

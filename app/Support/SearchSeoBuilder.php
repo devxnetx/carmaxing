@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Enums\SearchScope;
 use App\Models\Region;
 use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
+use App\Services\ListingSearchService;
 use App\Services\SearchFilterHelper;
 use App\Services\SearchMakeFilter;
 use App\Services\SearchModelFilter;
@@ -52,6 +54,7 @@ class SearchSeoBuilder
         $parts = array_values(array_filter([
             $this->vehicleLabel($request) ?? $this->pickedVehicles($request),
             is_string($request->input('q')) ? trim($request->input('q')) : null,
+            ...$this->partLabels($request),
             ...$this->optionLabels($request),
             $this->priceYearSuffix($request),
             $this->rangeLabel($request, 'mileage', __('messages.km')),
@@ -68,6 +71,23 @@ class SearchSeoBuilder
         return $parts !== []
             ? Str::limit(implode(' · ', $parts), 200)
             : __('messages.search_history_default_name');
+    }
+
+    /** @return list<string> */
+    private function partLabels(Request $request): array
+    {
+        if ($request->input('scope') !== SearchScope::Parts->value) {
+            return [];
+        }
+
+        $part = ListingSearchService::wantedPart($request);
+        $modification = $request->input('modification');
+
+        return array_values(array_filter([
+            __('messages.search_scope_parts'),
+            $part ? CarParts::name($part) : null,
+            is_string($modification) ? $modification : null,
+        ]));
     }
 
     /** @param  array<string, mixed>  $filters */

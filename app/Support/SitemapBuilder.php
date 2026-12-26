@@ -31,7 +31,7 @@ class SitemapBuilder
         }
 
         Listing::query()
-            ->inMarket()
+            ->onSale()
             // The address of a car ends with its id.
             ->select(['id', 'slug', 'updated_at'])
             ->orderByDesc('updated_at')

@@ -30,6 +30,7 @@ class ListingPersistenceService
         private ImageProcessor $imageProcessor,
         private ListingShowService $listingShow,
         private VehicleModifications $modifications,
+        private PartsForSale $partsForSale,
     ) {}
 
     public function persist(Listing $listing, Request $request, ?User $actingUser = null): Listing
@@ -56,10 +57,13 @@ class ListingPersistenceService
         ]);
 
         $this->confirmUnlikelyValues($listing, $request);
+        $this->partsForSale->check($listing, $request, $actingUser);
 
         $data = ListingFields::keepCustomNames($data);
         $data['vin'] = VinDuplicate::normalize($data['vin'] ?? null);
         $data = $this->withModification($listing, $data);
+        unset($data['parts']);
+        $data['for_parts'] = $this->partsForSale->wanted($listing, $request);
         $data['pricing_type'] = $this->resolvedPricingType($request);
         AuctionIdentity::assertUnchanged($listing, $data, priceMeansStart: true);
         $data = $this->applyPricingType($listing, $request, $data);
@@ -106,6 +110,7 @@ class ListingPersistenceService
         ListingPriceChange::record($listing, $previousPrice);
 
         $listing->features()->sync($data['features'] ?? []);
+        $this->partsForSale->save($listing, $request);
 
         $isNew = $listing->wasRecentlyCreated;
         $this->syncListingImages($listing, $request);
@@ -158,6 +163,8 @@ class ListingPersistenceService
      */
     public function rules(Request $request, Listing $listing): array
     {
+        $forParts = $this->partsForSale->wanted($listing, $request);
+
         return [
             'brand_id' => ['required', 'exists:vehicle_brands,id'],
             'model_id' => ['required', 'exists:vehicle_models,id', ListingFields::modelRule((int) $request->input('brand_id'))],
@@ -173,11 +180,11 @@ class ListingPersistenceService
             'currency' => ['required', 'in:EUR'],
             'price_negotiable' => ['boolean'],
             'year' => ['required', 'integer', 'min:1950', 'max:'.(date('Y') + 1)],
-            'mileage' => [Rule::requiredIf(AdFacts::required($listing, 'mileage')), 'nullable', 'integer', 'min:0', 'max:9999999'],
-            'fuel_type' => [Rule::requiredIf(AdFacts::required($listing, 'fuel_type')), ...ListingFields::rule(ListingFields::FUELS)],
+            'mileage' => [Rule::requiredIf(AdFacts::required($listing, 'mileage', $forParts)), 'nullable', 'integer', 'min:0', 'max:9999999'],
+            'fuel_type' => [Rule::requiredIf(AdFacts::required($listing, 'fuel_type', $forParts)), ...ListingFields::rule(ListingFields::FUELS)],
             'engine_power_hp' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'engine_displacement_cc' => ['nullable', 'integer', 'min:0', 'max:65535'],
-            'transmission' => [Rule::requiredIf(AdFacts::required($listing, 'transmission')), ...ListingFields::rule(ListingFields::TRANSMISSIONS)],
+            'transmission' => [Rule::requiredIf(AdFacts::required($listing, 'transmission', $forParts)), ...ListingFields::rule(ListingFields::TRANSMISSIONS)],
             'drivetrain' => ListingFields::rule(ListingFields::DRIVETRAINS),
             'body_type' => ListingFields::rule(ListingFields::BODIES),
             'color_exterior' => ['nullable', 'string', 'max:50'],
@@ -219,6 +226,7 @@ class ListingPersistenceService
             'remove_images.*' => ['integer', 'exists:listing_images,id'],
             'photo_order' => ['nullable', 'array', 'max:40'],
             'photo_order.*' => ['string', 'max:20'],
+            ...$this->partsForSale->rules($forParts),
         ];
     }
 

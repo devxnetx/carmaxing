@@ -26,6 +26,7 @@
         'vehicleTransmission' => $listing->transmission,
         'fuelType' => $listing->fuel_type,
         'driveWheelConfiguration' => $listing->drivetrain,
+        'itemCondition' => $listing->for_parts ? 'https://schema.org/DamagedCondition' : null,
         'bodyType' => $listing->body_type,
         'offers' => [
             '@type' => 'Offer',

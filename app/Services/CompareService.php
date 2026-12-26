@@ -75,6 +75,7 @@ class CompareService
         return Listing::query()
             ->with(['brand', 'model.parent', 'region', 'images', 'features.category', 'company', 'user', 'acceptedBid'])
             ->whereIn('id', $ids)
+            ->where('for_parts', false)
             ->whereIn('status', [ListingStatus::Published, ListingStatus::Archived, ListingStatus::Sold])
             ->get()
             ->reject(fn (Listing $listing) => $listing->sellerSuspended())

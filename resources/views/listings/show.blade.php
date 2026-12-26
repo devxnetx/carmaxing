@@ -4,12 +4,13 @@
     use App\Support\HtmlToPlainText;
     use App\Support\ListingPresenter;
 
+    $searchRoute = $listing->for_parts ? 'search.parts' : 'search';
     $descriptionText = HtmlToPlainText::sanitize($listing->description);
     $descriptionHtml = \App\Support\RichText::sanitize($listing->description);
 @endphp
 
 @section('title', __('messages.seo_listing_title', [
-    'vehicle' => $listing->composeDisplayTitle(),
+    'vehicle' => $listing->composeDisplayTitle().($listing->for_parts ? ' '.__('messages.for_parts_suffix') : ''),
     'app' => config('app.name'),
 ]))
 @section('meta_description', Str::limit(
@@ -30,8 +31,8 @@
 @push('jsonld')
     <x-seo.breadcrumb-jsonld :items="[
         ['name' => __('messages.home'), 'url' => route('home')],
-        ['name' => $listing->brandLabel(), 'url' => route('search', ['brand_id' => $listing->brand_id])],
-        ['name' => $listing->breadcrumbModelName(), 'url' => route('search', ['brand_id' => $listing->brand_id, 'model_id' => $listing->model_id])],
+        ['name' => $listing->brandLabel(), 'url' => route($searchRoute, ['brand_id' => $listing->brand_id])],
+        ['name' => $listing->breadcrumbModelName(), 'url' => route($searchRoute, ['brand_id' => $listing->brand_id, 'model_id' => $listing->model_id])],
         ['name' => $listing->breadcrumbAdName(), 'url' => route('listings.show', $listing)],
     ]" />
     <x-seo.listing-jsonld :listing="$listing" />
@@ -48,8 +49,8 @@
 
     <x-breadcrumbs class="listing-desktop-only no-print mb-4" :items="[
         ['name' => __('messages.home'), 'url' => route('home')],
-        ['name' => $listing->brandLabel(), 'url' => route('search', ['brand_id' => $listing->brand_id])],
-        ['name' => $listing->breadcrumbModelName(), 'url' => route('search', ['brand_id' => $listing->brand_id, 'model_id' => $listing->model_id])],
+        ['name' => $listing->brandLabel(), 'url' => route($searchRoute, ['brand_id' => $listing->brand_id])],
+        ['name' => $listing->breadcrumbModelName(), 'url' => route($searchRoute, ['brand_id' => $listing->brand_id, 'model_id' => $listing->model_id])],
         ['name' => $listing->breadcrumbAdName()],
     ]" />
 
@@ -181,6 +182,10 @@
                 ], fn ($value) => filled($value));
             @endphp
 
+            @if($listing->for_parts)
+                <x-listing-parts :listing="$listing" style="order:5" />
+            @endif
+
             <dl class="spec-tiles card" style="order:5">
                 @foreach($highlightSpecs as $label => $value)
                     <div>
@@ -278,7 +283,7 @@
             <div class="mb-4 flex items-center justify-between">
                 <h2 class="section-title">{{ __('messages.more_from_dealer') }}</h2>
                 @if($listing->company)
-                    <a href="{{ route('company.show', $listing->company) }}" class="link-action">{{ __('messages.all_listings') }}<x-icon name="chevron-right" class="h-4 w-4" /></a>
+                    <a href="{{ $listing->for_parts ? route('search.parts', ['company_id' => $listing->company_id]) : route('company.show', $listing->company) }}" class="link-action">{{ __('messages.all_listings') }}<x-icon name="chevron-right" class="h-4 w-4" /></a>
                 @endif
             </div>
             <div class="listing-cards-grid">

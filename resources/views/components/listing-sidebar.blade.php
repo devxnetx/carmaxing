@@ -6,7 +6,7 @@
     $isOwner = \App\Support\ActingProfile::managesListing(auth()->user(), $listing);
     $auctionBids = collect($auctionBids ?? []);
     $shownPrice = $listing->isAuction() ? $listing->currentPriceAmount() : (int) $listing->price;
-    $showLeasing = $listing->hasFixedPrice() && ! $listing->isAuction();
+    $showLeasing = ! $listing->for_parts && $listing->hasFixedPrice() && ! $listing->isAuction();
     $leasing = $showLeasing ? \App\Support\LeasingEstimate::opening($shownPrice) : null;
     $auctionInterval = $listing->isAuction()
         ? \App\Support\AppApi\ListingPayload::auctionPollIntervalFor($listing)
@@ -116,6 +116,9 @@
             @unless($isOwner)
                 <x-auction-countdown :listing="$listing" size="view" />
             @endunless
+            @if($listing->for_parts)
+                <div class="text-sm font-semibold text-[var(--color-text-muted)]">{{ __('messages.form_whole_car') }}</div>
+            @endif
             @if($listing->showsNegotiablePrice())
                 <div class="listing-price is-text">{{ __('messages.pricing_negotiable') }}</div>
             @else
@@ -259,12 +262,14 @@
                     <x-icon name="calculator" class="h-4 w-4" /> {{ __('messages.leasing') }}
                 </button>
             @endif
+            @unless($listing->for_parts)
             <div x-data="compareButton({{ $listing->id }}, '{{ route('compare.add', $listing) }}', '{{ route('compare.remove', $listing) }}')">
                 <button type="button" @click="toggle()" class="link-action" :aria-pressed="compared">
                     <x-icon name="compare" class="h-4 w-4" />
                     <span x-text="compared ? @js(__('messages.compare_remove')) : @js(__('messages.compare_add'))">{{ __('messages.compare_add') }}</span>
                 </button>
             </div>
+            @endunless
             @unless(\App\Support\ActingProfile::belongsToSeller(auth()->user(), $listing))
             <div x-data="favoriteButton('{{ route('listings.favorite', $listing) }}', {{ $isFavorited ? 'true' : 'false' }}, {{ auth()->check() ? 'true' : 'false' }}, '{{ route('login') }}')">
                 <button type="button" @click="toggle()" class="link-action" :aria-pressed="favorited">

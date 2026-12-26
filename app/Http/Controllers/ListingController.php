@@ -8,6 +8,7 @@ use App\Models\ListingImage;
 use App\Services\AdFormHelp;
 use App\Services\ListingPersistenceService;
 use App\Services\ListingShowService;
+use App\Services\PartsForSale;
 use App\Services\ProductEvents;
 use App\Services\RecentlyViewedService;
 use App\Services\VehicleModifications;
@@ -231,6 +232,15 @@ class ListingController extends Controller
         $listing->markSold($request->string('cancel_reason')->toString());
 
         return redirect()->route('dashboard')->with('success', __('messages.listing_sold'));
+    }
+
+    /** One part of a car for parts is sold, or is for sale again. */
+    public function markPart(Request $request, Listing $listing, string $part, PartsForSale $parts): RedirectResponse
+    {
+        abort_unless(ActingProfile::managesListing($request->user(), $listing), 403);
+        $parts->markSold($listing, $part, $request->boolean('sold'));
+
+        return redirect()->to(route('listings.show', $listing).'#parts');
     }
 
     private function authorizeListing(): void

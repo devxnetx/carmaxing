@@ -40,7 +40,11 @@
 
 <div class="results-toolbar">
     <p class="results-toolbar-count">
-        <strong>{{ number_format($total) }}</strong> {{ __('messages.results') }}
+        @if($slot->isNotEmpty())
+            {{ $slot }}
+        @else
+            <strong>{{ number_format($total) }}</strong> {{ __('messages.results') }}
+        @endif
     </p>
     <div class="results-toolbar-actions">
         @if($correctSearchUrl)
@@ -51,7 +55,7 @@
             </a>
         @endif
 
-        @if($showSaveSearch && in_array($scope, [SearchScope::Listings, SearchScope::Imports], true))
+        @if($showSaveSearch && in_array($scope, [SearchScope::Listings, SearchScope::Imports, SearchScope::Parts], true))
             @auth
                 <form method="POST" action="{{ route('saved-searches.store') }}">
                     @csrf

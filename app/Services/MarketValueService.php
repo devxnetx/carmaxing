@@ -59,6 +59,7 @@ class MarketValueService
     private function canBeDeal(Listing $listing): bool
     {
         return ! $listing->isAuction()
+            && ! $listing->for_parts
             && $listing->hasFixedPrice()
             && $listing->price > 0
             && $listing->year
@@ -86,7 +87,7 @@ class MarketValueService
     /** @return array{average: ?int, delta: ?int, sample_size: int}|null */
     public function estimate(Listing $listing): ?array
     {
-        if ($listing->price_on_request || ! $listing->price) {
+        if ($listing->for_parts || $listing->price_on_request || ! $listing->price) {
             return null;
         }
 

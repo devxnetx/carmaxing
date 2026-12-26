@@ -1,6 +1,7 @@
 @props(['listing', 'favorited' => false])
 
 <div class="listing-card-actions">
+    @unless($listing->for_parts)
     <div x-data="compareButton({{ $listing->id }}, '{{ route('compare.add', $listing) }}', '{{ route('compare.remove', $listing) }}')">
         <button
             type="button"
@@ -15,6 +16,7 @@
             <x-icon name="compare" class="h-4 w-4" />
         </button>
     </div>
+    @endunless
     <div x-data="favoriteButton('{{ route('listings.favorite', $listing) }}', {{ $favorited ? 'true' : 'false' }}, {{ auth()->check() ? 'true' : 'false' }}, '{{ route('login') }}')">
         <button
             type="button"

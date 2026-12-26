@@ -5,6 +5,7 @@
     $scopes = [
         'bg' => ['label' => __('messages.search_in_bg'), 'href' => route('search', ['location_type' => 'bg']), 'icon' => 'map-pin', 'count' => $counts->publishedBulgariaCount()],
         'auction' => ['label' => __('messages.search_auctions_short'), 'href' => route('search', ['pricing_type' => 'auction']), 'icon' => 'clock', 'count' => $counts->publishedAuctionCount()],
+        'parts' => ['label' => __('messages.search_scope_parts'), 'href' => route('search.parts'), 'icon' => 'cog', 'count' => $counts->publishedPartsCount()],
         'abroad' => ['label' => __('messages.location_abroad'), 'href' => route('search', ['location_type' => 'abroad']), 'icon' => 'globe', 'count' => $counts->publishedAbroadCount()],
         'dealers' => ['label' => __('messages.dealers_nav'), 'href' => route('dealers.index'), 'icon' => 'building', 'count' => \App\Models\Company::query()->count()],
     ];

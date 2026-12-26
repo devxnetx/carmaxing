@@ -109,7 +109,7 @@ class SavedSearchAlertService
         $query = $this->matching($savedSearch);
 
         [$endsAt, $query] = match ($this->scope($savedSearch)) {
-            SearchScope::Imports => [null, $query],
+            SearchScope::Imports, SearchScope::Parts => [null, $query],
             SearchScope::Auctions => ['ends_at', $query],
             SearchScope::Listings => [
                 'auction_ends_at',
@@ -136,7 +136,7 @@ class SavedSearchAlertService
      */
     private function publishedBetween(SavedSearch $savedSearch, Carbon $since, Carbon $until): Builder
     {
-        $column = $this->scope($savedSearch) === SearchScope::Listings ? 'first_published_at' : 'created_at';
+        $column = in_array($this->scope($savedSearch), [SearchScope::Listings, SearchScope::Parts], true) ? 'first_published_at' : 'created_at';
 
         return $this->matching($savedSearch)
             ->where($column, '>=', $since)
@@ -156,6 +156,7 @@ class SavedSearchAlertService
 
         return match ($scope) {
             SearchScope::Listings => $this->listingSearch->matching($request),
+            SearchScope::Parts => $this->listingSearch->matching($request, SearchScope::Parts),
             SearchScope::Imports => $this->importSearch->matching($request),
             SearchScope::Auctions => $this->tenderSearch->matching($request),
         };

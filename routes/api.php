@@ -94,6 +94,7 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:app'])->group(func
         Route::post('/my/listings/{id}/archive', [AppProfileController::class, 'archiveListing']);
         Route::post('/my/listings/{id}/sold', [AppProfileController::class, 'sellListing']);
         Route::post('/my/listings/{id}/publish', [AppProfileController::class, 'publishListing']);
+        Route::post('/my/listings/{id}/parts/{part}', [AppProfileController::class, 'markPart'])->whereNumber('id');
         Route::post('/my/listings/{id}/promote', [AppPromotionController::class, 'store']);
         Route::post('/my/listings/{id}/bump', [AppListingCommercialController::class, 'bump']);
         Route::post('/my/listings/{id}/renew', [AppListingCommercialController::class, 'renew']);

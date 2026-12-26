@@ -68,11 +68,12 @@ class MessageController extends Controller
         $data = $request->validate([
             'body' => ['nullable', 'string', 'max:4000'],
             'prompt' => ['nullable', 'in:interest,available,price'],
+            'part' => ['nullable', 'string'],
         ]);
 
         $body = trim((string) ($data['body'] ?? ''));
-        if ($body === '' && isset($data['prompt'])) {
-            $body = ListingChat::prompts()[$data['prompt']];
+        if ($body === '') {
+            $body = ListingChat::promptBody($listing, $data);
         }
 
         $conversation = $this->chat->start($request->user(), $listing, $body);

@@ -76,6 +76,15 @@ class CatalogCountService
         );
     }
 
+    public function publishedPartsCount(): int
+    {
+        return Cache::remember(
+            'catalog:counts:listings:parts',
+            $this->ttlSeconds(),
+            fn () => Listing::query()->partsInMarket()->count(),
+        );
+    }
+
     public function publishedAuctionCount(): int
     {
         return Cache::remember(
@@ -252,6 +261,7 @@ class CatalogCountService
     {
         $query = match ($scope) {
             SearchScope::Listings => Listing::query()->inMarket(),
+            SearchScope::Parts => Listing::query()->partsInMarket(),
             SearchScope::Imports => AuctionLot::query()->open(),
             SearchScope::Auctions => Tender::query()->active()->fromActiveSeller(),
         };
@@ -270,6 +280,7 @@ class CatalogCountService
     {
         $query = match ($scope) {
             SearchScope::Listings => Listing::query()->inMarket(),
+            SearchScope::Parts => Listing::query()->partsInMarket(),
             SearchScope::Imports => AuctionLot::query()->open(),
             SearchScope::Auctions => Tender::query()->active()->fromActiveSeller(),
         };

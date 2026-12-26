@@ -22,10 +22,18 @@ class AdFacts
 
     public const VIN_LENGTH = 17;
 
+    /** What a buyer of parts can do without. */
+    public const OPTIONAL_FOR_PARTS = ['mileage', 'transmission'];
+
     /** An older ad saved without the fact can still be edited, but nothing can be emptied. */
-    public static function required(Listing $listing, string $field): bool
+    public static function required(Listing $listing, string $field, bool $forParts = false): bool
     {
-        return ! $listing->exists || filled($listing->getAttribute($field));
+        if ($forParts && in_array($field, self::OPTIONAL_FOR_PARTS, true)) {
+            return false;
+        }
+
+        // A car for parts that becomes a whole car again needs everything.
+        return ! $listing->exists || ($listing->for_parts && ! $forParts) || filled($listing->getAttribute($field));
     }
 
     public static function photoRequired(Listing $listing): bool

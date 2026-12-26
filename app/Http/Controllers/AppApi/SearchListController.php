@@ -8,6 +8,7 @@ use App\Models\SavedSearch;
 use App\Models\SearchHistory;
 use App\Services\SavedSearches;
 use App\Services\SearchFilterHelper;
+use App\Support\AppApi\AppFeatures;
 use App\Support\AppApi\PublicUrl;
 use App\Support\SearchSeoBuilder;
 use Illuminate\Http\JsonResponse;
@@ -113,10 +114,18 @@ class SearchListController extends Controller
         unset($filters['scope']);
 
         return [
-            'query' => $scope === SearchScope::Listings
-                ? http_build_query($this->filterHelper->normalizeFilters($filters), '', '&', PHP_QUERY_RFC3986)
-                : null,
+            'query' => match (true) {
+                $scope === SearchScope::Listings => $this->query($filters),
+                $scope === SearchScope::Parts && AppFeatures::knowsParts() => $this->query(['for_parts' => 1, ...$filters]),
+                default => null,
+            },
             'web_url' => $webUrl,
         ];
+    }
+
+    /** @param  array<string, mixed>  $filters */
+    private function query(array $filters): string
+    {
+        return http_build_query($this->filterHelper->normalizeFilters($filters), '', '&', PHP_QUERY_RFC3986);
     }
 }

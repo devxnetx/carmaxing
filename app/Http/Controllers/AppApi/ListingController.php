@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\AppApi;
 
 use App\Enums\ListingStatus;
+use App\Enums\SearchScope;
 use App\Http\Controllers\Controller;
 use App\Mail\ListingInquiryMail;
 use App\Models\Listing;
@@ -48,15 +49,17 @@ class ListingController extends Controller
         }
 
         $perPage = min(max($request->integer('per_page', 20), 1), 50);
-        $page = $this->search->search($request, $perPage);
-        $pinned = $this->search->pinnedPromotions($request);
+        // Only versions that know the cars for parts ask for them.
+        $scope = $request->boolean('for_parts') ? SearchScope::Parts : SearchScope::Listings;
+        $page = $this->search->search($request, $perPage, $scope);
+        $pinned = $scope === SearchScope::Parts ? collect() : $this->search->pinnedPromotions($request);
 
         if ($request->integer('page', 1) <= 1) {
             $viewer = auth('sanctum')->user();
             app(ProductEvents::class)->record(ProductEvents::SEARCH, null, $viewer?->id, 'app');
 
             if ($viewer) {
-                app(SearchHistoryService::class)->record($viewer, $request);
+                app(SearchHistoryService::class)->record($viewer, $request, $scope);
             }
         }
         $pinned->each(fn (Listing $listing) => $listing->setAttribute('promotion_list_key', 'pin-'.$listing->id));
@@ -74,7 +77,13 @@ class ListingController extends Controller
             ];
         }
 
-        if ($page->total() === 0) {
+        if ($scope === SearchScope::Parts) {
+            $part = ListingSearchService::wantedPart($request);
+            $payload['data'] = $page->getCollection()->values()
+                ->map(fn (Listing $listing, int $index) => [...$payload['data'][$index], 'part' => $part ? ListingPayload::part($listing->parts->firstWhere('part', $part)) : null])
+                ->all();
+            $payload['meta']['modifications'] = $this->search->partModifications($request);
+        } elseif ($page->total() === 0) {
             $payload['wider'] = array_map(
                 fn (array $search) => ['key' => $search['key'], 'label' => $search['label'], 'count' => $search['count']],
                 app(WiderSearch::class)->suggestions($request),
@@ -95,6 +104,7 @@ class ListingController extends Controller
                 'listings as listings_count' => fn ($listings) => $listings->inMarket(),
             ]),
             'features.category',
+            'parts',
             'priceChanges',
             'company' => fn ($query) => $query->withCount([
                 'listings as listings_count' => fn ($listings) => $listings->inMarket(),
@@ -278,7 +288,7 @@ class ListingController extends Controller
     private function relatedCards(Listing $listing, string $kind): array
     {
         $query = Listing::query()
-            ->inMarket()
+            ->inMarketLike($listing)
             ->where('id', '!=', $listing->id)
             ->with(['brand', 'model', 'images', 'region'])
             ->latest('published_at')
@@ -315,6 +325,7 @@ class ListingController extends Controller
 
         $listing = Listing::query()
             ->published()
+            ->knownToApp()
             ->with($with)
             ->findOrFail($id);
 

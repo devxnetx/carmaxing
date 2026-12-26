@@ -25,6 +25,11 @@ class PromotionCheckout
             throw new PromotionCheckoutException('boost_not_published');
         }
 
+        // Paid ads are shown among the whole cars, where a car for parts never is.
+        if ($listing->for_parts) {
+            throw new PromotionCheckoutException('boost_not_for_parts');
+        }
+
         if ($listing->adExpired()) {
             throw new PromotionCheckoutException('listing_expired');
         }

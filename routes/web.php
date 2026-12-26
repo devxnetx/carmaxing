@@ -73,6 +73,7 @@ Route::get('/marka/{brand}/{model}', [CatalogPageController::class, 'model'])->n
 Route::get('/marka/{brand}', [CatalogPageController::class, 'brand'])->name('catalog.brand');
 Route::get('/search/form', [SearchController::class, 'form'])->name('search.form');
 Route::get('/search', [SearchController::class, 'index'])->name('search');
+Route::get('/search-parts', [SearchController::class, 'parts'])->name('search.parts');
 Route::get('/search/count', [SearchController::class, 'count'])->middleware('throttle:120,1,search-count')->name('search.count');
 Route::get('/search-imports', [SearchController::class, 'imports'])->name('search.imports');
 Route::get('/us-auctions/{lot:external_lot}', AuctionLotController::class)->name('us-auctions.show');
@@ -262,6 +263,10 @@ Route::post('/avtomobil/{listing}/messages', [MessageController::class, 'start']
     ->middleware(['auth', 'onboarding', 'throttle:seller-conversations'])
     ->where('listing', '.+-\d+')
     ->name('listings.messages.start');
+Route::post('/avtomobil/{listing}/parts/{part}', [ListingController::class, 'markPart'])
+    ->middleware('auth')
+    ->where('listing', '.+-\d+')
+    ->name('listings.parts.update');
 Route::post('/avtomobil/{listing}/contact', [ListingContactController::class, 'store'])
     ->middleware(['auth', 'throttle:listing-contacts'])
     ->where('listing', '.+-\d+')

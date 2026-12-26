@@ -118,6 +118,7 @@ class ListingShowService
                 'region',
                 'images',
                 'features.category',
+                'parts',
                 'user' => fn ($query) => $query->withCount([
                     'listings as listings_count' => fn ($q) => $q->inMarket(),
                 ]),
@@ -146,7 +147,7 @@ class ListingShowService
 
         $dealerListings = $listing->company_id
             ? Listing::query()
-                ->inMarket()
+                ->inMarketLike($listing)
                 ->where('company_id', $listing->company_id)
                 ->where('id', '!=', $listing->id)
                 ->with(['brand', 'model.parent', 'images', 'region', 'features', 'company', 'latestPriceChange'])
@@ -156,7 +157,7 @@ class ListingShowService
             : collect();
 
         $similar = Listing::query()
-            ->inMarket()
+            ->inMarketLike($listing)
             ->where('brand_id', $listing->brand_id)
             ->where('id', '!=', $listing->id)
             ->with(['brand', 'model.parent', 'images', 'region', 'features', 'company', 'latestPriceChange'])

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\SearchScope;
+use App\Models\Company;
 use App\Models\Region;
 use App\Models\VehicleBrand;
 use App\Services\AuctionLotSearchService;
@@ -33,9 +34,14 @@ class SearchController extends Controller
         private CatalogCountService $catalogCounts,
     ) {}
 
-    public function form(Request $request): View
+    public function form(Request $request): View|RedirectResponse
     {
         $scope = SearchScope::fromRequest($request->input('scope'));
+
+        // The cars for parts have their form above the results.
+        if ($scope === SearchScope::Parts) {
+            return redirect()->to($this->filterHelper->resultsUrlFromRequest($request, $scope));
+        }
 
         return view('search.form', $this->catalogViewData($request, $scope, extendedOpen: true));
     }
@@ -66,6 +72,12 @@ class SearchController extends Controller
         return $this->results($request, SearchScope::Auctions);
     }
 
+    /** Cars for parts, with a filter by part. */
+    public function parts(Request $request): View|RedirectResponse
+    {
+        return $this->results($request, SearchScope::Parts);
+    }
+
     private function results(Request $request, SearchScope $scope): View|RedirectResponse
     {
         if ($user = $request->user()) {
@@ -78,6 +90,7 @@ class SearchController extends Controller
             SearchScope::Listings => $this->listingResults($request, $data),
             SearchScope::Imports => $this->importResults($request, $data),
             SearchScope::Auctions => $this->auctionResults($request, $data),
+            SearchScope::Parts => $this->partsResults($request, $data),
         };
     }
 
@@ -116,6 +129,24 @@ class SearchController extends Controller
             'searchSeo' => $searchSeo,
             'viewMode' => $viewMode,
             'widerSearches' => $listings->isEmpty() ? app(WiderSearch::class)->suggestions($request) : [],
+        ]));
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function partsResults(Request $request, array $data): View|RedirectResponse
+    {
+        $listings = $this->listingSearch->search($request, scope: SearchScope::Parts);
+
+        if ($redirect = LastPage::redirect($listings)) {
+            return $redirect;
+        }
+
+        return view('search.parts', array_merge($data, [
+            'listings' => $listings,
+            'part' => ListingSearchService::wantedPart($request),
+            'modifications' => $this->listingSearch->partModifications($request),
+            'dealer' => $request->filled('company_id') ? Company::query()->find($request->integer('company_id')) : null,
+            'favoritedIds' => auth()->check() ? auth()->user()->favorites()->pluck('listing_id')->all() : [],
         ]));
     }
 
