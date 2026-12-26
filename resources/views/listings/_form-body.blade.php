@@ -72,9 +72,9 @@
             'original_url' => $image->path_original ? route('listings.photos.original', [$listing, $image]) : null,
         ])->all()
         : [];
-    $moreFields = ['doors', 'seats', 'euro_standard', 'registration_type', 'vin', 'condition', 'warranty_until', 'first_registration_date', 'wltp_consumption', 'battery_capacity_kwh', 'color_interior'];
+    $moreFields = ['doors', 'seats', 'euro_standard', 'registration_type', 'condition', 'warranty_until', 'first_registration_date', 'wltp_consumption', 'battery_capacity_kwh', 'color_interior'];
     $stepFields = [
-        0 => ['brand_id', 'model_id', 'custom_brand', 'custom_model', 'year', 'mileage', 'confirm_mileage', 'fuel_type', 'transmission', 'body_type', 'drivetrain', 'engine_power_hp', 'engine_displacement_cc'],
+        0 => ['vin', 'modification_id', 'brand_id', 'model_id', 'custom_brand', 'custom_model', 'year', 'mileage', 'confirm_mileage', 'fuel_type', 'transmission', 'body_type', 'drivetrain', 'engine_power_hp', 'engine_displacement_cc'],
         1 => ['images', 'photo_order', 'remove_images', 'color_exterior', 'video_url', 'vr_url'],
         2 => ['features', ...$moreFields],
         3 => ['price', 'confirm_price', 'pricing_type', 'currency', 'location_type', 'region_id', 'city', 'country_code', 'description', 'car_variant', 'title'],
@@ -111,6 +111,10 @@
         'startOverQuestion' => __('messages.form_draft_start_over_question'),
         // After a refused form the fields come back from the server, so only the photos are missing.
         'returned' => $errors->any() || session()->hasOldInput(),
+        'vin' => [
+            'url' => route('listings.vin'),
+            'texts' => __('messages.form_vin_answers'),
+        ],
         'similarPrice' => [
             'url' => route('listings.similar-price'),
             'text' => __('messages.form_similar_price'),
@@ -179,6 +183,7 @@
     class="listing-form space-y-4"
     x-data="listingFormWizard(@js($wizard))"
     @submit="submitForm($event)"
+    @fill-fields="applyFields($event.detail)"
 >
     @csrf
     @if($listing->exists) @method('PUT') @endif
@@ -206,6 +211,16 @@
     </div>
 
     <div data-step="0" x-show="step === 0" x-cloak class="space-y-4">
+    <section class="card p-4 sm:p-5">
+        <label class="label" for="ad-vin">{{ __('messages.form_vin_label') }}</label>
+        <div class="flex gap-2">
+            <input type="text" id="ad-vin" name="vin" class="input min-w-0 flex-1 uppercase" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" value="{{ old('vin', $listing->vin) }}" @input="vinNote = ''" @keydown.enter.prevent="readVin()">
+            <button type="button" class="btn-secondary shrink-0" @click="readVin()" :disabled="vinBusy" :aria-busy="vinBusy">{{ __('messages.form_vin_fill') }}</button>
+        </div>
+        <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.form_vin_help') }}</p>
+        <p class="mt-3" :class="vinFilled ? 'notice-good' : 'notice-info'" x-show="vinNote" x-cloak x-text="vinNote" role="status"></p>
+    </section>
+
     <section class="card p-4 sm:p-5">
         <h2 class="section-title">{{ __('messages.form_section_general') }}</h2>
         <div class="mt-4 space-y-4">
@@ -292,20 +307,41 @@
                 </select>
             </div>
             <div>
-                <label class="label">{{ __('messages.transmission') }}@if($needs('transmission')) *@endif</label>
-                <select name="transmission" class="input" @required($needs('transmission'))>
-                    <option value="">—</option>
-                    @foreach(\App\Support\ListingFields::TRANSMISSIONS as $value => $labelKey)
-                        <option value="{{ $value }}" @selected(old('transmission', $listing->transmission) === $value)>{{ __('messages.'.$labelKey) }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
                 <label class="label">{{ __('messages.body_type') }}</label>
                 <select name="body_type" class="input">
                     <option value="">—</option>
                     @foreach(\App\Support\ListingFields::BODIES as $value => $labelKey)
                         <option value="{{ $value }}" @selected(old('body_type', $listing->body_type) === $value)>{{ __('messages.'.$labelKey) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div
+                class="col-span-full"
+                x-data="modificationPicker(@js(route('listings.modifications')), @js((string) old('modification_id', $listing->modification_id)))"
+                @ad-draft.window="restoreDraft($event.detail.fields.modification_id)"
+                x-show="groups.length"
+                x-cloak
+            >
+                <label class="label" for="ad-modification">{{ __('messages.modification') }}</label>
+                <input type="hidden" name="modification_id" :value="picked" value="{{ old('modification_id', $listing->modification_id) }}">
+                <select id="ad-modification" class="input" x-model="picked" @change="$nextTick(() => fill())">
+                    <option value="">{{ __('messages.modification_unknown') }}</option>
+                    <template x-for="(group, index) in groups" :key="index">
+                        <optgroup :label="group.title || @js(__('messages.modification'))">
+                            <template x-for="item in group.items" :key="item.id">
+                                <option :value="String(item.id)" x-text="item.name" :selected="String(item.id) === picked"></option>
+                            </template>
+                        </optgroup>
+                    </template>
+                </select>
+                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.modification_help') }}</p>
+            </div>
+            <div>
+                <label class="label">{{ __('messages.transmission') }}@if($needs('transmission')) *@endif</label>
+                <select name="transmission" class="input" @required($needs('transmission'))>
+                    <option value="">—</option>
+                    @foreach(\App\Support\ListingFields::TRANSMISSIONS as $value => $labelKey)
+                        <option value="{{ $value }}" @selected(old('transmission', $listing->transmission) === $value)>{{ __('messages.'.$labelKey) }}</option>
                     @endforeach
                 </select>
             </div>
@@ -482,11 +518,6 @@
                     <option value="permanent" @selected(old('registration_type', $listing->registration_type) === 'permanent')>{{ __('messages.registration_permanent') }}</option>
                     <option value="temporary" @selected(old('registration_type', $listing->registration_type) === 'temporary')>{{ __('messages.registration_temporary') }}</option>
                 </select>
-            </div>
-            <div>
-                <label class="label">{{ __('messages.vin') }}</label>
-                <input type="text" name="vin" class="input" maxlength="17" value="{{ old('vin', $listing->vin) }}">
-                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.vin_help') }}</p>
             </div>
             <div>
                 <label class="label">{{ __('messages.wltp_consumption') }}</label>

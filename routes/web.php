@@ -189,6 +189,8 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
 
     Route::get('/listings/create', [ListingController::class, 'create'])->name('listings.create');
     Route::get('/listings/similar-price', [ListingController::class, 'similarPrice'])->middleware('throttle:60,1,similar-price')->name('listings.similar-price');
+    Route::get('/listings/modifications', [ListingController::class, 'modifications'])->middleware('throttle:60,1,modifications')->name('listings.modifications');
+    Route::post('/listings/vin', [ListingController::class, 'vin'])->middleware('throttle:15,1,vin')->name('listings.vin');
     Route::post('/listings', [ListingController::class, 'store'])->name('listings.store');
     Route::get('/listings/{listing:slug}/edit', [ListingController::class, 'edit'])->name('listings.edit');
     Route::put('/listings/{listing:slug}', [ListingController::class, 'update'])->name('listings.update');

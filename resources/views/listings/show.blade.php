@@ -165,6 +165,7 @@
                     __('messages.color') => \App\Support\CarColors::label($listing->color_exterior),
                 ];
                 $detailSpecs = array_filter([
+                    __('messages.modification') => $listing->modification_name,
                     __('messages.drivetrain') => ListingPresenter::drivetrainLabel($listing->drivetrain),
                     __('messages.body_type') => ListingPresenter::bodyLabel($listing->body_type),
                     __('messages.interior') => \App\Support\CarColors::label($listing->color_interior),

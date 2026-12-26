@@ -13,6 +13,8 @@ use App\Services\Emails\EmailPreferences;
 use App\Services\ListingAnalyticsService;
 use App\Services\ListingLifecycle;
 use App\Services\ListingPersistenceService;
+use App\Services\VehicleModifications;
+use App\Services\VinDecoder;
 use App\Services\VinDuplicate;
 use App\Support\ActingProfile;
 use App\Support\AppApi\ListingPayload;
@@ -33,6 +35,17 @@ class ProfileController extends Controller
     public function similarPrice(Request $request, AdFormHelp $help): JsonResponse
     {
         return response()->json(['data' => $help->similarPrice($request)]);
+    }
+
+    /** Reads the car from its VIN. The VIN is not in the address, so it stays out of logs. */
+    public function vin(Request $request, VinDecoder $decoder): JsonResponse
+    {
+        return response()->json(['data' => $decoder->decode((string) $request->string('vin'))]);
+    }
+
+    public function modifications(Request $request, VehicleModifications $modifications): JsonResponse
+    {
+        return response()->json(['data' => $modifications->forForm($request)]);
     }
 
     public function listings(Request $request): JsonResponse

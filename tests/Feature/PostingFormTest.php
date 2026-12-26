@@ -25,9 +25,9 @@ class PostingFormTest extends TestCase
         $this->seed(CatalogSeeder::class);
 
         $this->actingAs(User::factory()->create())->get(route('listings.create'))->assertOk()->assertSeeInOrder([
-            'data-step="0"', 'name="brand_id"', 'name="year"', 'name="fuel_type"', 'name="transmission"',
+            'data-step="0"', 'name="vin"', 'name="brand_id"', 'name="year"', 'name="fuel_type"', 'name="modification_id"', 'name="transmission"',
             'data-step="1"', 'name="images[]"', 'name="color_exterior"', 'name="video_url"',
-            'data-step="2"', 'name="features[]"', 'name="vin"', 'name="color_interior"',
+            'data-step="2"', 'name="features[]"', 'name="doors"', 'name="color_interior"',
             'data-step="3"', 'name="pricing_type"', 'name="price"', 'name="city"', 'name="description"', 'name="car_variant"',
         ], false);
     }

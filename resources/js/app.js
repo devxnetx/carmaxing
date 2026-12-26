@@ -421,6 +421,9 @@ Alpine.data('listingFormWizard', (config) => ({
     similarPrice: '',
     similarPriceFor: '',
     cityPicked: false,
+    vinBusy: false,
+    vinFilled: false,
+    vinNote: '',
     restored: false,
     drafting: false,
     draftTimer: null,
@@ -532,6 +535,19 @@ Alpine.data('listingFormWizard', (config) => ({
         const draft = await loadDraft(config.draftKey);
         const fields = config.returned ? {} : draft.fields || {};
 
+        this.applyFields(fields, draft.photos);
+
+        if (!config.returned && (draft.fields || draft.photos.length)) {
+            this.restored = true;
+            this.step = Math.min(draft.step, this.labels.length - 1);
+            this.done = this.labels.map((_, index) => index < this.step);
+        }
+
+        this.drafting = true;
+    },
+
+    /** Writes values into the form, from an unfinished ad, a VIN or a picked modification. */
+    applyFields(fields, photos = []) {
         Object.entries(fields).forEach(([name, value]) => {
             const field = Array.isArray(value) ? null : this.fieldNamed(name);
 
@@ -556,15 +572,49 @@ Alpine.data('listingFormWizard', (config) => ({
             field.dispatchEvent(new Event('change', { bubbles: true }));
         });
 
-        window.dispatchEvent(new CustomEvent('ad-draft', { detail: { fields, photos: draft.photos } }));
+        window.dispatchEvent(new CustomEvent('ad-draft', { detail: { fields, photos } }));
+    },
 
-        if (!config.returned && (draft.fields || draft.photos.length)) {
-            this.restored = true;
-            this.step = Math.min(draft.step, this.labels.length - 1);
-            this.done = this.labels.map((_, index) => index < this.step);
+    /** Fills in what the VIN says about the car. The seller checks it and picks the rest. */
+    async readVin() {
+        const { url, texts } = config.vin;
+        const vin = this.fieldNamed('vin').value.trim();
+
+        if (this.vinBusy || vin === '') {
+            return;
         }
 
-        this.drafting = true;
+        this.vinBusy = true;
+        this.vinNote = '';
+        let answer = { status: 'unavailable', name: '', fields: {} };
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                },
+                body: JSON.stringify({ vin }),
+            });
+
+            if (response.ok) {
+                answer = (await response.json()).data;
+            }
+        } catch {
+            // The seller fills in the form by hand.
+        } finally {
+            this.vinBusy = false;
+        }
+
+        // A title the seller has already typed stays.
+        const { car_variant: title, ...fields } = answer.fields;
+        const typedTitle = this.fieldNamed('car_variant').value.trim();
+
+        this.applyFields(title && !typedTitle ? { ...fields, car_variant: title } : fields);
+        this.vinFilled = answer.status === 'filled';
+        this.vinNote = texts[answer.status].replace(':name', answer.name || '');
     },
 
     saveDraftSoon() {
@@ -635,7 +685,7 @@ Alpine.data('listingFormWizard', (config) => ({
             { name: 'photos', step: 1, missing: photos < good.photos, text: gapTexts.photos.replace(':count', photos) },
             { name: 'description', step: 3, missing: description.length < good.description, text: gapTexts.description },
             { name: 'price', step: 3, missing: pricing === 'negotiable', text: gapTexts.price },
-            { name: 'vin', step: 2, missing: value('vin').trim().length < good.vin, text: gapTexts.vin },
+            { name: 'vin', step: 0, missing: value('vin').trim().length < good.vin, text: gapTexts.vin },
         ].filter((gap) => gap.missing);
     },
 
@@ -911,6 +961,95 @@ Alpine.data('listingPhotos', (existing) => ({
 
         this.items = files.map((file) => ({ kind: 'new', file, url: URL.createObjectURL(file), name: file.name }));
         this.syncFiles();
+    },
+}));
+
+/** The exact version of the car. The list is empty, and hidden, when we have none for this model and year. */
+Alpine.data('modificationPicker', (url, initial) => ({
+    picked: initial || '',
+    groups: [],
+    asked: '',
+
+    init() {
+        const form = this.$root.closest('form');
+
+        ['change', 'ad-changed'].forEach((name) => form.addEventListener(name, () => this.$nextTick(() => this.load(form))));
+        this.$nextTick(() => this.load(form));
+    },
+
+    async load(form) {
+        const model = form.querySelector('[name="model_id"]');
+
+        // The models of the brand are still on their way.
+        if (model.disabled && form.querySelector('[name="brand_id"]').value) {
+            return;
+        }
+
+        const query = new URLSearchParams();
+        ['model_id', 'year', 'fuel_type', 'body_type'].forEach((name) => {
+            const { value } = form.querySelector(`[name="${name}"]`);
+
+            if (value) {
+                query.set(name, value);
+            }
+        });
+        const asked = query.toString();
+
+        if (asked === this.asked) {
+            return;
+        }
+
+        this.asked = asked;
+        let groups = [];
+
+        if (query.has('model_id') && query.has('year')) {
+            try {
+                const response = await fetch(`${url}?${asked}`, { headers: { Accept: 'application/json' } });
+
+                if (!response.ok) {
+                    throw new Error(String(response.status));
+                }
+
+                groups = (await response.json()).data;
+            } catch {
+                // Asks again with the next change, and keeps what was picked.
+                if (this.asked === asked) {
+                    this.asked = '';
+                }
+
+                return;
+            }
+        }
+
+        if (this.asked !== asked) {
+            return;
+        }
+
+        this.groups = groups;
+
+        // While the car itself is still being filled in, nothing can be said about what was picked.
+        if (query.has('model_id') && query.has('year') && !this.itemPicked()) {
+            this.picked = '';
+        }
+    },
+
+    itemPicked() {
+        return this.groups.flatMap((group) => group.items).find((item) => String(item.id) === this.picked);
+    },
+
+    fill() {
+        const item = this.itemPicked();
+
+        if (item) {
+            // The form writes them, because from in here it can't see its other fields.
+            this.$dispatch('fill-fields', Object.fromEntries(Object.entries(item.facts).map(([name, value]) => [name, String(value)])));
+        }
+    },
+
+    restoreDraft(id) {
+        if (id !== undefined) {
+            this.picked = id;
+        }
     },
 }));
 

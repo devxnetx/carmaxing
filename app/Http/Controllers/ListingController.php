@@ -10,6 +10,8 @@ use App\Services\ListingPersistenceService;
 use App\Services\ListingShowService;
 use App\Services\ProductEvents;
 use App\Services\RecentlyViewedService;
+use App\Services\VehicleModifications;
+use App\Services\VinDecoder;
 use App\Services\VinDuplicate;
 use App\Support\ActingProfile;
 use App\Support\AppApi\ListingPayload;
@@ -127,6 +129,17 @@ class ListingController extends Controller
     public function similarPrice(Request $request, AdFormHelp $help): JsonResponse
     {
         return response()->json(['data' => $help->similarPrice($request)]);
+    }
+
+    /** Reads the car from its VIN. The VIN is not in the address, so it stays out of logs. */
+    public function vin(Request $request, VinDecoder $decoder): JsonResponse
+    {
+        return response()->json(['data' => $decoder->decode((string) $request->string('vin'))]);
+    }
+
+    public function modifications(Request $request, VehicleModifications $modifications): JsonResponse
+    {
+        return response()->json(['data' => $modifications->forForm($request)]);
     }
 
     public function store(Request $request)

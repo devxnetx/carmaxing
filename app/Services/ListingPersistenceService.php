@@ -6,6 +6,7 @@ use App\Models\Listing;
 use App\Models\ListingImage;
 use App\Models\ListingPriceChange;
 use App\Models\User;
+use App\Models\VehicleModification;
 use App\Support\ActingProfile;
 use App\Support\AdFacts;
 use App\Support\AuctionIdentity;
@@ -28,6 +29,7 @@ class ListingPersistenceService
         private ListingGeoService $listingGeo,
         private ImageProcessor $imageProcessor,
         private ListingShowService $listingShow,
+        private VehicleModifications $modifications,
     ) {}
 
     public function persist(Listing $listing, Request $request, ?User $actingUser = null): Listing
@@ -57,6 +59,7 @@ class ListingPersistenceService
 
         $data = ListingFields::keepCustomNames($data);
         $data['vin'] = VinDuplicate::normalize($data['vin'] ?? null);
+        $data = $this->withModification($listing, $data);
         $data['pricing_type'] = $this->resolvedPricingType($request);
         AuctionIdentity::assertUnchanged($listing, $data, priceMeansStart: true);
         $data = $this->applyPricingType($listing, $request, $data);
@@ -124,6 +127,33 @@ class ListingPersistenceService
     }
 
     /**
+     * Keeps the name and the generation with the ad. One of another car is dropped, not refused:
+     * the seller changed the car after picking it.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function withModification(Listing $listing, array $data): array
+    {
+        $sameCar = (int) $listing->model_id === (int) $data['model_id'] && (int) $listing->year === (int) $data['year'];
+
+        // An older app version doesn't send it, so what is saved stays.
+        if (! array_key_exists('modification_id', $data) && $sameCar) {
+            return $data;
+        }
+
+        $picked = filled($data['modification_id'] ?? null) ? VehicleModification::query()->find((int) $data['modification_id']) : null;
+        $picked = $this->modifications->fits($picked, (int) $data['model_id']) ? $picked : null;
+
+        return [
+            ...$data,
+            'modification_id' => $picked?->id,
+            'modification_name' => $picked?->name,
+            'generation' => $picked?->generation,
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function rules(Request $request, Listing $listing): array
@@ -133,6 +163,7 @@ class ListingPersistenceService
             'model_id' => ['required', 'exists:vehicle_models,id', ListingFields::modelRule((int) $request->input('brand_id'))],
             ...ListingFields::customNameRules($request),
             'car_variant' => ['nullable', 'string', 'max:120'],
+            'modification_id' => ['nullable', 'integer'],
             'ad_name' => ['nullable', 'string', 'max:160'],
             'title' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],

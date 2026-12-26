@@ -26,7 +26,7 @@ class Listing extends Model
     private static array $numberLocks = [];
 
     protected $fillable = [
-        'user_id', 'company_id', 'brand_id', 'model_id', 'custom_brand', 'custom_model', 'car_variant', 'ad_name', 'title', 'slug', 'description',
+        'user_id', 'company_id', 'brand_id', 'model_id', 'custom_brand', 'custom_model', 'car_variant', 'modification_id', 'modification_name', 'generation', 'ad_name', 'title', 'slug', 'description',
         'status', 'price', 'currency', 'price_negotiable', 'price_on_request', 'pricing_type',
         'auction_start_price', 'auction_ends_at', 'accepted_bid_id',
         'auction_ending_notified_at', 'auction_closed_notified_at', 'year', 'month', 'mileage',
