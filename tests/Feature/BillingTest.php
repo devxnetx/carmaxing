@@ -20,10 +20,12 @@ use App\Models\WalletTransaction;
 use App\Services\Accounting\AccountingPackage;
 use App\Services\Accounting\FiscalDocument;
 use App\Services\Accounting\VatTurnover;
+use App\Services\Accounting\WalletMovements;
 use App\Services\Wallet\StripeWalletCheckoutGateway;
 use App\Services\Wallet\WalletCheckoutGateway;
 use App\Services\Wallet\WalletLedger;
 use App\Services\Wallet\WalletRefundDesk;
+use App\Services\Wallet\WalletRefundService;
 use App\Services\Wallet\WalletTopupService;
 use DOMDocument;
 use DOMXPath;
@@ -408,6 +410,13 @@ class BillingTest extends TestCase
         $this->assertStringNotContainsString('T000000001', $real);
         $this->assertStringContainsString('T000000001', $fake);
         $this->assertSame(6000, app(VatTurnover::class)->current()['turnover']);
+
+        // A test invoice refunded after Stripe went live takes no real number and no real balance.
+        $note = app(WalletRefundService::class)->issue($test->fresh(), 5000, []);
+        $this->assertSame('T000000002', $note->number);
+        $this->assertSame('0000000002', $this->buy($user, '50')->number);
+        $row = app(WalletMovements::class)->between(now()->startOfMonth(), now()->addDay())->sole();
+        $this->assertSame([11000, 0, 11000], [$row['topup'], $row['refund'], $row['closing']]);
     }
 
     public function test_the_admin_sees_test_sales_while_stripe_is_in_test_mode(): void

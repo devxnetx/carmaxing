@@ -10,6 +10,7 @@ use Illuminate\Support\Collection;
 /**
  * What every customer had, added, spent and got back in a month.
  * The closing balance is money that was paid in but not used yet.
+ * Movements from Stripe test payments are left out.
  */
 class WalletMovements
 {
@@ -26,6 +27,7 @@ class WalletMovements
     {
         return WalletTransaction::query()
             ->with('user.company')
+            ->where('is_test', false)
             ->where('created_at', '<', $end)
             ->orderBy('id')
             ->get()

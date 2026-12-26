@@ -61,6 +61,10 @@ class AdCampaignReview
 
             $this->ledger->credit($owner, $refund, WalletTransaction::BANNER, (string) $locked->name, [
                 'ad_campaign_id' => $locked->id,
+                'is_test' => WalletTransaction::query()
+                    ->where('ad_campaign_id', $locked->id)
+                    ->where('direction', WalletTransaction::DEBIT)
+                    ->first()?->is_test,
             ]);
         });
     }

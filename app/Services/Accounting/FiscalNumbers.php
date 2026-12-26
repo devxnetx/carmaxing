@@ -11,10 +11,13 @@ use Illuminate\Support\Facades\DB;
  */
 class FiscalNumbers
 {
-    /** Next invoice or credit note number. Stripe test payments use their own row. */
-    public function next(): string
+    /**
+     * Next invoice or credit note number. Stripe test payments use their own row.
+     * A credit note says itself if its invoice was a test, because Stripe may be live by then.
+     */
+    public function next(?bool $test = null): string
     {
-        return CompanySetting::testMode()
+        return $test ?? CompanySetting::testMode()
             ? 'T'.$this->take('documents_test', 9)
             : $this->take('documents', 10);
     }

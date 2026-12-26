@@ -93,7 +93,7 @@ class WalletRefundService
             $created = CreditNote::query()->create([
                 'invoice_id' => $locked->id,
                 'user_id' => $locked->user_id,
-                'number' => $this->numbers->next(),
+                'number' => $this->numbers->next((bool) $locked->is_test),
                 'issue_date' => now()->timezone('Europe/Sofia')->toDateString(),
                 'issued_at' => now(),
                 'net_cents' => $net,
@@ -117,6 +117,7 @@ class WalletRefundService
                 $this->ledger->debitAllowingNegative($user, $net, WalletTransaction::REFUND, 'Кредитно известие '.$created->number, [
                     'invoice_id' => $locked->id,
                     'credit_note_id' => $created->id,
+                    'is_test' => (bool) $locked->is_test,
                 ]);
             }
 

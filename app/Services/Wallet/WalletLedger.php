@@ -2,6 +2,7 @@
 
 namespace App\Services\Wallet;
 
+use App\Models\CompanySetting;
 use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Services\Promotions\PromotionCheckoutException;
@@ -76,6 +77,7 @@ class WalletLedger
             'listing_id' => $links['listing_id'] ?? null,
             'listing_promotion_id' => $links['listing_promotion_id'] ?? null,
             'ad_campaign_id' => $links['ad_campaign_id'] ?? null,
+            'is_test' => $links['is_test'] ?? CompanySetting::testMode(),
             'created_at' => now(),
         ]);
     }

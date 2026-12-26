@@ -42,12 +42,14 @@ class WalletTransaction extends Model
         'listing_id',
         'listing_promotion_id',
         'ad_campaign_id',
+        'is_test',
         'created_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'is_test' => 'boolean',
             'created_at' => 'datetime',
         ];
     }
