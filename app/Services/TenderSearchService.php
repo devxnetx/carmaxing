@@ -52,7 +52,7 @@ class TenderSearchService
                     now('Europe/Sofia')->startOfDay()->utc(),
                     now('Europe/Sofia')->endOfDay()->utc(),
                 ]),
-            'past' => $query->where(function (Builder $builder) {
+            'past' => $query->where('status', '!=', TenderStatus::Cancelled)->where(function (Builder $builder) {
                 $builder
                     ->where('ends_at', '<=', now())
                     ->orWhereIn('status', [TenderStatus::Ended, TenderStatus::Awarded]);

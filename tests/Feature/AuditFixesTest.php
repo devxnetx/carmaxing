@@ -26,9 +26,12 @@ use App\Services\ListingBidService;
 use App\Services\ListingChat;
 use App\Services\ListingLifecycle;
 use App\Services\PlatformSettings;
+use App\Services\Tenders\TenderBidService;
+use App\Services\TenderSearchService;
 use App\Support\ActingProfile;
 use App\Support\AdSpot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -222,6 +225,25 @@ class AuditFixesTest extends TestCase
         app(AccountDeletion::class)->delete($first);
         $this->assertSame(1, (int) $open->fresh()->bid_count);
         $this->assertSame(1100, (int) $open->fresh()->current_high_bid_amount);
+    }
+
+    public function test_cancelled_auctions_are_not_past_auctions_and_one_auction_has_one_winner(): void
+    {
+        app(PlatformSettings::class)->setTendersEnabled(true);
+        $dealer = $this->dealer();
+        $past = ['ends_at' => now()->subHour()];
+        $ended = $this->tender($dealer, [...$past, 'status' => TenderStatus::Ended]);
+        $cancelled = $this->tender($dealer, [...$past, 'status' => TenderStatus::Cancelled]);
+        $this->assertSame([$ended->id], app(TenderSearchService::class)->search(Request::create('/', 'GET', ['tender_period' => 'past']))->pluck('id')->all());
+
+        $bid = TenderBid::query()->create(['tender_id' => $ended->id, 'user_id' => User::factory()->create()->id, 'amount' => 1100, 'status' => TenderBidStatus::Active]);
+        $this->actingAs($dealer);
+        // The second click still holds the auction as it was before the first one.
+        [$staleAuction, $staleBid] = [$ended->fresh(), $bid->fresh()];
+        app(TenderBidService::class)->award($ended->fresh(), $bid->fresh());
+        $this->assertThrows(fn () => app(TenderBidService::class)->award($staleAuction, $staleBid), ValidationException::class);
+        $this->assertSame(TenderStatus::Awarded, $ended->fresh()->status);
+        $this->assertSame(TenderStatus::Cancelled, $cancelled->fresh()->status);
     }
 
     // helpers

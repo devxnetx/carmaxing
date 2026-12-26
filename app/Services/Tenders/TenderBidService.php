@@ -224,6 +224,14 @@ class TenderBidService
 
         DB::transaction(function () use ($tender, $bid) {
             $locked = Tender::query()->lockForUpdate()->findOrFail($tender->id);
+            $bid = TenderBid::query()->lockForUpdate()->find($bid->id);
+
+            // Two clicks at once, or a bidder who deleted the account a moment ago.
+            if ($locked->status !== TenderStatus::Ended || ! $bid?->status->isActive()) {
+                throw ValidationException::withMessages([
+                    'bid' => __('tenders.invalid_bid'),
+                ]);
+            }
 
             TenderBid::query()
                 ->where('tender_id', $locked->id)
