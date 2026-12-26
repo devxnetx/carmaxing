@@ -69,7 +69,7 @@ class SearchController extends Controller
     private function results(Request $request, SearchScope $scope): View|RedirectResponse
     {
         if ($user = $request->user()) {
-            $this->searchHistory->record($user, $request);
+            $this->searchHistory->record($user, $request, $scope);
         }
 
         $data = $this->catalogViewData($request, $scope, extendedOpen: false);

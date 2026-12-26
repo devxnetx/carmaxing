@@ -26,6 +26,7 @@ use App\Services\ListingBidService;
 use App\Services\ListingChat;
 use App\Services\ListingLifecycle;
 use App\Services\PlatformSettings;
+use App\Services\SearchFilterHelper;
 use App\Services\Tenders\TenderBidService;
 use App\Services\TenderSearchService;
 use App\Support\ActingProfile;
@@ -244,6 +245,34 @@ class AuditFixesTest extends TestCase
         $this->assertThrows(fn () => app(TenderBidService::class)->award($staleAuction, $staleBid), ValidationException::class);
         $this->assertSame(TenderStatus::Awarded, $ended->fresh()->status);
         $this->assertSame(TenderStatus::Cancelled, $cancelled->fresh()->status);
+    }
+
+    public function test_the_history_reopens_the_same_kind_of_search(): void
+    {
+        app(PlatformSettings::class)->setTendersEnabled(true);
+        $person = User::factory()->create(['onboarding_completed_at' => now()]);
+        $this->actingAs($person)->get(route('search', ['year_from' => 2015]))->assertOk();
+        $this->get(route('search.auctions', ['year_from' => 2015]))->assertOk();
+        $this->get(route('search.auctions', ['year_from' => 2015]))->assertOk();
+
+        $urls = $person->searchHistories()->orderBy('id')->get()->map(fn ($entry) => app(SearchFilterHelper::class)->searchUrlFromFilters($entry->filters))->all();
+        $this->assertSame([route('search', ['year_from' => 2015]), route('search.auctions', ['year_from' => 2015])], $urls);
+
+        $rows = $this->actingAs($person, 'sanctum')->getJson('/api/app/search-history')->assertOk()->json('data');
+        $this->assertEqualsCanonicalizing(['year_from=2015', null], array_column($rows, 'query'));
+    }
+
+    public function test_the_auctions_tab_counts_only_running_auctions(): void
+    {
+        $seller = User::factory()->create();
+        $auction = ['pricing_type' => 'auction', 'auction_start_price' => 1000, 'price' => 1000];
+        $this->car($seller, [...$auction, 'auction_ends_at' => now()->addDay()]);
+        $this->car($seller, [...$auction, 'auction_ends_at' => now()->subDay()]);
+        $sold = $this->car($seller, [...$auction, 'auction_ends_at' => now()->addDay()]);
+        $bid = $sold->bids()->create(['user_id' => User::factory()->create()->id, 'amount' => 1100]);
+        $sold->forceFill(['accepted_bid_id' => $bid->id])->save();
+
+        $this->assertSame(1, app(CatalogCountService::class)->publishedAuctionCount());
     }
 
     // helpers

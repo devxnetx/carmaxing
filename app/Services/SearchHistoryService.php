@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\SearchScope;
 use App\Models\SearchHistory;
 use App\Models\User;
 use App\Support\SearchSeoBuilder;
@@ -14,12 +15,17 @@ class SearchHistoryService
         private SearchSeoBuilder $searchSeoBuilder,
     ) {}
 
-    public function record(User $user, Request $request): void
+    public function record(User $user, Request $request, SearchScope $scope = SearchScope::Listings): void
     {
         $filters = $this->filterHelper->filtersFromRequest($request);
 
         if ($filters === []) {
             return;
+        }
+
+        // A search among the ads stays without a scope, like the entries saved before.
+        if ($scope !== SearchScope::Listings) {
+            $filters['scope'] = $scope->value;
         }
 
         $hash = $this->filterHelper->filtersHash($filters);

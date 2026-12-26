@@ -108,7 +108,7 @@ class SearchListController extends Controller
      */
     private function target(array $filters): array
     {
-        $scope = SearchScope::fromRequest($filters['scope'] ?? null);
+        $scope = SearchScope::tryFrom((string) ($filters['scope'] ?? '')) ?? SearchScope::Listings;
         $webUrl = PublicUrl::page($this->filterHelper->searchUrlFromFilters($filters));
         unset($filters['scope']);
 

@@ -81,7 +81,12 @@ class CatalogCountService
         return Cache::remember(
             'catalog:counts:listings:auctions',
             $this->ttlSeconds(),
-            fn () => Listing::query()->inMarket()->where('pricing_type', 'auction')->count(),
+            fn () => Listing::query()
+                ->inMarket()
+                ->where('pricing_type', 'auction')
+                ->whereNull('accepted_bid_id')
+                ->where('auction_ends_at', '>', now())
+                ->count(),
         );
     }
 

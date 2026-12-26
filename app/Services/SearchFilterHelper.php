@@ -159,7 +159,8 @@ class SearchFilterHelper
     public function searchUrlFromFilters(array $filters, ?SearchScope $scope = null): string
     {
         $filters = $this->normalizeFilters($filters);
-        $scope ??= SearchScope::fromRequest($filters['scope'] ?? null);
+        // A saved import search still opens the imports, also while that tab is hidden.
+        $scope ??= SearchScope::tryFrom((string) ($filters['scope'] ?? '')) ?? SearchScope::Listings;
         unset($filters['scope']);
 
         if ($filters === []) {
