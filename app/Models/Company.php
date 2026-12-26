@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\GeoCatalog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -56,6 +57,19 @@ class Company extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Suspended itself, or owned by a suspended person. Its page and its place in the lists are hidden, the same as its ads. */
+    public function isHidden(): bool
+    {
+        return $this->isSuspended() || $this->user?->isSuspended();
+    }
+
+    /** @param  Builder<Company>  $query */
+    public function scopeVisible(Builder $query): Builder
+    {
+        return $query->whereNull('suspended_at')
+            ->whereDoesntHave('user', fn (Builder $owner) => $owner->whereNotNull('suspended_at'));
     }
 
     public function isSuspended(): bool

@@ -350,8 +350,12 @@
                     <option value="negotiable" @selected($pricingType === 'negotiable')>{{ __('messages.pricing_negotiable') }}</option>
                     <option value="auction" @selected($pricingType === 'auction')>{{ __('messages.pricing_auction') }}</option>
                 </select>
+                @unless($listing->exists && $listing->auctionCanRestart())
                 <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]" x-show="pricingType === 'auction'" @if($pricingType !== 'auction') x-cloak @endif>{{ __('messages.auction_length_note') }}</p>
-                @if($listing->exists && $listing->bids()->exists())
+                @endunless
+                @if($listing->exists && $listing->auctionCanRestart())
+                    <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.auction_over_form') }}</p>
+                @elseif($listing->exists && $listing->bids()->exists())
                     <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.auction_locked') }}</p>
                 @endif
             </div>

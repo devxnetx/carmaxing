@@ -57,6 +57,7 @@ class ListingShowService
             'auction_start_price',
             'auction_ends_at',
             'accepted_bid_id',
+            'expires_at',
         ]);
 
         if (! $fresh) {
@@ -72,6 +73,7 @@ class ListingShowService
             'auction_start_price',
             'auction_ends_at',
             'accepted_bid_id',
+            'expires_at',
         ] as $attribute) {
             $listing->setAttribute($attribute, $fresh->getAttribute($attribute));
         }

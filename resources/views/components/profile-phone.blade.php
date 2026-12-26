@@ -44,7 +44,7 @@
         $rows[] = ['href' => route('company.edit'), 'icon' => 'building', 'label' => __('messages.company_profile'), 'badge' => 0];
         $rows[] = ['href' => route('company.staff'), 'icon' => 'user', 'label' => __('messages.staff'), 'badge' => 0];
     }
-    if ($dealer) {
+    if ($dealer && ! $dealer->isHidden()) {
         $rows[] = ['href' => route('company.show', $dealer), 'icon' => 'store', 'label' => __('messages.public_dealer_page'), 'badge' => 0];
     }
     if ($canTopUp) {

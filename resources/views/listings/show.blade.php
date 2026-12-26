@@ -21,7 +21,7 @@
 @section('meta_image_alt', $listing->composeDisplayTitle())
 @section('meta_type', 'article')
 
-@if($listing->status->isInactive())
+@if($listing->status->isInactive() || $listing->adExpired())
     @push('meta')
         <meta name="robots" content="noindex, nofollow">
     @endpush
@@ -55,6 +55,10 @@
     @if($listing->status->isInactive())
         <div class="no-print notice-warn mb-4">
             {{ __('messages.listing_archived_banner') }}
+        </div>
+    @elseif($listing->adExpired())
+        <div class="no-print notice-warn mb-4">
+            {{ __(\App\Support\ActingProfile::managesListing(auth()->user(), $listing) ? 'messages.listing_expired' : 'messages.ad_expired_notice') }}
         </div>
     @endif
 

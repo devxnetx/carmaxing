@@ -4,15 +4,23 @@ namespace Tests\Feature;
 
 use App\Enums\TenderBidStatus;
 use App\Enums\TenderStatus;
+use App\Mail\TenderBidLeadsMail;
+use App\Models\Company;
+use App\Models\CompanyMember;
+use App\Models\Region;
 use App\Models\Role;
 use App\Models\Tender;
 use App\Models\User;
-use App\Models\Region;
 use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
 use App\Services\PlatformSettings;
+use App\Services\Tenders\TenderBidService;
 use App\Services\Tenders\TenderLifecycleService;
+use App\Services\TenderSearchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class TenderTest extends TestCase
@@ -123,6 +131,13 @@ class TenderTest extends TestCase
             ->deleteJson(route('tenders.bids.destroy', [$tender, $leadingBid]))
             ->assertOk();
 
+        // The lower bid leads again, so A has to withdraw it to bid less.
+        $this->assertSame(5100, $tender->fresh()->current_high_bid_amount);
+        $this->actingAs($bidderA)
+            ->deleteJson(route('tenders.bids.destroy', [$tender, $tender->bids()->where('amount', 5100)->first()]))
+            ->assertOk()
+            ->assertJsonPath('state.current_high_bid', null);
+
         $response = $this->actingAs($bidderA)
             ->postJson(route('tenders.bids.store', $tender), ['amount' => 5000])
             ->assertOk();
@@ -134,7 +149,7 @@ class TenderTest extends TestCase
         $this->assertSame(5000, collect($state['bid_ranking'])->firstWhere('is_yours', true)['amount']);
         $this->assertTrue(collect($state['bid_history'])->firstWhere('is_leader', true)['is_leader']);
         $this->assertSame(5000, collect($state['bid_history'])->firstWhere('is_leader', true)['amount']);
-        $this->assertFalse(collect($state['bid_history'])->firstWhere('amount', 5100)['is_leader']);
+        $this->assertNull(collect($state['bid_history'])->firstWhere('amount', 5100));
     }
 
     public function test_ranking_includes_outbid_runners_up(): void
@@ -164,14 +179,14 @@ class TenderTest extends TestCase
             ->assertOk();
 
         $this->actingAs($leader)
-            ->postJson(route('tenders.bids.store', $tender), ['amount' => 5000])
+            ->postJson(route('tenders.bids.store', $tender), ['amount' => 5300])
             ->assertOk();
 
         $response = $this->getJson(route('tenders.state', $tender));
 
         $response->assertOk()
             ->assertJsonCount(2, 'bid_ranking')
-            ->assertJsonPath('bid_ranking.0.amount', 5000)
+            ->assertJsonPath('bid_ranking.0.amount', 5300)
             ->assertJsonPath('bid_ranking.0.is_leader', true)
             ->assertJsonPath('bid_ranking.1.amount', 5200)
             ->assertJsonPath('bid_ranking.1.is_leader', false);
@@ -249,8 +264,8 @@ class TenderTest extends TestCase
         $another = User::factory()->create();
         $another->forceFill(['tender_rules_accepted_at' => now(), 'tender_rules_version' => '1'])->save();
 
-        $this->expectException(\Illuminate\Validation\ValidationException::class);
-        app(\App\Services\Tenders\TenderBidService::class)->place($tender->fresh(), $another, 5050);
+        $this->expectException(ValidationException::class);
+        app(TenderBidService::class)->place($tender->fresh(), $another, 5050);
     }
 
     public function test_bid_requires_accepted_rules(): void
@@ -266,9 +281,9 @@ class TenderTest extends TestCase
             'tender_rules_version' => null,
         ])->save();
 
-        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->expectException(ValidationException::class);
 
-        app(\App\Services\Tenders\TenderBidService::class)->place($tender, $bidder, 5000);
+        app(TenderBidService::class)->place($tender, $bidder, 5000);
     }
 
     public function test_seller_sees_bidder_details_on_manage_page(): void
@@ -323,6 +338,75 @@ class TenderTest extends TestCase
             ->assertRedirect(route('my.tenders.manage', $tender));
 
         $this->assertSame(TenderStatus::Awarded, $tender->fresh()->status);
+    }
+
+    public function test_the_next_highest_bid_leads_when_the_leader_withdraws(): void
+    {
+        Mail::fake();
+        $this->enableTenders();
+        [$first, $second, $third] = User::factory()->count(3)->create()->all();
+        $tender = $this->createTenderFor(User::factory()->create());
+
+        foreach ([[$first, 5000], [$second, 5100], [$first, 5200], [$third, 5300]] as [$bidder, $amount]) {
+            $this->actingAs($bidder)->post(route('tenders.accept-rules'));
+            $this->actingAs($bidder)->postJson(route('tenders.bids.store', $tender), ['amount' => $amount])->assertOk();
+        }
+
+        $this->withdraw($tender, $third)->assertJsonPath('state.current_high_bid', 5200);
+        Mail::assertSent(TenderBidLeadsMail::class, fn (TenderBidLeadsMail $mail) => $mail->hasTo($first->email) && str_contains($mail->render(), '5,200'));
+
+        // The older bid of 5000 doesn't come back for someone who withdrew.
+        $this->withdraw($tender, $first)->assertJsonPath('state.current_high_bid', 5100);
+        $this->assertSame(TenderBidStatus::Outbid, $tender->bids()->where('amount', 5000)->first()->status);
+
+        $this->travel(8)->days();
+        app(TenderLifecycleService::class)->closeExpired();
+        $this->actingAs($tender->user);
+        app(TenderBidService::class)->award($tender->fresh(), $tender->bids()->where('amount', 5100)->first());
+        $this->assertSame(TenderStatus::Awarded, $tender->fresh()->status);
+    }
+
+    public function test_staff_cannot_bid_on_the_auction_of_their_company(): void
+    {
+        $this->enableTenders();
+        $owner = User::factory()->create();
+        $staff = User::factory()->create();
+        $company = Company::query()->create(['user_id' => $owner->id, 'name' => 'Tender house', 'slug' => 'tender-house']);
+        CompanyMember::query()->create(['company_id' => $company->id, 'user_id' => $staff->id, 'email' => $staff->email, 'status' => CompanyMember::ACCEPTED]);
+        $tender = $this->createTenderFor($owner, ['company_id' => $company->id]);
+
+        $this->actingAs($staff)->post(route('tenders.accept-rules'));
+        $this->actingAs($staff)->postJson(route('tenders.bids.store', $tender), ['amount' => 5000])->assertJsonValidationErrors('amount');
+        $this->actingAs($staff)->get(route('tenders.show', $tender))->assertOk()->assertDontSee(route('my.tenders.manage', $tender));
+        $this->assertSame(0, $tender->bids()->count());
+    }
+
+    public function test_the_auction_search_uses_the_filters(): void
+    {
+        $this->enableTenders();
+        $seller = User::factory()->create();
+        $bmw = $this->createTenderFor($seller, ['mileage' => 90000, 'fuel_type' => 'diesel', 'current_high_bid_amount' => 9000]);
+        $brand = VehicleBrand::query()->create(['name' => 'Audi', 'slug' => 'audi', 'sort_order' => 2]);
+        $model = VehicleModel::query()->create(['brand_id' => $brand->id, 'name' => 'A4', 'slug' => 'a4', 'type' => 'model', 'sort_order' => 1]);
+        $audi = $this->createTenderFor($seller, ['brand_id' => $brand->id, 'model_id' => $model->id, 'year' => 2012, 'mileage' => 200000, 'fuel_type' => 'petrol', 'transmission' => 'manual', 'city' => 'Varna']);
+
+        foreach ([
+            ['brand_ids' => [$brand->id]], ['model_ids' => [$model->id]], ['brand_id' => $brand->id], ['year_to' => 2015], ['mileage_from' => 100000],
+            ['price_to' => 6000], ['fuel_type' => ['petrol']], ['transmission' => 'manual'], ['city' => 'Varna'], ['q' => 'audi a4'],
+        ] as $filters) {
+            $found = app(TenderSearchService::class)->matching(Request::create('/', 'GET', $filters))->pluck('id')->all();
+            $this->assertSame([$audi->id], $found, json_encode($filters));
+        }
+
+        $found = app(TenderSearchService::class)->matching(Request::create('/', 'GET', ['price_from' => 8000]))->pluck('id')->all();
+        $this->assertSame([$bmw->id], $found);
+    }
+
+    private function withdraw(Tender $tender, User $bidder)
+    {
+        $bid = $tender->bids()->where('user_id', $bidder->id)->where('status', TenderBidStatus::Active)->firstOrFail();
+
+        return $this->actingAs($bidder)->deleteJson(route('tenders.bids.destroy', [$tender, $bid]))->assertOk();
     }
 
     private function enableTenders(): void

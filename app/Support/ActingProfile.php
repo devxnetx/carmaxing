@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Company;
 use App\Models\CompanyMember;
 use App\Models\Listing;
+use App\Models\Tender;
 use App\Models\User;
 use App\Support\AppApi\PublicUrl;
 use Illuminate\Http\Request;
@@ -155,7 +156,7 @@ class ActingProfile
         return (int) $listing->user_id === (int) $actor->id && $listing->company_id === null;
     }
 
-    public static function belongsToSeller(?User $user, Listing $listing): bool
+    public static function belongsToSeller(?User $user, Listing|Tender $listing): bool
     {
         if (! $user) {
             return false;

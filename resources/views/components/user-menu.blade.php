@@ -221,7 +221,7 @@
                     <x-icon name="user" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.staff') }}
                 </a>
             @endif
-            @if($dealer)
+            @if($dealer && ! $dealer->isHidden())
                 <a href="{{ route('company.show', $dealer) }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-3)]" role="menuitem">
                     <x-icon name="store" class="h-4 w-4 text-[var(--color-text-muted)]" />{{ __('messages.public_dealer_page') }}
                 </a>

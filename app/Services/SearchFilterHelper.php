@@ -17,7 +17,7 @@ class SearchFilterHelper
     ];
 
     private const UI_KEYS = [
-        'page', 'sort', 'view', 'scope',
+        'page', 'per_page', 'sort', 'view', 'scope',
     ];
 
     private const EXTENDED_KEYS = [

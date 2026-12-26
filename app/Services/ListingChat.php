@@ -74,6 +74,10 @@ class ListingChat
             throw ValidationException::withMessages(['body' => __('messages.chat_sold')]);
         }
 
+        if (! $listing->acceptsContact() && ! $listing->chatWith($buyer)) {
+            throw ValidationException::withMessages(['body' => __('messages.ad_expired_notice')]);
+        }
+
         return DB::transaction(function () use ($buyer, $listing, $body, $files) {
             $conversation = Conversation::query()->firstOrCreate(
                 ['listing_id' => $listing->id, 'buyer_id' => $buyer->id],

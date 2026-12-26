@@ -25,13 +25,15 @@ class CompanyController extends Controller
 
     public function phone(Company $company): JsonResponse
     {
-        abort_if($company->isSuspended(), 404);
+        abort_if($company->isHidden(), 404);
 
         return PhoneReveal::response($company->phone);
     }
 
     public function show(Company $company): View
     {
+        abort_if($company->isHidden() && ! auth()->user()?->isAdmin(), 404);
+
         $brandIds = Listing::query()
             ->inMarket()
             ->where('company_id', $company->id)

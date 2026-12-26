@@ -388,19 +388,19 @@ class ListingAuctionTest extends TestCase
         });
 
         $this->assertSame(
-            'The auction for :vehicle has ended. You can still accept an offer. Continuing the auction later is a paid service from your balance.',
+            'The auction for :vehicle has ended. You can still accept an offer. You can also start the auction again without the old offers, or choose another kind of price.',
             trans('messages.auction_mail_closed_seller', [], 'en'),
         );
         $this->assertSame(
-            'Търгът за :vehicle приключи. Все още можете да приемете оферта. Продължаването на търга по-късно е платена услуга от баланса.',
+            'Търгът за :vehicle приключи. Все още можете да приемете оферта. Можете и да пуснете търга отново без старите оферти или да изберете друг вид цена.',
             trans('messages.auction_mail_closed_seller', [], 'bg'),
         );
         $this->assertSame(
-            'The auction has ended. You can still accept an offer. Continuing it later is a paid service from your balance.',
+            'The auction has ended. You can still accept an offer, or start the auction again without the old offers.',
             trans('messages.auction_closed_seller', [], 'en'),
         );
         $this->assertSame(
-            'Търгът приключи. Все още можете да приемете оферта. Продължаването му по-късно е платена услуга от баланса.',
+            'Търгът приключи. Все още можете да приемете оферта или да пуснете търга отново без старите оферти.',
             trans('messages.auction_closed_seller', [], 'bg'),
         );
     }

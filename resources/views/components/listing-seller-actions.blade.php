@@ -3,12 +3,16 @@
 @php
     use App\Services\ListingChat;
 
-    $phone = $listing->status === \App\Enums\ListingStatus::Published && filled($listing->contactPhone());
+    $open = $listing->acceptsContact();
+    $phone = $open && filled($listing->contactPhone());
     $loggedIn = auth()->check();
     $owns = $loggedIn && \App\Support\ActingProfile::belongsToSeller(auth()->user(), $listing);
     $loginUrl = route('login', ['redirect' => url()->current()]);
     $sellerName = $listing->company?->name ?: __('messages.private_seller');
+    $chat = $open ? null : $listing->chatWith(auth()->user());
 @endphp
+
+@if($open || $owns || $chat)
 
 <div @class([
     'grid gap-2' => $wide,
@@ -19,6 +23,11 @@
         <a href="{{ route('messages.index', ['listing' => $listing->id]) }}" @class(['btn-primary w-full', 'sm:w-auto' => ! $wide])>
             <x-icon name="send" class="h-4 w-4" />
             {{ __('messages.seller_message') }}
+        </a>
+    @elseif($chat)
+        <a href="{{ route('messages.show', $chat) }}" @class(['btn-primary w-full', 'sm:w-auto' => ! $wide])>
+            <x-icon name="send" class="h-4 w-4" />
+            {{ __('messages.open_chat') }}
         </a>
     @elseif(! $loggedIn)
         <a href="{{ $loginUrl }}" @class(['btn-primary w-full', 'sm:w-auto' => ! $wide])>
@@ -39,7 +48,7 @@
         />
     @endif
 
-    @if($loggedIn && ! $owns)
+    @if($open && $loggedIn && ! $owns)
         <template x-teleport="body">
             <div
                 x-show="chatOpen"
@@ -58,23 +67,20 @@
                     </button>
                     <h2 class="pr-8 text-lg font-semibold">{{ __('messages.message_to', ['name' => $sellerName]) }}</h2>
                     <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ $listing->vehicleName() }}</p>
-                    @if($listing->status?->value === 'sold')
-                        <p class="mt-4 text-sm text-[var(--color-text-muted)]">{{ __('messages.chat_sold') }}</p>
-                    @else
-                        <form method="POST" action="{{ route('listings.messages.start', $listing) }}" class="mt-4 space-y-3">
-                            @csrf
-                            <div class="flex flex-col gap-2">
-                                @foreach(ListingChat::prompts() as $prompt => $label)
-                                    <button type="submit" name="prompt" value="{{ $prompt }}" class="btn-secondary w-full justify-start text-sm">{{ $label }}</button>
-                                @endforeach
-                            </div>
-                            <p class="text-sm text-[var(--color-text-muted)]">{{ __('messages.write_own') }}</p>
-                            <textarea name="body" rows="3" class="input" maxlength="4000" placeholder="{{ __('messages.chat_placeholder') }}"></textarea>
-                            <button class="btn-primary w-full" type="submit">{{ __('messages.send_message') }}</button>
-                        </form>
-                    @endif
+                    <form method="POST" action="{{ route('listings.messages.start', $listing) }}" class="mt-4 space-y-3">
+                        @csrf
+                        <div class="flex flex-col gap-2">
+                            @foreach(ListingChat::prompts() as $prompt => $label)
+                                <button type="submit" name="prompt" value="{{ $prompt }}" class="btn-secondary w-full justify-start text-sm">{{ $label }}</button>
+                            @endforeach
+                        </div>
+                        <p class="text-sm text-[var(--color-text-muted)]">{{ __('messages.write_own') }}</p>
+                        <textarea name="body" rows="3" class="input" maxlength="4000" placeholder="{{ __('messages.chat_placeholder') }}"></textarea>
+                        <button class="btn-primary w-full" type="submit">{{ __('messages.send_message') }}</button>
+                    </form>
                 </div>
             </div>
         </template>
     @endif
 </div>
+@endif

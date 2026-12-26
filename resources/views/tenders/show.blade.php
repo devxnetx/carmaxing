@@ -92,7 +92,7 @@
                     'acceptRulesUrl' => route('tenders.accept-rules'),
                     'loginUrl' => route('login'),
                     'isAuthenticated' => auth()->check(),
-                    'isSeller' => $isSeller,
+                    'isSeller' => $sellerSide,
                     'initialState' => $state,
                     'rulesItems' => TenderRules::items(),
                     'avatarColors' => $avatarColors,

@@ -56,6 +56,7 @@ class ListingPersistenceService
 
         $data = ListingFields::keepCustomNames($data);
         $data['vin'] = VinDuplicate::normalize($data['vin'] ?? null);
+        $data['pricing_type'] = $this->resolvedPricingType($request);
         AuctionIdentity::assertUnchanged($listing, $data, priceMeansStart: true);
         $data = $this->applyPricingType($listing, $request, $data);
         $data['has_vin'] = $data['vin'] !== null;
@@ -89,6 +90,10 @@ class ListingPersistenceService
         }
 
         $listing->save();
+
+        if (! $listing->isAuction()) {
+            app(AuctionRestart::class)->dropBids($listing, 'dropped');
+        }
 
         $this->listingGeo->syncCoordinates($listing);
 
@@ -294,7 +299,7 @@ class ListingPersistenceService
             }
 
             if ($listing->pricing_type !== 'auction' || $listing->auction_ends_at === null) {
-                $data['auction_ends_at'] = now()->addDays(14);
+                $data['auction_ends_at'] = now()->addDays(AuctionRestart::DAYS);
                 // A new auction sends its own "ending soon" and "ended" emails.
                 $data['auction_ending_notified_at'] = null;
                 $data['auction_closed_notified_at'] = null;

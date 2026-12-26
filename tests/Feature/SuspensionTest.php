@@ -15,10 +15,14 @@ use App\Models\Region;
 use App\Models\User;
 use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
+use App\Services\AccountSuspension;
+use App\Services\DealerDirectoryService;
 use App\Services\EmailLoginCode;
 use App\Services\Promotions\PromotionCheckoutException;
 use App\Services\Wallet\WalletLedger;
 use App\Support\ActingProfile;
+use App\Support\LocationCatalog;
+use App\Support\SitemapBuilder;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -199,6 +203,44 @@ class SuspensionTest extends TestCase
         $this->assertNull($company->fresh()->suspended_at);
         $this->get(route('search'))->assertOk()->assertSee('ZXDEALER9');
         $this->withToken($key['plain_key'])->getJson('/api/v1/listings')->assertOk();
+    }
+
+    public function test_a_suspended_dealer_is_hidden_everywhere_until_restored(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $admin = User::factory()->admin()->create();
+        $owner = User::factory()->create();
+        $region = Region::query()->firstOrFail();
+        $city = LocationCatalog::citiesForRegion($region)[0];
+        $company = Company::query()->create([
+            'user_id' => $owner->id, 'name' => 'Hidden Wheels', 'slug' => 'hidden-wheels', 'region_id' => $region->id, 'city' => $city, 'phone' => '+359888000000',
+        ]);
+
+        $check = function (bool $shown) use ($company, $region): void {
+            auth()->logout();
+            $this->app['auth']->forgetGuards();
+            $page = $this->get(route('company.show', $company));
+            $shown ? $page->assertOk() : $page->assertNotFound();
+            $this->getJson('/api/app/companies/'.$company->id)->assertStatus($shown ? 200 : 404);
+            $this->assertSame($shown, app(DealerDirectoryService::class)->search(request())->total() === 1);
+            $this->assertCount($shown ? 1 : 0, app(DealerDirectoryService::class)->mapMarkers(request()));
+            $this->assertCount($shown ? 1 : 0, app(DealerDirectoryService::class)->citiesWithCounts($region));
+            $this->assertSame($shown, str_contains(json_encode(app(SitemapBuilder::class)->htmlSections()), 'Hidden Wheels'));
+            $this->assertSame($shown, str_contains($this->get('/sitemap.xml')->getContent(), 'hidden-wheels'));
+        };
+
+        $check(true);
+        $suspension = app(AccountSuspension::class);
+        $suspension->suspendCompany($company, $admin, 'Test');
+        $check(false);
+        $this->actingAs($admin)->get(route('company.show', $company))->assertOk();
+        $suspension->restoreCompany($company);
+        $check(true);
+
+        $suspension->suspendUser($owner, $admin, 'Test');
+        $check(false);
+        $suspension->restoreUser($owner);
+        $check(true);
     }
 
     public function test_an_app_token_unused_for_180_days_is_refused(): void

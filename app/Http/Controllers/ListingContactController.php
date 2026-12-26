@@ -19,6 +19,10 @@ class ListingContactController extends Controller
         abort_unless($listing->status === ListingStatus::Published, 404);
         abort_if(ActingProfile::belongsToSeller($request->user(), $listing), 403);
 
+        if (! $listing->acceptsContact()) {
+            return back()->withErrors(['message' => __('messages.ad_expired_notice')]);
+        }
+
         $data = $request->validate([
             'message' => ['required', 'string', 'min:10', 'max:2000'],
         ]);

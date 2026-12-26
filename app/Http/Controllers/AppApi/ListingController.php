@@ -13,6 +13,7 @@ use App\Services\ListingBidService;
 use App\Services\ListingSearchService;
 use App\Services\NewestListingsService;
 use App\Services\ProductEvents;
+use App\Services\SearchHistoryService;
 use App\Services\WiderSearch;
 use App\Support\ActingProfile;
 use App\Support\AppApi\ListingPayload;
@@ -51,7 +52,12 @@ class ListingController extends Controller
         $pinned = $this->search->pinnedPromotions($request);
 
         if ($request->integer('page', 1) <= 1) {
-            app(ProductEvents::class)->record(ProductEvents::SEARCH, null, $request->user()?->id, 'app');
+            $viewer = auth('sanctum')->user();
+            app(ProductEvents::class)->record(ProductEvents::SEARCH, null, $viewer?->id, 'app');
+
+            if ($viewer) {
+                app(SearchHistoryService::class)->record($viewer, $request);
+            }
         }
         $pinned->each(fn (Listing $listing) => $listing->setAttribute('promotion_list_key', 'pin-'.$listing->id));
         $ids = $page->getCollection()->pluck('id')
@@ -178,6 +184,11 @@ class ListingController extends Controller
     public function phoneClick(string $id): JsonResponse
     {
         $listing = $this->publishedListing($id, ['company', 'user']);
+
+        if (! $listing->acceptsContact()) {
+            return $this->adExpired();
+        }
+
         $answer = PhoneReveal::response($listing->contactPhone());
         $listing->countUp('phone_clicks_count');
         app(ProductEvents::class)->record(ProductEvents::PHONE, $listing->id, auth('sanctum')->id(), 'app');
@@ -212,6 +223,10 @@ class ListingController extends Controller
     {
         $listing = $this->publishedListing($id, ['company', 'user']);
         abort_if(ActingProfile::belongsToSeller($request->user(), $listing), 403);
+
+        if (! $listing->acceptsContact()) {
+            return $this->adExpired();
+        }
 
         $data = $request->validate([
             'message' => ['required', 'string', 'min:10', 'max:2000'],
@@ -285,6 +300,14 @@ class ListingController extends Controller
     }
 
     /** @param  array<int|string, mixed>  $with */
+    private function adExpired(): JsonResponse
+    {
+        return response()->json([
+            'message' => __('messages.ad_expired_notice'),
+            'code' => 'ad_expired',
+        ], 422);
+    }
+
     private function publishedListing(string $id, array $with): Listing
     {
         abort_unless(ctype_digit($id), 404);

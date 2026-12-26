@@ -45,6 +45,7 @@ class SitemapBuilder
             });
 
         Company::query()
+            ->visible()
             ->select(['slug', 'updated_at'])
             ->orderBy('name')
             ->each(function (Company $company) use (&$urls) {
@@ -93,6 +94,7 @@ class SitemapBuilder
             [
                 'title' => __('messages.sitemap_section_dealers'),
                 'links' => Company::query()
+                    ->visible()
                     ->orderBy('name')
                     ->get()
                     ->map(fn (Company $company) => [

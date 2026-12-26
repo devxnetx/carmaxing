@@ -264,6 +264,14 @@ class Listing extends Model
             && $this->status === ListingStatus::Published;
     }
 
+    /** The auction is over and the car is still on sale, so the seller may start again or choose another kind of price. */
+    public function auctionCanRestart(): bool
+    {
+        return $this->isAuction()
+            && $this->status === ListingStatus::Published
+            && ! $this->auctionIsOpen();
+    }
+
     public function highestBidAmount(): int
     {
         if ($this->relationLoaded('bids')) {
@@ -522,6 +530,20 @@ class Listing extends Model
         }
 
         return $this->expires_at !== null && $this->expires_at->lte(now());
+    }
+
+    /** Buyers can start a chat, see the phone or write to the seller only while the ad runs. */
+    public function acceptsContact(): bool
+    {
+        return $this->status === ListingStatus::Published && ! $this->adExpired();
+    }
+
+    /** The chat this buyer already has about the car. It stays open after the ad expires. */
+    public function chatWith(?User $buyer): ?Conversation
+    {
+        return $buyer
+            ? Conversation::query()->where('listing_id', $this->id)->where('buyer_id', $buyer->id)->first()
+            : null;
     }
 
     public function scopeNotArchived(Builder $query): Builder

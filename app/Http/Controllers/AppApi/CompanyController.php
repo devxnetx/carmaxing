@@ -48,7 +48,7 @@ class CompanyController extends Controller
     {
         abort_unless(ctype_digit($id), 404);
         $company = Company::query()->findOrFail($id);
-        abort_if($company->isSuspended(), 404);
+        abort_if($company->isHidden(), 404);
 
         return PhoneReveal::response($company->phone);
     }
@@ -57,7 +57,7 @@ class CompanyController extends Controller
     {
         abort_unless(ctype_digit($id), 404);
 
-        $company = Company::query()->with('region')->findOrFail($id);
+        $company = Company::query()->with('region')->visible()->findOrFail($id);
 
         $brandIds = Listing::query()
             ->inMarket()

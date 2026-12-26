@@ -8,7 +8,7 @@
         <h1 class="page-title">{{ __('messages.company_profile') }}</h1>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('company.staff') }}" class="btn-secondary">{{ __('messages.staff') }}</a>
-            @if($company)
+            @if($company && ! $company->isHidden())
                 <a href="{{ route('company.show', $company) }}" class="btn-secondary">{{ __('messages.public_dealer_page') }}</a>
             @endif
         </div>

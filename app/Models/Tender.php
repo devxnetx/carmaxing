@@ -168,6 +168,20 @@ class Tender extends Model
         ]);
     }
 
+    /** Leaves out the auctions of suspended people and dealers. */
+    public function scopeFromActiveSeller(Builder $query): Builder
+    {
+        return $query->whereDoesntHave('user', fn (Builder $seller) => $seller->whereNotNull('suspended_at'))
+            ->whereDoesntHave('company', fn (Builder $seller) => $seller->whereNotNull('suspended_at'));
+    }
+
+    public function sellerSuspended(): bool
+    {
+        $this->loadMissing(['user', 'company']);
+
+        return $this->user?->suspended_at !== null || $this->company?->suspended_at !== null;
+    }
+
     public function vehicleName(): string
     {
         $this->loadMissing(['brand', 'model.parent']);

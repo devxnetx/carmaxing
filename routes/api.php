@@ -15,6 +15,7 @@ use App\Http\Controllers\AppApi\ListingCommercialController as AppListingCommerc
 use App\Http\Controllers\AppApi\ListingController as AppListingController;
 use App\Http\Controllers\AppApi\ProfileController as AppProfileController;
 use App\Http\Controllers\AppApi\PromotionController as AppPromotionController;
+use App\Http\Controllers\AppApi\SearchListController as AppSearchListController;
 use App\Http\Controllers\AppApi\StaffController as AppStaffController;
 use App\Http\Controllers\AppApi\WalletController as AppWalletController;
 use App\Http\Controllers\ListingController;
@@ -37,7 +38,7 @@ Route::prefix('v1')->middleware(['company.api', 'throttle:company-api'])->group(
 
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'store']);
 
-Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1,app'])->group(function () {
+Route::prefix('app')->middleware([SetLocale::class, 'throttle:app'])->group(function () {
     Route::post('/login', [AppAuthController::class, 'login'])->middleware('throttle:5,1,app-login');
     Route::post('/login/email', [AppAuthController::class, 'sendEmailCode'])->middleware('throttle:5,1,app-login-email');
     Route::post('/login/email-code', [AppAuthController::class, 'emailCode'])->middleware('throttle:10,1,app-login-code');
@@ -57,8 +58,8 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1,app'])->group
         ->middleware('signed:relative')
         ->name('app.photos.original');
     Route::get('/listings/{id}/auction', [AppListingController::class, 'auction'])
-        ->withoutMiddleware('throttle:60,1,app')
-        ->middleware('throttle:180,1,app-auction');
+        ->withoutMiddleware('throttle:app')
+        ->middleware('throttle:app-auction');
     Route::post('/listings/{id}/phone', [AppListingController::class, 'phoneClick'])->middleware('throttle:phone-taps');
     Route::post('/listings/{id}/report', [AppListingController::class, 'report'])->middleware('throttle:listing-reports');
 
@@ -92,6 +93,7 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1,app'])->group
         Route::post('/my/listings/{id}/promote', [AppPromotionController::class, 'store']);
         Route::post('/my/listings/{id}/bump', [AppListingCommercialController::class, 'bump']);
         Route::post('/my/listings/{id}/renew', [AppListingCommercialController::class, 'renew']);
+        Route::post('/my/listings/{id}/restart-auction', [AppListingCommercialController::class, 'restartAuction']);
         Route::get('/my/payments', [AppPromotionController::class, 'history']);
         Route::get('/my/spending', [AppWalletController::class, 'spending']);
         Route::get('/wallet/quote', [AppWalletController::class, 'quote']);
@@ -103,8 +105,13 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1,app'])->group
         Route::get('/conversations/{conversation}', [AppChatController::class, 'show']);
         Route::post('/conversations/{conversation}', [AppChatController::class, 'reply'])->middleware('throttle:chat-replies');
         Route::post('/listings/{id}/messages', [AppChatController::class, 'start'])->middleware('throttle:seller-conversations');
-        Route::get('/saved-searches', [AppProfileController::class, 'savedSearches']);
-        Route::get('/search-history', [AppProfileController::class, 'searchHistory']);
+        Route::get('/saved-searches', [AppSearchListController::class, 'saved']);
+        Route::post('/saved-searches', [AppSearchListController::class, 'store']);
+        Route::post('/saved-searches/{id}/toggle-alert', [AppSearchListController::class, 'toggleAlert'])->whereNumber('id');
+        Route::delete('/saved-searches/{id}', [AppSearchListController::class, 'destroy'])->whereNumber('id');
+        Route::get('/search-history', [AppSearchListController::class, 'history']);
+        Route::delete('/search-history', [AppSearchListController::class, 'clearHistory']);
+        Route::delete('/search-history/{id}', [AppSearchListController::class, 'destroyHistory'])->whereNumber('id');
         Route::get('/tenders', [AppProfileController::class, 'tenders']);
         Route::put('/settings', [AppProfileController::class, 'updateSettings']);
         Route::put('/subscriptions', [AppProfileController::class, 'updateSubscription']);

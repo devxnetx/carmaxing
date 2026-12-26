@@ -41,6 +41,16 @@ class AuctionNotifier
         }
     }
 
+    /** @param  'restarted'|'dropped'  $kind */
+    public function bidsDropped(Listing $listing, string $kind): void
+    {
+        $listing->loadMissing(['brand', 'model.parent']);
+
+        foreach ($this->bidders($listing) as $user) {
+            $this->send($user, $listing, $kind);
+        }
+    }
+
     public function notifyEndingSoon(): int
     {
         $ids = Listing::query()

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Listing;
+use App\Services\AuctionRestart;
 use App\Services\ListingLifecycle;
 use App\Services\Promotions\PromotionCheckoutException;
 use App\Support\ActingProfile;
@@ -63,6 +64,23 @@ class ListingLifecycleController extends Controller
         return $this->run($request, $listing, function () use ($request, $listing) {
             $this->lifecycle->renew(ActingProfile::principal($request->user()), $listing);
         }, 'renew_done');
+    }
+
+    public function showRestartAuction(Listing $listing): View
+    {
+        $this->owned($listing);
+
+        return view('listings.confirm-action', [
+            'title' => __('messages.auction_restart'),
+            'body' => __('messages.auction_restart_confirm'),
+            'button' => __('messages.auction_restart'),
+            'action' => route('listings.auction-restart', $listing),
+        ]);
+    }
+
+    public function restartAuction(Request $request, Listing $listing, AuctionRestart $auction): RedirectResponse
+    {
+        return $this->run($request, $listing, fn () => $auction->restart($listing), 'auction_restarted');
     }
 
     public function showSold(Listing $listing): View

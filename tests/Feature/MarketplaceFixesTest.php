@@ -17,6 +17,7 @@ use App\Services\ListingChat;
 use App\Services\NewListingsDigestService;
 use App\Services\PriceDigestService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Socialite\Facades\Socialite;
 use Tests\TestCase;
 
@@ -204,6 +205,45 @@ class MarketplaceFixesTest extends TestCase
         $form = $box->getAttribute('form');
         $this->assertNotSame('', $form);
         $this->assertSame(1, $path->query('//form[@id="'.$form.'"][.//input[@name="vin"]]')->length);
+    }
+
+    public function test_an_expired_ad_stays_readable_but_takes_no_new_contact(): void
+    {
+        Mail::fake();
+        $seller = User::factory()->create(['onboarding_completed_at' => now(), 'phone' => '+359888111222']);
+        [$old, $new] = User::factory()->count(2)->create(['onboarding_completed_at' => now()])->all();
+        $car = $this->car($seller);
+        $api = '/api/app/listings/'.$car->id;
+        FavoriteListing::query()->create(['user_id' => $new->id, 'listing_id' => $car->id]);
+        $chat = $this->actingAs($old, 'sanctum')->postJson($api.'/messages', ['body' => 'Hello'])->assertCreated()->json('data.id');
+        $this->actingAs($new, 'sanctum')->getJson($api)->assertJsonPath('data.expired', false)->assertJsonPath('data.seller.has_phone', true);
+
+        $car->update(['expires_at' => now()->subDay()]);
+
+        $this->actingAs($new)->get(route('listings.show', $car))->assertOk()
+            ->assertSee(__('messages.ad_expired_notice'))
+            ->assertSee('noindex')
+            ->assertDontSee(route('listings.messages.start', $car))
+            ->assertDontSee(route('listings.phone-click', $car));
+        $this->actingAs($new)->get('/favorites')->assertOk()->assertSee(__('messages.ad_expired_label'));
+        $this->actingAs($new)->post(route('listings.messages.start', $car), ['body' => 'Hello'])->assertSessionHasErrors('body');
+        $this->actingAs($new)->post(route('listings.phone-click', $car))->assertNotFound();
+        $this->actingAs($new)->post(route('listings.contact', $car), ['message' => 'Is it still for sale?'])->assertSessionHasErrors('message');
+
+        $this->actingAs($new, 'sanctum')->getJson($api)->assertOk()
+            ->assertJsonPath('data.expired', true)
+            ->assertJsonPath('data.seller.has_phone', false);
+        $this->actingAs($new, 'sanctum')->getJson('/api/app/favorites')->assertJsonPath('data.0.expired', true);
+        $this->actingAs($new, 'sanctum')->postJson($api.'/messages', ['body' => 'Hello'])->assertStatus(422);
+        $this->actingAs($new, 'sanctum')->postJson($api.'/phone')->assertStatus(422)->assertJsonPath('code', 'ad_expired');
+        $this->actingAs($new, 'sanctum')->postJson($api.'/contact', ['message' => 'Is it still for sale?'])->assertStatus(422);
+        Mail::assertNothingSent();
+
+        // Someone who already wrote can go on.
+        $this->actingAs($old)->get(route('listings.show', $car))->assertOk()->assertSee(route('messages.show', $chat));
+        $this->actingAs($old, 'sanctum')->postJson('/api/app/conversations/'.$chat, ['body' => 'Still there?'])->assertOk();
+        $this->actingAs($old, 'sanctum')->postJson($api.'/messages', ['body' => 'Hello again'])->assertCreated();
+        $this->actingAs($seller)->get(route('listings.show', $car))->assertSee(__('messages.listing_expired'));
     }
 
     private function allCookies(): string

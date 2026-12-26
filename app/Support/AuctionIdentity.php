@@ -10,12 +10,17 @@ class AuctionIdentity
 {
     /**
      * After the first bid, the car and the way it is priced stay as they are.
+     * Once the auction is over, the seller may sell the car another way. The old bids are then removed.
      *
      * @param  array<string, mixed>  $incoming
      */
     public static function assertUnchanged(Listing $listing, array $incoming, bool $priceMeansStart = false): void
     {
         if (! $listing->exists || ! $listing->bids()->exists()) {
+            return;
+        }
+
+        if ($listing->auctionCanRestart() && in_array($incoming['pricing_type'] ?? null, ['fixed', 'negotiable'], true)) {
             return;
         }
 

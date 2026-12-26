@@ -4,6 +4,7 @@ namespace App\Http\Controllers\AppApi;
 
 use App\Http\Controllers\Controller;
 use App\Models\Listing;
+use App\Services\AuctionRestart;
 use App\Services\ListingLifecycle;
 use App\Services\Promotions\PromotionCheckoutException;
 use App\Support\ActingProfile;
@@ -23,6 +24,11 @@ class ListingCommercialController extends Controller
     public function renew(Request $request, string $id): JsonResponse
     {
         return $this->run($request, $id, fn (Listing $listing) => $this->lifecycle->renew(ActingProfile::principal($request->user()), $listing));
+    }
+
+    public function restartAuction(Request $request, string $id, AuctionRestart $auction): JsonResponse
+    {
+        return $this->run($request, $id, fn (Listing $listing) => $auction->restart($listing));
     }
 
     private function run(Request $request, string $id, \Closure $action): JsonResponse

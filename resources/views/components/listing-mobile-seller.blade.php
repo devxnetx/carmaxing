@@ -1,11 +1,15 @@
 @props(['listing'])
 
 @php
-    $phone = $listing->status === \App\Enums\ListingStatus::Published && filled($listing->contactPhone());
+    $open = $listing->acceptsContact();
+    $phone = $open && filled($listing->contactPhone());
     $owns = \App\Support\ActingProfile::managesListing(auth()->user(), $listing);
     $loggedIn = auth()->check();
     $loginUrl = route('login', ['redirect' => url()->current()]);
+    $chat = $open ? null : $listing->chatWith(auth()->user());
 @endphp
+
+@if($open || $owns || $chat)
 
 <div class="listing-seller-bar listing-mobile-only no-print" x-data="{ chatOpen: false }">
     <style>
@@ -37,6 +41,11 @@
             <a href="{{ route('messages.index', ['listing' => $listing->id]) }}" class="listing-seller-btn message">
                 <x-icon name="send" />
                 {{ __('messages.seller_message') }}
+            </a>
+        @elseif($chat)
+            <a href="{{ route('messages.show', $chat) }}" class="listing-seller-btn message">
+                <x-icon name="send" />
+                {{ __('messages.open_chat') }}
             </a>
         @elseif(! $loggedIn)
             <a href="{{ $loginUrl }}" class="listing-seller-btn message">
@@ -71,3 +80,4 @@
         </div>
     </template>
 </div>
+@endif

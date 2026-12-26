@@ -23,6 +23,22 @@ class ActionRateLimits
     }
 
     /**
+     * Requests of the phone app. Mobile operators give many phones the same address, so a signed-in person has
+     * their own count, and the limit of the address only stops a flood.
+     *
+     * @return list<Limit>
+     */
+    public static function app(Request $request, string $name): array
+    {
+        $userId = self::actorId($request);
+
+        return array_values(array_filter([
+            $userId === null ? null : Limit::perMinute((int) config("rate_limits.{$name}_per_user"))->by('user:'.$userId),
+            Limit::perMinute((int) config("rate_limits.{$name}_per_address"))->by('ip:'.$request->ip()),
+        ]));
+    }
+
+    /**
      * People open a few numbers, a script that collects them opens hundreds. The day limit is
      * high because many phones on one mobile network can share an address.
      *

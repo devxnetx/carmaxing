@@ -31,7 +31,7 @@
             '@type' => 'Offer',
             'price' => $listing->price,
             'priceCurrency' => $listing->currency,
-            'availability' => 'https://schema.org/InStock',
+            'availability' => $listing->acceptsContact() ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
             'url' => route('listings.show', $listing),
             'seller' => $seller,
         ],

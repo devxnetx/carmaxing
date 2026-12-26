@@ -16,7 +16,6 @@ use App\Support\ActingProfile;
 use App\Support\AppApi\ListingPayload;
 use App\Support\Money;
 use App\Support\PhoneNumber;
-use App\Support\SearchSeoBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -71,39 +70,13 @@ class ProfileController extends Controller
                 'can_bump' => $canSpend && $listing->status?->isPublic() && ! $listing->adExpired(),
                 'can_renew_free' => ! $listing->free_renewal_used && $listing->expires_at !== null && $listing->status !== ListingStatus::Sold,
                 'can_renew_paid' => $canSpend && $listing->free_renewal_used && $listing->status !== ListingStatus::Sold,
+                'can_restart_auction' => $listing->auctionCanRestart() && ! $listing->adExpired(),
                 'bump_price_label' => $bumpPrice,
                 'renewal_price_label' => $renewalPrice,
             ];
         })->all();
 
         return response()->json($payload);
-    }
-
-    public function savedSearches(Request $request): JsonResponse
-    {
-        $searches = $request->user()->savedSearches()->latest()->get();
-
-        return response()->json([
-            'data' => $searches->map(fn ($search) => [
-                'id' => $search->id,
-                'name' => $search->name,
-                'alert_enabled' => (bool) $search->alert_enabled,
-                'last_match_count' => $search->last_match_count,
-            ])->values()->all(),
-        ]);
-    }
-
-    public function searchHistory(Request $request): JsonResponse
-    {
-        $searches = $request->user()->searchHistories()->orderByDesc('searched_at')->get();
-
-        return response()->json([
-            'data' => $searches->map(fn ($search) => [
-                'id' => $search->id,
-                'label' => app(SearchSeoBuilder::class)->labelForFilters($search->filters ?? []),
-                'searched_at' => $search->searched_at?->toIso8601String(),
-            ])->values()->all(),
-        ]);
     }
 
     public function tenders(Request $request): JsonResponse

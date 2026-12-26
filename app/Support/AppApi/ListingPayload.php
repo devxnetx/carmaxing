@@ -2,6 +2,7 @@
 
 namespace App\Support\AppApi;
 
+use App\Enums\ListingStatus;
 use App\Models\Listing;
 use App\Models\ListingImage;
 use App\Models\User;
@@ -89,6 +90,7 @@ class ListingPayload
             'posted_label' => self::postedLabel($listing),
             'is_new' => $listing->isNewAd(),
             'favorited' => $favorited,
+            'expired' => $listing->status === ListingStatus::Published && $listing->adExpired(),
             'published_at' => $listing->published_at?->toIso8601String(),
             'list_key' => (string) ($listing->getAttribute('promotion_list_key') ?: $listing->id),
             'promotion' => self::promotion($listing),
@@ -154,6 +156,7 @@ class ListingPayload
                 default => (int) $listing->price,
             },
             'auction_start_price' => $listing->auction_start_price ? (int) $listing->auction_start_price : null,
+            'auction_over' => $listing->auctionCanRestart(),
             'price_on_request' => $listing->showsNegotiablePrice(),
             'price_negotiable' => (bool) $listing->price_negotiable,
             'location_type' => $bulgaria ? 'bg' : 'abroad',
@@ -302,7 +305,7 @@ class ListingPayload
                 ...self::seller($listing),
                 // Never the number itself: see PhoneReveal.
                 'phone' => null,
-                'has_phone' => filled($listing->contactPhone()),
+                'has_phone' => $listing->acceptsContact() && filled($listing->contactPhone()),
                 'logo_url' => PublicUrl::storage($listing->company?->logoUrl()),
                 'listings_count' => $listing->company_id
                     ? $listing->company?->listings_count

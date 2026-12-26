@@ -31,6 +31,9 @@
             </form>
         @endif
     @endif
+    @if($listing->auctionCanRestart() && ! $listing->adExpired())
+        <a href="{{ route('listings.auction-restart.show', $listing) }}" class="{{ $buttonClass }}">{{ __('messages.auction_restart') }}</a>
+    @endif
     @if(\App\Support\ActingProfile::canSpend() && $listing->status->isPublic() && ! $listing->adExpired())
         <form method="POST" action="{{ route('listings.bump', $listing) }}">
             @csrf

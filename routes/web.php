@@ -192,6 +192,8 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::post('/listings/{listing:slug}/bump', [ListingLifecycleController::class, 'bump'])->name('listings.bump');
     Route::get('/listings/{listing:slug}/renew', [ListingLifecycleController::class, 'showRenew'])->name('listings.renew.show');
     Route::post('/listings/{listing:slug}/renew', [ListingLifecycleController::class, 'renew'])->name('listings.renew');
+    Route::get('/listings/{listing:slug}/restart-auction', [ListingLifecycleController::class, 'showRestartAuction'])->name('listings.auction-restart.show');
+    Route::post('/listings/{listing:slug}/restart-auction', [ListingLifecycleController::class, 'restartAuction'])->name('listings.auction-restart');
     Route::get('/listings/{listing:slug}/quiet-keep', [ListingLifecycleController::class, 'quietKeep'])->name('listings.quiet-keep');
     Route::get('/listings/{listing:slug}/photos/{image}/original', [ListingController::class, 'originalPhoto'])->name('listings.photos.original');
 

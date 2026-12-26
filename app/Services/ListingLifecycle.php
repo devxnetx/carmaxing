@@ -55,6 +55,7 @@ class ListingLifecycle
 
     public function publish(Listing $listing): void
     {
+        $wasInactive = $listing->status?->isInactive() ?? false;
         $listing->status = ListingStatus::Published;
         $listing->archived_at = null;
 
@@ -63,6 +64,11 @@ class ListingLifecycle
         }
 
         $this->ensureClock($listing);
+
+        if ($wasInactive) {
+            $this->restartAuction($listing);
+        }
+
         app(ListingChat::class)->reopenSoldForListing($listing);
     }
 
@@ -194,8 +200,17 @@ class ListingLifecycle
         return $sent;
     }
 
+    /** The bidders of an ad that was taken down were told that it is over, so its auction starts from the beginning. */
+    private function restartAuction(Listing $listing): void
+    {
+        if ($listing->isAuction()) {
+            app(AuctionRestart::class)->begin($listing);
+        }
+    }
+
     private function extend(Listing $listing): void
     {
+        $wasInactive = $listing->status?->isInactive() ?? false;
         $base = $listing->expires_at && $listing->expires_at->isFuture()
             ? $listing->expires_at->copy()
             : now();
@@ -206,6 +221,10 @@ class ListingLifecycle
         $listing->status = ListingStatus::Published;
         $listing->archived_at = null;
         $listing->published_at = $listing->published_at ?? now();
+
+        if ($wasInactive) {
+            $this->restartAuction($listing);
+        }
     }
 
     private function copyFirstAttribution(Listing $listing): void

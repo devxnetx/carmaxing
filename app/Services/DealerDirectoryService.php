@@ -60,6 +60,7 @@ class DealerDirectoryService
     public function citiesWithCounts(Region $region): array
     {
         $counts = Company::query()
+            ->visible()
             ->where('region_id', $region->id)
             ->whereNotNull('city')
             ->where('city', '!=', '')
@@ -96,7 +97,7 @@ class DealerDirectoryService
 
     private function baseQuery(Request $request): Builder
     {
-        $query = Company::query();
+        $query = Company::query()->visible();
 
         if ($regionId = $request->integer('region_id')) {
             $query->where('region_id', $regionId);

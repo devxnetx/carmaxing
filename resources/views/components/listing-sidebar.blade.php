@@ -70,6 +70,9 @@
                 <p class="mt-2 text-sm text-[var(--color-text-muted)]">{{ __('messages.auction_no_bids') }}</p>
             @endforelse
             </div>
+            @if($listing->auctionCanRestart() && ! $listing->adExpired())
+                <a href="{{ route('listings.auction-restart.show', $listing) }}" class="btn-secondary mt-4 w-full">{{ __('messages.auction_restart') }}</a>
+            @endif
             <template id="auction-offer-template">
                 <div class="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
                     <div class="flex min-w-0 items-center gap-3">

@@ -3,24 +3,29 @@
 namespace App\Services\Tenders;
 
 use App\Enums\TenderBidStatus;
+use App\Enums\TenderStatus;
+use App\Mail\TenderBidLeadsMail;
 use App\Models\Tender;
 use App\Models\TenderBid;
 use App\Models\User;
+use App\Support\ActingProfile;
 use App\Support\TenderRules;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class TenderBidService
 {
     public function place(Tender $tender, User $user, int $amount): TenderBid
     {
-        if (! $tender->isBiddable()) {
+        if (! $tender->isBiddable() || $tender->sellerSuspended()) {
             throw ValidationException::withMessages([
                 'amount' => __('tenders.not_biddable'),
             ]);
         }
 
-        if ($tender->isOwnedBy($user)) {
+        if (ActingProfile::belongsToSeller($user, $tender)) {
             throw ValidationException::withMessages([
                 'amount' => __('tenders.cannot_bid_own'),
             ]);
@@ -99,7 +104,7 @@ class TenderBidService
             ]);
         }
 
-        DB::transaction(function () use ($bid) {
+        $next = DB::transaction(function () use ($bid) {
             $lockedBid = TenderBid::query()->lockForUpdate()->findOrFail($bid->id);
             $tender = Tender::query()->lockForUpdate()->findOrFail($lockedBid->tender_id);
 
@@ -114,8 +119,53 @@ class TenderBidService
                 'revoked_at' => now(),
             ]);
 
+            $next = $this->nextStandingBid($tender);
+            $next?->update(['status' => TenderBidStatus::Active]);
             $tender->syncHighBidCache();
+
+            return $next;
         });
+
+        if ($next) {
+            $this->tellNewLeader($next);
+        }
+    }
+
+    /**
+     * The highest bid that was only overtaken. People who withdrew after it don't want the car any more,
+     * so their older bids don't come back.
+     */
+    private function nextStandingBid(Tender $tender): ?TenderBid
+    {
+        return TenderBid::query()
+            ->where('tender_id', $tender->id)
+            ->where('status', TenderBidStatus::Outbid)
+            ->whereHas('user', fn ($bidder) => $bidder->whereNull('suspended_at'))
+            ->whereNotExists(fn ($later) => $later->selectRaw('1')
+                ->from('tender_bids as later')
+                ->whereColumn('later.tender_id', 'tender_bids.tender_id')
+                ->whereColumn('later.user_id', 'tender_bids.user_id')
+                ->whereColumn('later.id', '>', 'tender_bids.id')
+                ->where('later.status', TenderBidStatus::Revoked->value))
+            ->orderByDesc('amount')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first();
+    }
+
+    private function tellNewLeader(TenderBid $bid): void
+    {
+        $user = $bid->user;
+
+        if (! $user?->email) {
+            return;
+        }
+
+        try {
+            Mail::to($user)->locale($user->locale ?: 'bg')->send(new TenderBidLeadsMail($bid, $user));
+        } catch (Throwable $exception) {
+            report($exception);
+        }
     }
 
     public function award(Tender $tender, TenderBid $bid): void
@@ -124,7 +174,7 @@ class TenderBidService
             abort(403);
         }
 
-        if ($tender->status !== \App\Enums\TenderStatus::Ended) {
+        if ($tender->status !== TenderStatus::Ended) {
             throw ValidationException::withMessages([
                 'bid' => __('tenders.cannot_award_yet'),
             ]);
@@ -154,7 +204,7 @@ class TenderBidService
             $bid->update(['status' => TenderBidStatus::Won]);
 
             $locked->update([
-                'status' => \App\Enums\TenderStatus::Awarded,
+                'status' => TenderStatus::Awarded,
                 'winning_bid_id' => $bid->id,
                 'awarded_at' => now(),
             ]);
