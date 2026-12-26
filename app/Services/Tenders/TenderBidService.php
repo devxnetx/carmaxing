@@ -132,6 +132,36 @@ class TenderBidService
     }
 
     /**
+     * For a deleted account: its bids go, and in auctions without a winner yet the next bid leads,
+     * the same as after a withdrawal. Call it inside a transaction.
+     */
+    public function removeAllOf(User $user): void
+    {
+        $tenders = Tender::query()
+            ->whereIn('id', TenderBid::query()->where('user_id', $user->id)->select('tender_id'))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+        TenderBid::query()->where('user_id', $user->id)->delete();
+
+        foreach ($tenders as $tender) {
+            if (! in_array($tender->status, [TenderStatus::Active, TenderStatus::Ended], true)) {
+                continue;
+            }
+
+            $hasLeader = $tender->bids()->where('status', TenderBidStatus::Active)->exists();
+            $next = $hasLeader ? null : $this->nextStandingBid($tender);
+            $next?->update(['status' => TenderBidStatus::Active]);
+            $tender->update(['bid_count' => $tender->bids()->count()]);
+            $tender->syncHighBidCache();
+
+            if ($next && $tender->isBiddable()) {
+                DB::afterCommit(fn () => $this->tellNewLeader($next));
+            }
+        }
+    }
+
+    /**
      * The highest bid that was only overtaken. People who withdrew after it don't want the car any more,
      * so their older bids don't come back.
      */

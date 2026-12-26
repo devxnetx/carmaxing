@@ -13,11 +13,11 @@ use App\Models\ListingBid;
 use App\Models\Message;
 use App\Models\MessageAttachment;
 use App\Models\Tender;
-use App\Models\TenderBid;
 use App\Models\User;
 use App\Models\WalletRefund;
 use App\Models\WalletTopup;
 use App\Models\WalletTransaction;
+use App\Services\Tenders\TenderBidService;
 use App\Services\Wallet\WalletLedger;
 use App\Services\Wallet\WalletRefundDesk;
 use App\Services\Wallet\WalletTopupService;
@@ -52,6 +52,7 @@ class AccountDeletion
         private WalletRefundDesk $desk,
         private WalletLedger $ledger,
         private ListingShowService $listingShow,
+        private TenderBidService $tenderBids,
     ) {}
 
     public function method(User $user): string
@@ -230,9 +231,7 @@ class AccountDeletion
             $this->listingShow->forget($listing);
         }
 
-        $tenders = Tender::query()->whereIn('id', TenderBid::query()->where('user_id', $user->id)->select('tender_id'))->get();
-        TenderBid::query()->where('user_id', $user->id)->delete();
-        $tenders->each(fn (Tender $tender) => $tender->syncHighBidCache());
+        $this->tenderBids->removeAllOf($user);
     }
 
     /** @param  list<Closure>  $files */

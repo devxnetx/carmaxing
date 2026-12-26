@@ -5,16 +5,20 @@ namespace Tests\Feature;
 use App\Enums\AccountType;
 use App\Enums\ListingStatus;
 use App\Enums\SearchScope;
+use App\Enums\TenderBidStatus;
 use App\Enums\TenderStatus;
+use App\Mail\TenderBidLeadsMail;
 use App\Models\AdCampaign;
 use App\Models\Company;
 use App\Models\CompanyMember;
 use App\Models\Listing;
 use App\Models\Region;
 use App\Models\Tender;
+use App\Models\TenderBid;
 use App\Models\User;
 use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
+use App\Services\AccountDeletion;
 use App\Services\Ads\AdCampaignSelector;
 use App\Services\AuctionNotifier;
 use App\Services\CatalogCountService;
@@ -188,6 +192,36 @@ class AuditFixesTest extends TestCase
 
             $suspended->forceFill(['suspended_at' => null])->save();
         }
+    }
+
+    public function test_the_next_bidder_leads_when_the_leader_deletes_the_account(): void
+    {
+        $dealer = $this->dealer();
+        [$first, $second, $leader] = User::factory()->count(3)->create()->all();
+        $bids = fn (Tender $tender) => collect([[$first, 1000], [$second, 1100], [$leader, 1200]])->map(fn (array $bid) => TenderBid::query()->create([
+            'tender_id' => $tender->id, 'user_id' => $bid[0]->id, 'amount' => $bid[1],
+            'status' => $bid[0]->is($leader) ? TenderBidStatus::Active : TenderBidStatus::Outbid,
+        ]));
+        $open = $this->tender($dealer, ['bid_count' => 3, 'current_high_bid_amount' => 1200]);
+        $ended = $this->tender($dealer, ['bid_count' => 3, 'current_high_bid_amount' => 1200, 'status' => TenderStatus::Ended, 'ends_at' => now()->subHour()]);
+        $bids($open);
+        $bids($ended);
+
+        app(AccountDeletion::class)->delete($leader);
+
+        foreach ([$open->fresh(), $ended->fresh()] as $tender) {
+            $this->assertSame(2, (int) $tender->bid_count);
+            $this->assertSame(1100, (int) $tender->current_high_bid_amount);
+            $this->assertSame($second->id, $tender->bids()->where('status', TenderBidStatus::Active)->sole()->user_id);
+        }
+
+        // Only the auction that still runs sends the "you lead" mail.
+        Mail::assertSent(TenderBidLeadsMail::class, 1);
+        Mail::assertSent(TenderBidLeadsMail::class, fn (TenderBidLeadsMail $mail) => $mail->hasTo($second->email));
+
+        app(AccountDeletion::class)->delete($first);
+        $this->assertSame(1, (int) $open->fresh()->bid_count);
+        $this->assertSame(1100, (int) $open->fresh()->current_high_bid_amount);
     }
 
     // helpers
