@@ -6,11 +6,13 @@ use App\Enums\AccountType;
 use App\Enums\ListingStatus;
 use App\Models\AdCampaign;
 use App\Models\Company;
+use App\Models\CompanyMember;
 use App\Models\Listing;
 use App\Models\Region;
 use App\Models\User;
 use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
+use App\Support\ActingProfile;
 use App\Support\AdSpot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -81,6 +83,34 @@ class AuditFixesTest extends TestCase
         $this->actingAs($admin)->post(route('admin.campaigns.refuse', $finished), ['reason' => 'Не'])->assertSessionHas('success');
         $this->assertSame(AdCampaign::REFUSED, $finished->fresh()->status);
         $this->assertSame(250, $dealer->fresh()->wallet_balance_cents);
+    }
+
+    public function test_a_suspended_owner_or_company_blocks_the_staff_but_everyone_can_leave(): void
+    {
+        $owner = $this->dealer();
+        $company = $owner->company;
+        $staff = User::factory()->create(['onboarding_completed_at' => now()]);
+        CompanyMember::query()->create(['company_id' => $company->id, 'user_id' => $staff->id, 'email' => $staff->email, 'status' => CompanyMember::ACCEPTED]);
+        $car = $this->car($owner, ['company_id' => $company->id]);
+
+        // Only the owner's account is suspended, not the company row.
+        $owner->forceFill(['suspended_at' => now()])->save();
+        $acting = [ActingProfile::SESSION_KEY => (string) $company->id];
+        $this->actingAs($staff)->withSession($acting)->from('/')->post(route('listings.archive', $car))->assertSessionHasErrors('suspended');
+        $this->assertSame(ListingStatus::Published, $car->fresh()->status);
+        $this->withHeader(ActingProfile::HEADER, (string) $company->id);
+        $this->actingAs($staff, 'sanctum')->postJson("/api/app/my/listings/{$car->id}/archive")->assertForbidden();
+        $this->postJson('/api/app/profile/switch', ['profile' => 'personal'])->assertSuccessful();
+        $this->withoutHeader(ActingProfile::HEADER);
+
+        $owner->forceFill(['suspended_at' => null])->save();
+        $company->forceFill(['suspended_at' => now()])->save();
+        $this->actingAs($staff)->withSession($acting)->post(route('profile.switch'), ['profile' => 'personal'])->assertSessionHasNoErrors();
+        $this->assertSame('personal', session(ActingProfile::SESSION_KEY));
+        $this->actingAs($owner->fresh())->withSession([])->post(route('account.delete.code'))->assertSessionDoesntHaveErrors('suspended');
+        $this->post(route('logout'))->assertSessionHasNoErrors();
+        // Signing out goes back to the other account that is signed in on this browser.
+        $this->assertNotSame($owner->id, auth('web')->id());
     }
 
     // helpers

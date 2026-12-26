@@ -11,6 +11,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RejectSuspendedAccount
 {
+    /** What a suspended dealer's owner and staff can still do: leave, change profile, and take or delete their data. */
+    private const ALWAYS_ALLOWED = ['logout', 'account.switch', 'profile.switch', 'account.delete.*'];
+
+    private const ALWAYS_ALLOWED_API = ['api/app/logout', 'api/app/profile/switch', 'api/app/account', 'api/app/account/*'];
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
@@ -49,7 +54,7 @@ class RejectSuspendedAccount
 
         $company = ActingProfile::company($user, $request);
 
-        if ($company?->suspended_at !== null && ! $request->isMethodSafe()) {
+        if ($company?->isHidden() && ! $request->isMethodSafe() && ! $this->alwaysAllowed($request)) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json([
                     'message' => __('messages.account_suspended'),
@@ -62,5 +67,10 @@ class RejectSuspendedAccount
         }
 
         return $next($request);
+    }
+
+    private function alwaysAllowed(Request $request): bool
+    {
+        return $request->routeIs(...self::ALWAYS_ALLOWED) || $request->is(...self::ALWAYS_ALLOWED_API);
     }
 }

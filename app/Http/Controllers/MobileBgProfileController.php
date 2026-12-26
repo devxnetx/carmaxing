@@ -13,6 +13,7 @@ class MobileBgProfileController extends Controller
     {
         $company = $request->user()->company;
         abort_unless($company, 403);
+        abort_if($company->isHidden(), 403, __('messages.account_suspended'));
 
         $data = $request->validate([
             'mobile_bg_profile_url' => ['required', 'string', 'max:255'],
