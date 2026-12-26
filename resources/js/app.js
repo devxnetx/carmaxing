@@ -29,7 +29,9 @@ function loadQuill() {
 }
 
 function persistThemeCookie(theme) {
-    document.cookie = `theme=${theme};path=/;max-age=31536000;SameSite=Lax`;
+    // Without consent for functional cookies the choice lasts until the browser is closed.
+    const age = document.documentElement.dataset.functionalCookies === '1' ? ';max-age=31536000' : '';
+    document.cookie = `theme=${theme};path=/${age};SameSite=Lax`;
 }
 
 Alpine.data('themeToggle', (updateUrl = null) => ({

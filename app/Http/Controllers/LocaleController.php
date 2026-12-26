@@ -14,8 +14,9 @@ class LocaleController extends Controller
 
         if ($request->user()) {
             $request->user()->update(['locale' => $locale]);
-            cookie()->queue('locale', $locale, 60 * 24 * 365);
-        } elseif (CookieConsent::fromRequest($request)->allowsFunctional()) {
+        }
+
+        if (CookieConsent::fromRequest($request)->allowsFunctional()) {
             cookie()->queue('locale', $locale, 60 * 24 * 365);
         } else {
             $request->session()->put('locale', $locale);

@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Str;
+
 $adsenseClient = env('ADSENSE_CLIENT');
 $adsenseOn = is_string($adsenseClient) && preg_match('/^ca-pub-\d+$/', $adsenseClient) === 1;
 
@@ -38,7 +40,8 @@ return [
             'duration_key' => 'cookie_inventory_consent_duration',
         ],
         [
-            'name' => 'laravel_session',
+            // The same name as in config/session.php.
+            'name' => env('SESSION_COOKIE', Str::slug((string) env('APP_NAME', 'laravel')).'-session'),
             'category' => 'necessary',
             'provider' => 'CARMAXING',
             'purpose_key' => 'cookie_inventory_session_purpose',
@@ -71,6 +74,21 @@ return [
             'provider' => 'CARMAXING',
             'purpose_key' => 'cookie_inventory_remember_purpose',
             'duration_key' => 'cookie_inventory_remember_duration',
+        ],
+        [
+            'name' => 'auth_accounts',
+            'category' => 'necessary',
+            'provider' => 'CARMAXING',
+            'purpose_key' => 'cookie_inventory_accounts_purpose',
+            'duration_key' => 'cookie_inventory_accounts_duration',
+        ],
+        [
+            // Session storage of the browser, set only on the API docs page.
+            'name' => 'carmaxing_api_key',
+            'category' => 'necessary',
+            'provider' => 'CARMAXING',
+            'purpose_key' => 'cookie_inventory_api_key_purpose',
+            'duration_key' => 'cookie_inventory_api_key_duration',
         ],
     ],
 

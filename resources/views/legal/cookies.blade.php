@@ -40,8 +40,8 @@
                             <td class="px-4 py-3 font-mono text-[0.8125rem]">{{ $cookie['name'] }}</td>
                             <td class="px-4 py-3">{{ __('messages.cookie_category_'.$cookie['category']) }}</td>
                             <td class="px-4 py-3">{{ $cookie['provider'] }}</td>
-                            <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ __($cookie['purpose_key']) }}</td>
-                            <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ __($cookie['duration_key']) }}</td>
+                            <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ __('messages.'.$cookie['purpose_key']) }}</td>
+                            <td class="px-4 py-3 text-[var(--color-text-muted)]">{{ __('messages.'.$cookie['duration_key'], ['hours' => $sessionHours]) }}</td>
                         </tr>
                     @endforeach
                 </tbody>

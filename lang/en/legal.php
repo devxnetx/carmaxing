@@ -17,6 +17,7 @@ return [
             [
                 'heading' => '2. Data we collect',
                 'paragraphs' => [
+                    'When you sign in with an email code, we receive your email address and send a one-time code to it.',
                     'When you sign in with Google, Facebook, or Apple, we receive your name, email address, and profile photo from the identity provider.',
                     'During onboarding you may provide a phone number, account type (private or company), company details (name, address, phone, website, description), and language/theme preferences.',
                     'When you publish a listing we store its content, vehicle specifications, photos, location, and contact details visible according to your profile type.',
@@ -75,7 +76,7 @@ return [
 
     'cookies' => [
         'title' => 'Cookie Policy',
-        'updated' => '19 December 2026',
+        'updated' => '26 December 2026',
         'intro' => 'This page explains how CARMAXING uses cookies and similar technologies. Under ePrivacy and the GDPR, strictly necessary cookies run without consent; all others are activated only after your explicit choice.',
         'categories' => [
             [
@@ -84,11 +85,15 @@ return [
             ],
             [
                 'title' => 'Functional',
-                'body' => 'Remember preferences such as language (BG/EN) and light/dark theme. They are only set if you accept this category or click “Accept all”.',
+                'body' => 'Remember preferences such as language (BG/EN) and light/dark theme. They are only set if you accept this category or click “Accept all”. Without consent, your theme choice lasts only until you close the browser.',
             ],
             [
                 'title' => 'Analytics and marketing',
                 'body' => 'We do not use analytics cookies. Marketing cookies are only Google AdSense, and only on a banner spot that has no booked campaign. The ad loads after you allow marketing cookies, and only if that box is visible. Switching AdSense on asks for your choice again.',
+            ],
+            [
+                'title' => 'Videos in listings',
+                'body' => 'Some listings contain a video from YouTube or Vimeo. For YouTube we use the privacy-enhanced mode (youtube-nocookie.com). The player loads from that provider, which may store data on your device under its own rules, for example when you play the video.',
             ],
         ],
         'table_title' => 'Cookie list',
@@ -114,7 +119,7 @@ return [
             [
                 'heading' => '2. Registration and accounts',
                 'paragraphs' => [
-                    'Registration is available via Google, Facebook, or Apple. You must provide accurate information when setting up your profile.',
+                    'You can register and sign in with a one-time code sent to your email, or via Google, Facebook, or Apple. You must provide accurate information when setting up your profile.',
                     'Private sellers display only a phone number on listings. Company accounts have a public profile with business details and all related listings.',
                     'You are responsible for keeping your account secure and for actions taken through it.',
                 ],

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CompanyApiKey;
 use App\Rules\BulgarianPhoneLocal;
 use App\Support\ActingProfile;
+use App\Support\CookieConsent;
 use App\Support\PhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -42,7 +43,9 @@ class SettingsController extends Controller
 
         $user->update($data);
 
-        cookie()->queue('locale', $data['locale'], 60 * 24 * 365);
+        if (CookieConsent::fromRequest($request)->allowsFunctional()) {
+            cookie()->queue('locale', $data['locale'], 60 * 24 * 365);
+        }
 
         return back()->with('success', __('messages.settings_saved'));
     }
