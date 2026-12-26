@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', $title)
-@section('canonical', url()->current())
+@section('canonical', url()->current().($listings->currentPage() > 1 ? '?page='.$listings->currentPage() : ''))
 
 @section('content')
 <div class="mx-auto max-w-7xl px-4 py-5 lg:py-8">

@@ -39,6 +39,21 @@ class AuditFixesTest extends TestCase
         $this->get(route('listings.show', $car))->assertOk();
     }
 
+    public function test_the_next_pages_of_a_brand_and_a_model_show_the_other_cars(): void
+    {
+        $seller = User::factory()->create();
+        $cars = collect(range(0, 24))->map(fn (int $i) => $this->car($seller, ['published_at' => now()->subMinutes($i)]));
+
+        foreach ([route('catalog.brand', 'fixbrand'), route('catalog.model', ['fixbrand', 'fixmodel'])] as $page) {
+            $this->get($page)->assertOk()->assertSee($cars->first()->slug)->assertDontSee($cars->last()->slug);
+            $this->get($page.'?page=2')->assertOk()
+                ->assertSee($cars->last()->slug)
+                ->assertDontSee($cars->first()->slug)
+                ->assertSee('rel="canonical" href="'.$page.'?page=2"', false);
+            $this->get($page.'?page=9')->assertRedirect($page.'?page=2');
+        }
+    }
+
     // helpers
 
     /** @param  array<string, mixed>  $extra */
