@@ -20,20 +20,15 @@ class ContactMessageMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $subject = $this->contactMessage->subject
-            ?: __('pages.contact.email_subject_default', ['name' => $this->contactMessage->name]);
-
         return new Envelope(
             replyTo: [new Address($this->contactMessage->email, $this->contactMessage->name)],
-            subject: $subject,
+            subject: $this->contactMessage->subject
+                ?: __('pages.contact.email_subject_default', ['name' => $this->contactMessage->name]),
         );
     }
 
     public function content(): Content
     {
-        return new Content(
-            html: 'emails.contact-message-html',
-            text: 'emails.contact-message',
-        );
+        return new Content(view: 'emails.contact-message');
     }
 }

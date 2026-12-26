@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\CompanyController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EmailerController;
+use App\Http\Controllers\Admin\EmailSampleController;
 use App\Http\Controllers\Admin\ImportRunController;
 use App\Http\Controllers\Admin\LeadController;
 use App\Http\Controllers\Admin\ListingController;
@@ -132,6 +133,10 @@ Route::middleware(['auth', 'onboarding', 'admin'])
         Route::get('/emailer', [EmailerController::class, 'create'])->name('emailer.create');
         Route::post('/emailer', [EmailerController::class, 'store'])->name('emailer.store');
         Route::get('/emailer/leads', [EmailerController::class, 'leads'])->name('emailer.leads');
+
+        Route::get('/emails', [EmailSampleController::class, 'index'])->name('emails.index');
+        Route::get('/emails/{key}', [EmailSampleController::class, 'show'])->name('emails.show');
+        Route::post('/emails/{key}/send', [EmailSampleController::class, 'send'])->middleware('throttle:240,1,email-samples')->name('emails.send');
 
         Route::get('/leads', [LeadController::class, 'index'])->name('leads.index');
         Route::get('/leads/create', [LeadController::class, 'create'])->name('leads.create');

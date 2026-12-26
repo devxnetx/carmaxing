@@ -1,17 +1,16 @@
-{{ __('pages.contact.email_intro') }}
+@extends('emails.layout')
 
-{{ __('pages.contact.name') }}: {{ $contactMessage->name }}
-{{ __('messages.email') }}: {{ $contactMessage->email }}
-@if($contactMessage->subject)
-{{ __('pages.contact.subject') }}: {{ $contactMessage->subject }}
-@endif
+@section('preheader', \Illuminate\Support\Str::limit($contactMessage->message, 90))
+@section('reason', __('emails.team.reason', ['app' => config('app.name')]))
 
-{{ __('pages.contact.message') }}
-----------------------------------------
-{{ $contactMessage->message }}
-----------------------------------------
-
-{{ __('pages.contact.email_meta', [
-    'date' => $contactMessage->created_at?->timezone('Europe/Sofia')->format('d.m.Y H:i') ?? '',
-    'locale' => strtoupper((string) $contactMessage->locale),
-]) }}
+@section('body')
+    <x-email.title :eyebrow="__('emails.contact.eyebrow')">{{ __('emails.contact.title', ['name' => $contactMessage->name]) }}</x-email.title>
+    <x-email.facts :rows="[
+        __('messages.email') => $contactMessage->email,
+        __('pages.contact.subject') => $contactMessage->subject,
+        __('emails.contact.received') => \App\Support\EmailCar::time($contactMessage->created_at),
+        __('emails.contact.language') => strtoupper((string) $contactMessage->locale),
+    ]" />
+    <x-email.typed>{{ $contactMessage->message }}</x-email.typed>
+    <x-email.text muted>{{ __('emails.contact.reply', ['name' => $contactMessage->name]) }}</x-email.text>
+@endsection

@@ -8,10 +8,9 @@ use Tests\TestCase;
 /** Text for visitors belongs in lang/, or it stays in one language when they switch. */
 class FixedTextTest extends TestCase
 {
-    /** Legal documents and mail to the accountant are always Bulgarian. */
+    /** Legal documents are always Bulgarian. */
     private const BULGARIAN_ONLY = [
         'invoices/document.blade.php',
-        'emails/accounting-package.blade.php',
     ];
 
     /** The name of a language is written in that language. */

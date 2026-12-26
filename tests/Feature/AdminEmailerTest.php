@@ -37,8 +37,7 @@ class AdminEmailerTest extends TestCase
             ->assertOk()
             ->assertSee(__('admin.nav_emailer'))
             ->assertSee(__('admin.emailer_receiver'))
-            ->assertSee(__('admin.emailer_cc'))
-            ->assertSee(__('admin.emailer_bcc'))
+            ->assertSee(__('admin.emailer_kind_offer'))
             ->assertSee('select2.min.js', false)
             ->assertSee('tokenSeparators', false)
             ->assertSee('richTextEditor', false)
@@ -90,7 +89,7 @@ class AdminEmailerTest extends TestCase
             ->assertJsonCount(0, 'results');
     }
 
-    public function test_admin_sends_one_email_with_copies_and_a_clean_body(): void
+    public function test_every_receiver_gets_a_separate_email_with_a_clean_body(): void
     {
         Mail::fake();
 
@@ -101,22 +100,22 @@ class AdminEmailerTest extends TestCase
         $this->actingAs($admin)
             ->post(route('admin.emailer.store'), [
                 'title' => 'Оферта за Автокъща',
-                'to' => ['Dealer@example.com'],
-                'cc' => ['copy@example.com', 'dealer@example.com'],
-                'bcc' => ['hidden@example.com'],
+                'kind' => 'offer',
+                'to' => ['Dealer@example.com', 'second@example.com', 'dealer@example.com'],
                 'body' => '<p>Здравейте <strong>екип</strong></p><script>alert(1)</script>',
             ])
             ->assertRedirect(route('admin.emailer.create'))
             ->assertSessionHas('success');
 
+        Mail::assertSentCount(2);
+        Mail::assertSent(MarketingEmail::class, fn (MarketingEmail $mail) => $mail->hasTo('second@example.com') && ! $mail->hasTo('dealer@example.com'));
         Mail::assertSent(MarketingEmail::class, function (MarketingEmail $mail) {
             $html = $mail->render();
             $reply = $mail->envelope()->replyTo;
 
             return $mail->hasTo('dealer@example.com')
-                && $mail->hasCc('copy@example.com')
-                && ! $mail->hasCc('dealer@example.com')
-                && $mail->hasBcc('hidden@example.com')
+                && ! $mail->hasTo('second@example.com')
+                && str_contains($html, '/emails/stop/address/')
                 && $mail->envelope()->subject === 'Оферта за Автокъща'
                 && $reply[0]->address === 'admin@example.com'
                 && str_contains($html, 'Здравейте')
@@ -136,8 +135,7 @@ class AdminEmailerTest extends TestCase
             ->post(route('admin.emailer.store'), [
                 'title' => 'Hello',
                 'to' => ['not-an-email'],
-                'cc' => [],
-                'bcc' => [],
+                'kind' => 'offer',
                 'body' => '<p>Hello</p>',
             ])
             ->assertRedirect(route('admin.emailer.create'))

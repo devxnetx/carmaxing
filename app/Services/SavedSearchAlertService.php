@@ -7,6 +7,7 @@ use App\Mail\SavedSearchAlertMail;
 use App\Models\Listing;
 use App\Models\SavedSearch;
 use App\Models\Tender;
+use App\Support\EmailCar;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Mail;
 class SavedSearchAlertService
 {
     /** The email names this many new cars. The rest are behind the link to the search. */
-    public const CARS_IN_MAIL = 20;
+    public const CARS_IN_MAIL = EmailCar::IN_LIST;
 
     /**
      * An ad gets its publish time a little before it is saved for others to see.

@@ -2,6 +2,7 @@
 
 namespace App\Services\Wallet;
 
+use App\Mail\TeamNoticeMail;
 use App\Mail\WithdrawalMail;
 use App\Models\CreditNote;
 use App\Models\Invoice;
@@ -75,10 +76,15 @@ class WalletRefundDesk
         }
 
         try {
-            Mail::raw(
-                'Клиент се отказа от договора по фактура '.$invoice->number.'. Върнете '.Money::euros((int) $refund->gross_cents).' до 14 дни: '.route('admin.billing.show', $invoice),
-                fn ($mail) => $mail->to(WebsiteManager::email())->subject('Отказ от договор: фактура '.$invoice->number),
-            );
+            $words = ['number' => $invoice->number, 'amount' => Money::euros((int) $refund->gross_cents)];
+            $locale = WebsiteManager::locale();
+
+            Mail::to(WebsiteManager::email())->locale($locale)->send(new TeamNoticeMail(
+                __('emails.team.withdrawal_subject', $words, $locale),
+                __('emails.team.withdrawal_title', [], $locale),
+                __('emails.team.withdrawal_text', $words, $locale),
+                route('admin.billing.show', $invoice),
+            ));
         } catch (\Throwable $exception) {
             report($exception);
         }

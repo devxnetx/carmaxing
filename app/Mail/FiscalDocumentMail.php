@@ -28,7 +28,7 @@ class FiscalDocumentMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(html: 'emails.fiscal-document');
+        return new Content(view: 'emails.fiscal-document');
     }
 
     /** @return list<Attachment> */

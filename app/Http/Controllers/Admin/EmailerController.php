@@ -4,89 +4,100 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Mail\MarketingEmail;
+use App\Models\EmailStop;
 use App\Models\Lead;
+use App\Services\Emails\BulkMail;
 use App\Support\RichText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Throwable;
 
 class EmailerController extends Controller
 {
+    /** An offer or an invitation. It has an unsubscribe link and skips addresses that refused. */
+    public const OFFER = 'offer';
+
+    /** A letter to one person, for example an answer to a question. */
+    public const PERSONAL = 'personal';
+
     public function create(): View
     {
         return view('admin.emailer.create');
     }
 
+    /** Every address gets its own email, so nobody sees the addresses of the others. */
     public function store(Request $request): RedirectResponse
     {
         $to = $this->addresses($request->input('to'));
-        $cc = array_values(array_diff($this->addresses($request->input('cc')), $to));
-        $bcc = array_values(array_diff($this->addresses($request->input('bcc')), $to, $cc));
         $body = RichText::sanitize($request->input('body'));
 
         $validator = Validator::make([
             'title' => $request->input('title'),
+            'kind' => $request->input('kind'),
             'to' => $to,
-            'cc' => $cc,
-            'bcc' => $bcc,
             'body' => $body,
         ], [
             'title' => ['required', 'string', 'max:200'],
-            'to' => ['required', 'array', 'size:1'],
+            'kind' => ['required', Rule::in([self::OFFER, self::PERSONAL])],
+            'to' => ['required', 'array', 'max:'.($request->input('kind') === self::PERSONAL ? 1 : 50)],
             'to.*' => ['required', 'email', 'max:255'],
-            'cc' => ['array', 'max:50'],
-            'cc.*' => ['email', 'max:255'],
-            'bcc' => ['array', 'max:50'],
-            'bcc.*' => ['email', 'max:255'],
             'body' => ['required', 'string', 'max:20000'],
         ], [
             'to.required' => __('admin.emailer_receiver_required'),
-            'to.size' => __('admin.emailer_receiver_one'),
+            'to.max' => $request->input('kind') === self::PERSONAL
+                ? __('admin.emailer_personal_one')
+                : __('admin.emailer_receiver_max'),
             'body.required' => __('admin.emailer_body_required'),
         ]);
 
+        $input = [
+            'title' => $request->input('title'),
+            'kind' => $request->input('kind'),
+            'to' => $to,
+            'body' => $request->input('body'),
+        ];
+
         if ($validator->fails()) {
-            return back()
-                ->withErrors($validator)
-                ->withInput([
-                    'title' => $request->input('title'),
-                    'to' => $to,
-                    'cc' => $cc,
-                    'bcc' => $bcc,
-                    'body' => $request->input('body'),
-                ]);
+            return back()->withErrors($validator)->withInput($input);
         }
 
-        $validated = $validator->validated();
+        $data = $validator->validated();
+        $offer = $data['kind'] === self::OFFER;
+        $stopped = $offer ? array_values(array_filter($data['to'], EmailStop::has(...))) : [];
+        $failed = [];
 
-        try {
-            $pending = Mail::to($validated['to'][0]);
-            if ($validated['cc'] !== []) {
-                $pending->cc($validated['cc']);
-            }
-            if ($validated['bcc'] !== []) {
-                $pending->bcc($validated['bcc']);
-            }
-            $pending->send(new MarketingEmail(
-                $validated['title'],
-                $validated['body'],
+        foreach (array_diff($data['to'], $stopped) as $email) {
+            $sent = BulkMail::send($email, fn () => new MarketingEmail(
+                $data['title'],
+                $data['body'],
                 (string) $request->user()->email,
+                $offer ? $email : null,
             ));
-        } catch (Throwable $exception) {
-            report($exception);
 
-            return back()
-                ->withInput()
-                ->with('error', __('admin.emailer_failed'));
+            if (! $sent) {
+                $failed[] = $email;
+            }
         }
 
-        return redirect()
-            ->route('admin.emailer.create')
-            ->with('success', __('admin.emailer_sent'));
+        $count = count($data['to']) - count($stopped) - count($failed);
+        $problems = array_filter([
+            $stopped !== [] ? __('admin.emailer_stopped', ['addresses' => implode(', ', $stopped)]) : null,
+            $failed !== [] ? __('admin.emailer_failed', ['addresses' => implode(', ', $failed)]) : null,
+        ]);
+
+        // The addresses that got the email leave the form, so a second press doesn't send it to them again.
+        $response = $failed === []
+            ? redirect()->route('admin.emailer.create')
+            : back()->withInput([...$input, 'to' => $failed]);
+
+        if ($count > 0) {
+            $response->with('success', trans_choice('admin.emailer_sent', $count));
+        }
+
+        return $problems === [] ? $response : $response->with('error', implode(' ', $problems));
     }
 
     public function leads(Request $request): JsonResponse

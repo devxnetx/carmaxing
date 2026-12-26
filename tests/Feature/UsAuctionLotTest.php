@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Mail\BidCarsImportOverdueMail;
+use App\Mail\TeamNoticeMail;
 use App\Models\AuctionLot;
 use App\Models\BidCarsImportRun;
 use App\Models\Role;
@@ -103,11 +103,11 @@ class UsAuctionLotTest extends TestCase
         $this->artisan('us-auctions:check-import');
         $this->artisan('us-auctions:check-import');
         Mail::assertSentCount(1);
-        Mail::assertSent(BidCarsImportOverdueMail::class, fn ($mail) => $mail->hasTo($admin->email));
-        $this->actingAs($admin)->get(route('admin.imports.index'))->assertSee(__('admin.us_import_mail_subject'));
+        Mail::assertSent(TeamNoticeMail::class, fn ($mail) => $mail->hasTo($admin->email));
+        $this->actingAs($admin)->get(route('admin.imports.index'))->assertSee(__('emails.team.import_title'));
 
         BidCarsImportRun::query()->create(['status' => 'completed', 'completed_at' => now()]);
-        $this->actingAs($admin)->get(route('admin.imports.index'))->assertDontSee(__('admin.us_import_mail_subject'));
+        $this->actingAs($admin)->get(route('admin.imports.index'))->assertDontSee(__('emails.team.import_title'));
     }
 
     /** @param  array<string, mixed>  $extra */

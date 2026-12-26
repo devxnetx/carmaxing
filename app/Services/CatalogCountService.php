@@ -176,14 +176,6 @@ class CatalogCountService
             ->count();
     }
 
-    public function newsNonSubscriberCount(): int
-    {
-        return (int) User::query()
-            ->where('subscribe_news', false)
-            ->whereNotNull('email')
-            ->count();
-    }
-
     private function ttlSeconds(): int
     {
         $hours = max(1, (int) config('listings.catalog_counts_ttl_hours', 6));

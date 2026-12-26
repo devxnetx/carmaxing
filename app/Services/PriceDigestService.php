@@ -5,9 +5,9 @@ namespace App\Services;
 use App\Mail\PriceDigestMail;
 use App\Models\ListingPriceChange;
 use App\Models\User;
+use App\Services\Emails\BulkMail;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Mail;
 
 class PriceDigestService
 {
@@ -21,7 +21,7 @@ class PriceDigestService
         return ListingPriceChange::query()
             ->whereBetween('created_at', [$start, $end])
             ->whereHas('listing', fn ($listing) => $listing->inMarket())
-            ->with(['listing.brand', 'listing.model.parent'])
+            ->with(['listing.brand', 'listing.model.parent', 'listing.images'])
             ->orderByDesc('created_at')
             ->get()
             ->filter(fn (ListingPriceChange $change) => $change->listing !== null)
@@ -43,8 +43,7 @@ class PriceDigestService
             ->whereNotNull('email')
             ->chunkById(50, function ($users) use ($changes, &$sent) {
                 foreach ($users as $user) {
-                    Mail::to($user)->send(new PriceDigestMail($user, $changes));
-                    $sent++;
+                    $sent += BulkMail::send($user, fn () => new PriceDigestMail($user, $changes)) ? 1 : 0;
                 }
             });
 

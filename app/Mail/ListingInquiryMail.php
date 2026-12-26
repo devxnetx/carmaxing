@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Listing;
 use App\Models\User;
+use App\Support\EmailCar;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -25,15 +26,14 @@ class ListingInquiryMail extends Mailable
     {
         return new Envelope(
             replyTo: [new Address($this->buyer->email, $this->buyer->name)],
-            subject: __('messages.inquiry_email_subject', ['title' => $this->listing->composeDisplayTitle()]),
+            subject: __('emails.inquiry.subject', ['vehicle' => $this->listing->composeDisplayTitle()]),
         );
     }
 
     public function content(): Content
     {
-        return new Content(
-            html: 'emails.listing-inquiry-html',
-            text: 'emails.listing-inquiry',
-        );
+        return new Content(view: 'emails.listing-inquiry', with: [
+            'car' => EmailCar::from($this->listing),
+        ]);
     }
 }

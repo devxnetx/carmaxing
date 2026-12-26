@@ -51,7 +51,7 @@ class AccountingPackage
             ]);
         }
 
-        Mail::to($email)->send(new AccountingPackageMail($subject, $built['body'], $built['files'], $download));
+        Mail::to($email)->locale('bg')->send(new AccountingPackageMail($subject, $built['body'], $built['files'], $download));
     }
 
     /** One archive with everything, for the download button. */

@@ -12,20 +12,17 @@ class LoginCodeMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public string $code) {}
+    public function __construct(
+        public string $code,
+    ) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(
-            subject: __('messages.login_code_email_subject', ['app' => config('app.name')]),
-        );
+        return new Envelope(subject: __('emails.login_code.subject', ['app' => config('app.name')]));
     }
 
     public function content(): Content
     {
-        return new Content(
-            html: 'emails.login-code-html',
-            text: 'emails.login-code-text',
-        );
+        return new Content(view: 'emails.login-code');
     }
 }

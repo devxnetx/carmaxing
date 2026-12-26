@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Support\WebsiteManager;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -20,14 +21,16 @@ class SuspensionNoticeMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: __('messages.suspension_mail_subject'),
+            // The email asks for a reply, so the reply has to reach a person.
+            replyTo: [WebsiteManager::email()],
+            subject: $this->companyName
+                ? __('emails.suspended.subject_company', ['company' => $this->companyName])
+                : __('emails.suspended.subject'),
         );
     }
 
     public function content(): Content
     {
-        return new Content(
-            view: 'emails.suspension',
-        );
+        return new Content(view: 'emails.suspension');
     }
 }

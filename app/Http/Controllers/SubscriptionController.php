@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Emails\EmailPreferences;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SubscriptionController extends Controller
@@ -12,20 +14,19 @@ class SubscriptionController extends Controller
     {
         return view('subscriptions.index', [
             'user' => auth()->user(),
+            'rows' => EmailPreferences::rows(),
         ]);
     }
 
-    public function update(Request $request): JsonResponse
+    public function update(Request $request, EmailPreferences $preferences): JsonResponse
     {
         $validated = $request->validate([
-            'key' => ['required', 'in:subscribe_price_digest,subscribe_new_listings_digest,subscribe_news'],
+            'key' => ['required', Rule::in(EmailPreferences::COLUMNS)],
             'enabled' => ['required', 'boolean'],
         ]);
 
         $user = $request->user();
-        $user->update([
-            $validated['key'] => $validated['enabled'],
-        ]);
+        $preferences->set($user, EmailPreferences::kindOf($validated['key']), $request->boolean('enabled'), 'website');
 
         return response()->json([
             'ok' => true,

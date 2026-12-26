@@ -35,8 +35,8 @@
                     <div class="rounded-xl border border-[var(--color-border)] p-4">
                         <div class="flex items-start justify-between gap-4">
                             <div>
-                                <div class="text-sm font-medium">{{ __('messages.subscription_price_digest_title') }}</div>
-                                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.subscription_price_digest_desc') }}</p>
+                                <div class="text-sm font-medium">{{ __('emails.kinds.price-digest.title') }}</div>
+                                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('emails.kinds.price-digest.text') }}</p>
                             </div>
                             <label class="relative inline-flex shrink-0 cursor-pointer items-center">
                                 <input type="checkbox" class="peer sr-only" :checked="settings.subscribe_price_digest" @change="toggle('subscribe_price_digest', $event.target.checked)" :disabled="isSaving('subscribe_price_digest')">
@@ -48,8 +48,8 @@
                     <div class="rounded-xl border border-[var(--color-border)] p-4">
                         <div class="flex items-start justify-between gap-4">
                             <div>
-                                <div class="text-sm font-medium">{{ __('messages.subscription_new_listings_title') }}</div>
-                                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.subscription_new_listings_desc') }}</p>
+                                <div class="text-sm font-medium">{{ __('emails.kinds.new-listings.title') }}</div>
+                                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('emails.kinds.new-listings.text') }}</p>
                             </div>
                             <label class="relative inline-flex shrink-0 cursor-pointer items-center">
                                 <input type="checkbox" class="peer sr-only" :checked="settings.subscribe_new_listings_digest" @change="toggle('subscribe_new_listings_digest', $event.target.checked)" :disabled="isSaving('subscribe_new_listings_digest')">
@@ -61,8 +61,8 @@
                     <div class="rounded-xl border border-[var(--color-border)] p-4">
                         <div class="flex items-start justify-between gap-4">
                             <div>
-                                <div class="text-sm font-medium">{{ __('messages.subscription_news_title') }}</div>
-                                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.subscription_news_desc') }}</p>
+                                <div class="text-sm font-medium">{{ __('emails.kinds.news.title') }}</div>
+                                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('emails.kinds.news.text') }}</p>
                             </div>
                             <label class="relative inline-flex shrink-0 cursor-pointer items-center">
                                 <input type="checkbox" class="peer sr-only" :checked="settings.subscribe_news" @change="toggle('subscribe_news', $event.target.checked)" :disabled="isSaving('subscribe_news')">

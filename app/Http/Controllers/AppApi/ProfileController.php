@@ -8,6 +8,7 @@ use App\Models\FavoriteListing;
 use App\Models\Listing;
 use App\Models\Tender;
 use App\Rules\BulgarianPhoneLocal;
+use App\Services\Emails\EmailPreferences;
 use App\Services\ListingAnalyticsService;
 use App\Services\ListingLifecycle;
 use App\Services\ListingPersistenceService;
@@ -18,6 +19,7 @@ use App\Support\Money;
 use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
@@ -126,17 +128,15 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function updateSubscription(Request $request): JsonResponse
+    public function updateSubscription(Request $request, EmailPreferences $preferences): JsonResponse
     {
         $validated = $request->validate([
-            'key' => ['required', 'in:subscribe_price_digest,subscribe_new_listings_digest,subscribe_news'],
+            'key' => ['required', Rule::in(EmailPreferences::COLUMNS)],
             'enabled' => ['required', 'boolean'],
         ]);
 
         $user = $request->user();
-        $user->update([
-            $validated['key'] => $validated['enabled'],
-        ]);
+        $preferences->set($user, EmailPreferences::kindOf($validated['key']), $request->boolean('enabled'), 'app');
 
         return response()->json([
             'data' => ListingPayload::user($user->fresh()),

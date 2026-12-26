@@ -1910,6 +1910,112 @@ Alpine.data('quickReplies', (config) => ({
     },
 }));
 
+// The admin page with one of every email. It asks for the emails one by one.
+Alpine.data('emailSamples', (config) => ({
+    keys: config.keys,
+    subjects: config.subjects,
+    texts: config.texts,
+    showUrl: config.showUrl,
+    addresses: localStorage.getItem('email-sample-addresses') || config.mine,
+    shown: config.keys[0],
+    busy: false,
+    stopped: false,
+    failed: [],
+    sentKeys: [],
+    status: '',
+    error: '',
+
+    open(key) {
+        this.shown = key;
+
+        if (window.innerWidth < 1024) {
+            this.$refs.preview.scrollIntoView({ behavior: 'smooth' });
+        }
+    },
+
+    recipients() {
+        const list = [...new Set(this.addresses.split(/[\s,;]+/).filter(Boolean))];
+
+        return list.length <= 5 && list.every((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ? list : [];
+    },
+
+    sendAll() {
+        const left = this.failed;
+        const jobs = left.length > 0 ? left : this.keys.flatMap((key) => this.recipients().map((email) => ({ key, email })));
+
+        return this.run(jobs);
+    },
+
+    sendOne() {
+        return this.run(this.recipients().map((email) => ({ key: this.shown, email })));
+    },
+
+    async run(jobs) {
+        this.error = '';
+        this.status = '';
+
+        if (jobs.length === 0) {
+            this.error = this.texts.bad;
+            return;
+        }
+
+        localStorage.setItem('email-sample-addresses', this.addresses);
+        this.busy = true;
+        this.stopped = false;
+        this.failed = [];
+        let done = 0;
+
+        for (const [index, job] of jobs.entries()) {
+            if (this.stopped) {
+                this.failed.push(...jobs.slice(index));
+                break;
+            }
+
+            this.status = this.texts.sending.replace(':done', done).replace(':total', jobs.length);
+
+            if (await this.post(job)) {
+                done += 1;
+                this.sentKeys.push(job.key);
+            } else {
+                this.failed.push(job);
+            }
+
+            // The mail service takes only a few emails in a second.
+            await new Promise((resolve) => setTimeout(resolve, 600));
+        }
+
+        this.busy = false;
+        this.status = (this.failed.length > 0 ? this.texts.errors : this.texts.finished)
+            .replace(':done', done)
+            .replace(':failed', this.failed.length);
+    },
+
+    async post({ key, email }) {
+        try {
+            const response = await fetch(config.sendUrl.replace('KEY', key), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    Accept: 'application/json',
+                },
+                body: JSON.stringify({ email, locale: config.locale }),
+            });
+
+            // After a sign-out the answer is a redirect to the login page, not a sent email.
+            if (response.ok && !response.redirected) {
+                return true;
+            }
+
+            this.error = (await response.json()).message || String(response.status);
+        } catch (error) {
+            this.error = String(error.message || error);
+        }
+
+        return false;
+    },
+}));
+
 Alpine.data('subscriptionToggles', (initialSettings, updateUrl) => ({
     settings: { ...initialSettings },
     saving: false,

@@ -15,8 +15,8 @@
             <div class="mt-1 text-2xl font-bold text-brand-600">{{ number_format($stats['news_subscribers']) }}</div>
         </div>
         <div class="card p-4">
-            <div class="text-xs text-[var(--color-text-muted)]">{{ __('admin.email_stats_news_non_subscribers') }}</div>
-            <div class="mt-1 text-2xl font-bold text-brand-600">{{ number_format($stats['news_non_subscribers']) }}</div>
+            <div class="text-xs text-[var(--color-text-muted)]">{{ __('admin.email_stats_everyone') }}</div>
+            <div class="mt-1 text-2xl font-bold text-brand-600">{{ number_format($stats['everyone']) }}</div>
         </div>
         <div class="card p-4">
             <div class="text-xs text-[var(--color-text-muted)]">{{ __('admin.email_stats_price_digest') }}</div>
@@ -28,7 +28,7 @@
         </div>
     </div>
 
-    <div class="grid gap-8 xl:grid-cols-2">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-2">
         <div class="card p-6">
             <h2 class="font-semibold">{{ __('admin.site_news_compose') }}</h2>
             <form method="POST" action="{{ route('admin.site-news.store') }}" class="mt-4 space-y-4">
@@ -44,27 +44,15 @@
                 <div>
                     <label class="label">{{ __('admin.site_news_recipient_target') }}</label>
                     <div class="space-y-2">
-                        <label class="flex items-start gap-2 text-sm">
-                            <input type="radio" name="recipient_target" value="subscribers" class="mt-1" @checked(old('recipient_target', 'subscribers') === 'subscribers')>
-                            <span>
-                                <span class="font-medium">{{ __('admin.site_news_target_subscribers') }}</span>
-                                <span class="block text-xs text-[var(--color-text-muted)]">{{ __('admin.site_news_target_subscribers_hint', ['count' => number_format($stats['news_subscribers'])]) }}</span>
-                            </span>
-                        </label>
-                        <label class="flex items-start gap-2 text-sm">
-                            <input type="radio" name="recipient_target" value="non_subscribers" class="mt-1" @checked(old('recipient_target') === 'non_subscribers')>
-                            <span>
-                                <span class="font-medium">{{ __('admin.site_news_target_non_subscribers') }}</span>
-                                <span class="block text-xs text-[var(--color-text-muted)]">{{ __('admin.site_news_target_non_subscribers_hint', ['count' => number_format($stats['news_non_subscribers'])]) }}</span>
-                            </span>
-                        </label>
-                        <label class="flex items-start gap-2 text-sm">
-                            <input type="radio" name="recipient_target" value="all" class="mt-1" @checked(old('recipient_target') === 'all')>
-                            <span>
-                                <span class="font-medium">{{ __('admin.site_news_target_all') }}</span>
-                                <span class="block text-xs text-[var(--color-text-muted)]">{{ __('admin.site_news_target_all_hint', ['count' => number_format($stats['news_subscribers'] + $stats['news_non_subscribers'])]) }}</span>
-                            </span>
-                        </label>
+                        @foreach(['subscribers' => $stats['news_subscribers'], 'important' => $stats['everyone']] as $target => $people)
+                            <label class="flex items-start gap-2 text-sm">
+                                <input type="radio" name="recipient_target" value="{{ $target }}" class="mt-1" @checked(old('recipient_target', 'subscribers') === $target)>
+                                <span>
+                                    <span class="font-medium">{{ __('admin.site_news_target_'.$target) }}</span>
+                                    <span class="block text-xs text-[var(--color-text-muted)]">{{ __('admin.site_news_target_'.$target.'_hint', ['count' => number_format($people)]) }}</span>
+                                </span>
+                            </label>
+                        @endforeach
                     </div>
                 </div>
                 <p class="text-xs text-[var(--color-text-muted)]">{{ __('admin.site_news_send_hint') }}</p>
@@ -74,7 +62,7 @@
             </form>
         </div>
 
-        <div class="card p-6">
+        <div class="card min-w-0 p-6">
             <h2 class="font-semibold">{{ __('admin.email_subscribers_list') }}</h2>
             <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('admin.email_subscribers_list_hint') }}</p>
 

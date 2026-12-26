@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Mail\BidCarsImportOverdueMail;
+use App\Mail\TeamNoticeMail;
 use App\Models\BidCarsImportRun;
 use App\Models\Role;
 use App\Models\User;
@@ -30,7 +30,16 @@ class CheckBidCarsImport extends Command
             ->get();
 
         foreach ($admins as $admin) {
-            Mail::to($admin)->send(new BidCarsImportOverdueMail($last->completed_at));
+            $locale = $admin->preferredLocale();
+            $title = __('emails.team.import_title', [], $locale);
+
+            Mail::to($admin)->send(new TeamNoticeMail(
+                $title,
+                $title,
+                __('admin.us_import_overdue', ['time' => $last->completed_at->copy()->timezone('Europe/Sofia')->format('d.m.Y H:i')], $locale).' '
+                    .__('admin.us_import_overdue_effect', ['days' => config('us_auctions.stale_after_days')], $locale),
+                route('admin.imports.index'),
+            ));
         }
 
         $last->update(['stale_alerted_at' => now()]);

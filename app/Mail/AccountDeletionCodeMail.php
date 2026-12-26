@@ -12,15 +12,17 @@ class AccountDeletionCodeMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public string $code) {}
+    public function __construct(
+        public string $code,
+    ) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('messages.account_delete_code_subject', ['app' => config('app.name')]));
+        return new Envelope(subject: __('emails.delete_code.subject', ['app' => config('app.name')]));
     }
 
     public function content(): Content
     {
-        return new Content(html: 'emails.account-deletion-code');
+        return new Content(view: 'emails.account-deletion-code');
     }
 }

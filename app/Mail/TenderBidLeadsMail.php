@@ -4,13 +4,13 @@ namespace App\Mail;
 
 use App\Models\TenderBid;
 use App\Models\User;
+use App\Support\EmailCar;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-/** The leader of a company auction withdrew, so this person's lower bid leads again. */
 class TenderBidLeadsMail extends Mailable
 {
     use Queueable, SerializesModels;
@@ -22,13 +22,21 @@ class TenderBidLeadsMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(
-            subject: __('tenders.leads_mail_subject', ['vehicle' => $this->bid->tender->vehicleName()]),
-        );
+        return new Envelope(subject: __('emails.leads_again.subject', ['vehicle' => $this->bid->tender->vehicleName()]));
     }
 
     public function content(): Content
     {
-        return new Content(view: 'emails.tender-bid-leads');
+        $amount = EmailCar::euros((int) $this->bid->amount);
+
+        return new Content(view: 'emails.auction-notice', with: [
+            'car' => [...EmailCar::from($this->bid->tender), 'price' => $amount],
+            'title' => __('emails.leads_again.title'),
+            'text' => __('emails.leads_again.text', ['amount' => $amount]),
+            'note' => __('emails.leads_again.note'),
+            'reason' => '',
+            'tone' => 'good',
+            'cta' => __('emails.auction.cta'),
+        ]);
     }
 }

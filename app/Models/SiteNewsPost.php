@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\SiteNewsService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -21,6 +22,11 @@ class SiteNewsPost extends Model
         return [
             'sent_at' => 'datetime',
         ];
+    }
+
+    public function isImportant(): bool
+    {
+        return $this->recipient_target === SiteNewsService::TARGET_IMPORTANT;
     }
 
     public function sentBy(): BelongsTo

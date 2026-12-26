@@ -1,15 +1,16 @@
-<!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}">
-<body style="font-family: sans-serif; color: #0f172a; line-height: 1.5;">
-    <h2 style="margin: 0 0 12px;">{{ __('messages.wallet_proforma_subject', ['number' => $topup->proforma_number]) }}</h2>
-    <p>{{ __('messages.wallet_proforma_mail', ['date' => $topup->expires_at?->copy()->timezone('Europe/Sofia')->format('d.m.Y')]) }}</p>
-    <table cellpadding="4" style="border-collapse: collapse;">
-        <tr><td>{{ __('messages.wallet_bank_holder') }}</td><td><strong>{{ $topup->bank_details['holder'] ?? '' }}</strong></td></tr>
-        <tr><td>IBAN</td><td><strong>{{ $topup->bank_details['iban'] ?? '' }}</strong></td></tr>
-        @if($topup->bank_details['bic'] ?? '')<tr><td>BIC</td><td><strong>{{ $topup->bank_details['bic'] }}</strong></td></tr>@endif
-        <tr><td>{{ __('messages.wallet_bank_reference') }}</td><td><strong>{{ $topup->bank_details['reference'] ?? '' }}</strong></td></tr>
-        <tr><td>{{ __('messages.wallet_bank_amount') }}</td><td><strong>{{ \App\Support\Money::euros((int) $topup->gross_cents) }}</strong></td></tr>
-    </table>
-    <p>{{ __('messages.wallet_proforma_note') }}</p>
-</body>
-</html>
+@extends('emails.layout')
+
+@section('preheader', __('emails.proforma.preheader', ['amount' => $amount, 'date' => $date]))
+
+@section('body')
+    <x-email.title :eyebrow="__('emails.proforma.subject', ['number' => $topup->proforma_number])">{{ __('emails.proforma.title', ['amount' => $amount, 'date' => $date]) }}</x-email.title>
+    <x-email.text>{{ __('emails.proforma.text') }}</x-email.text>
+    <x-email.facts :rows="[
+        __('emails.proforma.holder') => $topup->bank_details['holder'] ?? '',
+        'IBAN' => $topup->bank_details['iban'] ?? '',
+        'BIC' => $topup->bank_details['bic'] ?? '',
+        __('emails.proforma.reference') => $topup->bank_details['reference'] ?? '',
+        __('emails.proforma.amount') => $amount,
+    ]" />
+    <x-email.note tone="warn">{{ __('emails.proforma.note') }}</x-email.note>
+@endsection

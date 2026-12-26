@@ -23,7 +23,7 @@ class SiteNewsController extends Controller
 
         $stats = [
             'news_subscribers' => $catalogCounts->newsSubscriberCount(),
-            'news_non_subscribers' => $catalogCounts->newsNonSubscriberCount(),
+            'everyone' => User::query()->whereNotNull('email')->count(),
             'price_digest' => User::query()->where('subscribe_price_digest', true)->whereNotNull('email')->count(),
             'new_listings_digest' => User::query()->where('subscribe_new_listings_digest', true)->whereNotNull('email')->count(),
         ];
@@ -52,7 +52,7 @@ class SiteNewsController extends Controller
             'sent_by_user_id' => $request->user()->id,
         ]);
 
-        $sent = $service->send($post, $validated['recipient_target']);
+        $sent = $service->send($post);
 
         return redirect()
             ->route('admin.site-news.index')

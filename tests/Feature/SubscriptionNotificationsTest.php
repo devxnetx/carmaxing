@@ -5,19 +5,22 @@ namespace Tests\Feature;
 use App\Enums\ListingStatus;
 use App\Mail\FavoriteListingArchivedMail;
 use App\Mail\FavoriteListingPriceChangeMail;
-use App\Mail\NewListingsDigestMail;
 use App\Mail\PriceDigestMail;
 use App\Mail\SiteNewsMail;
 use App\Models\Listing;
 use App\Models\ListingPriceChange;
+use App\Models\Region;
 use App\Models\SiteNewsPost;
 use App\Models\User;
+use App\Models\VehicleBrand;
+use App\Models\VehicleModel;
 use App\Services\NewListingsDigestService;
 use App\Services\PriceDigestService;
 use App\Services\SiteNewsService;
+use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -29,7 +32,7 @@ class SubscriptionNotificationsTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $this->seed(CatalogSeeder::class);
     }
 
     #[Test]
@@ -256,42 +259,10 @@ class SubscriptionNotificationsTest extends TestCase
             'sent_by_user_id' => $admin->id,
         ]);
 
-        $sent = app(SiteNewsService::class)->send($post, SiteNewsService::TARGET_SUBSCRIBERS);
+        $sent = app(SiteNewsService::class)->send($post);
 
         $this->assertSame(1, $sent);
         Mail::assertSent(SiteNewsMail::class, fn (SiteNewsMail $mail) => $mail->hasTo($subscriber->email));
-        Mail::assertSent(SiteNewsMail::class, 1);
-    }
-
-    #[Test]
-    public function test_site_news_can_be_sent_to_non_subscribers(): void
-    {
-        Mail::fake();
-
-        User::factory()->create([
-            'email' => 'news@example.com',
-            'subscribe_news' => true,
-        ]);
-
-        $nonSubscriber = User::factory()->create([
-            'email' => 'other@example.com',
-            'subscribe_news' => false,
-        ]);
-
-        $admin = User::factory()->admin()->create(['subscribe_news' => true]);
-
-        $post = SiteNewsPost::query()->create([
-            'title' => 'Invite to subscribe',
-            'body' => 'Try our news updates.',
-            'recipient_target' => SiteNewsService::TARGET_NON_SUBSCRIBERS,
-            'sent_by_user_id' => $admin->id,
-        ]);
-
-        $sent = app(SiteNewsService::class)->send($post, SiteNewsService::TARGET_NON_SUBSCRIBERS);
-
-        $this->assertSame(1, $sent);
-        Mail::assertSent(SiteNewsMail::class, fn (SiteNewsMail $mail) => $mail->hasTo($nonSubscriber->email));
-        Mail::assertNotSent(SiteNewsMail::class, fn (SiteNewsMail $mail) => $mail->hasTo('news@example.com'));
         Mail::assertSent(SiteNewsMail::class, 1);
     }
 
@@ -301,9 +272,9 @@ class SubscriptionNotificationsTest extends TestCase
 
         return Listing::query()->create([
             'user_id' => $user->id,
-            'brand_id' => (int) \App\Models\VehicleBrand::query()->value('id'),
-            'model_id' => (int) \App\Models\VehicleModel::query()->value('id'),
-            'region_id' => (int) \App\Models\Region::query()->value('id'),
+            'brand_id' => (int) VehicleBrand::query()->value('id'),
+            'model_id' => (int) VehicleModel::query()->value('id'),
+            'region_id' => (int) Region::query()->value('id'),
             'ad_name' => $adName,
             'title' => 'Test listing '.Str::random(4),
             'slug' => 'test-listing-'.Str::lower(Str::random(8)),

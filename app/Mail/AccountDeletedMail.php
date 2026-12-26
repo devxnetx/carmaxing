@@ -19,11 +19,11 @@ class AccountDeletedMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('messages.account_deleted_subject', ['app' => config('app.name')]));
+        return new Envelope(subject: __('emails.deleted.subject', ['app' => config('app.name')]));
     }
 
     public function content(): Content
     {
-        return new Content(html: 'emails.account-deleted');
+        return new Content(view: 'emails.account-deleted');
     }
 }

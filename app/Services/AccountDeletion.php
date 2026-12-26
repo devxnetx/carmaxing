@@ -309,7 +309,7 @@ class AccountDeletion
     {
         $email = mb_strtolower((string) $user->email);
 
-        foreach (['social_accounts', 'saved_searches', 'favorite_listings', 'search_histories', 'recently_viewed_listings', 'listing_inquiries', 'role_user', 'sessions'] as $table) {
+        foreach (['social_accounts', 'saved_searches', 'favorite_listings', 'search_histories', 'recently_viewed_listings', 'listing_inquiries', 'role_user', 'sessions', 'email_consents'] as $table) {
             DB::table($table)->where('user_id', $user->id)->delete();
         }
 
@@ -344,6 +344,8 @@ class AccountDeletion
             'subscribe_price_digest' => false,
             'subscribe_new_listings_digest' => false,
             'subscribe_news' => false,
+            'notify_favorites' => false,
+            'notify_listing_tips' => false,
             'tender_rules_accepted_at' => null,
             'utm_source' => null,
             'utm_medium' => null,

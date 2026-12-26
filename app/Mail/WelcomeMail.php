@@ -13,20 +13,17 @@ class WelcomeMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public User $user) {}
+    public function __construct(
+        public User $user,
+    ) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(
-            subject: __('messages.welcome_email_subject', ['app' => config('app.name')]),
-        );
+        return new Envelope(subject: __('emails.welcome.subject', ['app' => config('app.name')]));
     }
 
     public function content(): Content
     {
-        return new Content(
-            html: 'emails.welcome-html',
-            text: 'emails.welcome-text',
-        );
+        return new Content(view: 'emails.welcome');
     }
 }

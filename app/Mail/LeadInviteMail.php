@@ -2,7 +2,10 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\CanBeStopped;
 use App\Models\Lead;
+use App\Services\Emails\StopLink;
+use App\Support\WebsiteManager;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -11,22 +14,21 @@ use Illuminate\Queue\SerializesModels;
 
 class LeadInviteMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use CanBeStopped, Queueable, SerializesModels;
 
-    public function __construct(public Lead $lead) {}
+    public function __construct(
+        public Lead $lead,
+    ) {
+        $this->stopUrl = StopLink::forAddress((string) $lead->email);
+    }
 
     public function envelope(): Envelope
     {
-        return new Envelope(
-            subject: __('admin.lead_invite_email_subject', ['app' => config('app.name')]),
-        );
+        return new Envelope(replyTo: [WebsiteManager::email()], subject: __('emails.lead.subject', ['app' => config('app.name')]));
     }
 
     public function content(): Content
     {
-        return new Content(
-            html: 'emails.lead-invite-html',
-            text: 'emails.lead-invite-text',
-        );
+        return new Content(view: 'emails.lead-invite');
     }
 }

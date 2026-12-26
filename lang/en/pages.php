@@ -36,8 +36,6 @@ return [
         'captcha_invalid' => 'Incorrect answer. Please try again.',
         'sent_success' => 'Thank you — your message has been sent.',
         'email_subject_default' => 'Contact form — :name',
-        'email_intro' => 'You received a new message from the contact form.',
-        'email_meta' => 'Received :date · :locale',
         'social_title' => 'Social media',
         'social_body' => 'Follow us for news, tips, and platform updates.',
     ],

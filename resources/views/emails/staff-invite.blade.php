@@ -1,10 +1,10 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-</head>
-<body style="font-family: DejaVu Sans, sans-serif; line-height: 1.5; color: #0f172a;">
-    <p>{{ __('messages.staff_invite_mail_body', ['company' => $company->name]) }}</p>
-    <p><a href="{{ route('login') }}">{{ __('messages.staff_invite_mail_action') }}</a></p>
-</body>
-</html>
+@extends('emails.layout')
+
+@section('preheader', __('emails.staff_invite.preheader'))
+@section('reason', __('emails.staff_invite.reason', ['company' => $company->name]))
+
+@section('body')
+    <x-email.title>{{ __('emails.staff_invite.title', ['company' => $company->name]) }}</x-email.title>
+    <x-email.text :gap="22">{{ __('emails.staff_invite.text') }}</x-email.text>
+    <x-email.button :href="route('login')">{{ __('emails.staff_invite.cta') }}</x-email.button>
+@endsection

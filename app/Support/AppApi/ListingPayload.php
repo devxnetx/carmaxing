@@ -513,6 +513,8 @@ class ListingPayload
                 'price_digest' => (bool) $user->subscribe_price_digest,
                 'new_listings' => (bool) $user->subscribe_new_listings_digest,
                 'news' => (bool) $user->subscribe_news,
+                'favorites' => (bool) $user->notify_favorites,
+                'listing_tips' => (bool) $user->notify_listing_tips,
             ],
         ];
     }

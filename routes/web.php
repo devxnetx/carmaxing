@@ -19,6 +19,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DealersController;
 use App\Http\Controllers\DocsApiPlaygroundController;
 use App\Http\Controllers\DocsController;
+use App\Http\Controllers\EmailStopController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
@@ -99,6 +100,12 @@ Route::post('/contact', [ContactController::class, 'store'])->middleware('thrott
 Route::get('/privacy', [LegalController::class, 'privacy'])->name('legal.privacy');
 Route::get('/terms', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('/cookies', [LegalController::class, 'cookies'])->name('legal.cookies');
+Route::get('/emails/stop/{kind}/{target}/{signature}', [EmailStopController::class, 'show'])
+    ->middleware('throttle:60,1,email-stop')
+    ->name('emails.stop');
+Route::post('/emails/stop/{kind}/{target}/{signature}', [EmailStopController::class, 'store'])
+    ->middleware('throttle:60,1,email-stop')
+    ->name('emails.stop.store');
 Route::post('/cookie-consent', [CookieConsentController::class, 'store'])->name('cookie-consent.store');
 
 Route::get('/account/delete', [AccountController::class, 'show'])->name('account.delete');

@@ -1,15 +1,16 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-</head>
-<body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #0f172a;">
-    <p>{{ __('messages.auction_mail_greeting', ['name' => $user->name]) }}</p>
-    <p>{{ __('messages.auction_mail_'.$kind, ['vehicle' => $listing->composeDisplayTitle(), 'amount' => number_format((int) $amount), 'reason' => $reason]) }}</p>
-    <p>
-        <a href="{{ route('listings.show', $listing) }}" style="color: #1d4ed8;">
-            {{ __('messages.auction_mail_cta') }}
-        </a>
-    </p>
-</body>
-</html>
+@extends('emails.layout')
+
+@section('preheader', $text)
+
+@section('body')
+    <x-email.title :eyebrow="__('emails.auction.eyebrow')" :tone="$tone">{{ $title }}</x-email.title>
+    <x-email.text>{{ __('emails.greeting', ['name' => $user->name]) }} {{ $text }}</x-email.text>
+    @if($reason !== '')
+        <x-email.note><strong>{{ __('emails.auction.reason') }}:</strong> {{ $reason }}</x-email.note>
+    @endif
+    <x-email.car :car="$car" />
+    <x-email.button :href="$car['url']">{{ $cta }}</x-email.button>
+    @if($note !== '')
+        <x-email.text muted>{{ $note }}</x-email.text>
+    @endif
+@endsection

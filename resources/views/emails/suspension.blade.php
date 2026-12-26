@@ -1,15 +1,10 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-</head>
-<body style="font-family: DejaVu Sans, sans-serif; line-height: 1.5; color: #0f172a;">
-    <p>
-        @if($companyName)
-            {{ __('messages.suspension_mail_company', ['company' => $companyName, 'reason' => $reason]) }}
-        @else
-            {{ __('messages.suspension_mail_body', ['reason' => $reason]) }}
-        @endif
-    </p>
-</body>
-</html>
+@extends('emails.layout')
+
+@section('preheader', __('emails.suspended.reason').': '.$reason)
+
+@section('body')
+    <x-email.title>{{ $companyName ? __('emails.suspended.title_company', ['company' => $companyName]) : __('emails.suspended.title') }}</x-email.title>
+    <x-email.note tone="danger"><strong>{{ __('emails.suspended.reason') }}:</strong> {{ $reason }}</x-email.note>
+    <x-email.text>{{ $companyName ? __('emails.suspended.text_company') : __('emails.suspended.text') }}</x-email.text>
+    <x-email.text>{{ __('emails.suspended.object') }}</x-email.text>
+@endsection

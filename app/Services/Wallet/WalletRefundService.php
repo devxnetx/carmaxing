@@ -176,7 +176,7 @@ class WalletRefundService
             Mail::to($invoice->customer_email)->locale($locale)->send(new FiscalDocumentMail(
                 $this->documents->creditNotePdf($note),
                 $this->documents->creditNoteName($note),
-                __('messages.wallet_credit_note_subject', ['number' => $note->number], $locale),
+                __('emails.invoice.title_credit', ['number' => $note->number], $locale),
             ));
             $note->forceFill(['mail_failed_at' => null])->save();
         } catch (\Throwable $exception) {

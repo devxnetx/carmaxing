@@ -1,25 +1,13 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-</head>
-<body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #0f172a;">
-    <p>{{ __('messages.price_digest_greeting', ['name' => $user->name]) }}</p>
-    <p>{{ trans_choice('messages.price_digest_intro', $changes->count()) }}</p>
-    <ul>
-        @foreach($changes as $change)
-            @php $listing = $change->listing; @endphp
-            <li style="margin-bottom: 0.75rem;">
-                <a href="{{ route('listings.show', $listing) }}" style="color: #1d4ed8;">
-                    {{ $listing->composeDisplayTitle() }}
-                </a>
-                — {{ number_format($change->old_price) }} € → {{ number_format($change->new_price) }} €
-            </li>
-        @endforeach
-    </ul>
-    <p style="font-size: 12px; color: #64748b;">
-        {{ __('messages.digest_footer') }}
-        <a href="{{ route('subscriptions.index') }}" style="color: #1d4ed8;">{{ __('messages.subscriptions') }}</a>
-    </p>
-</body>
-</html>
+@extends('emails.layout')
+
+@section('preheader', $cars->pluck('title')->take(3)->implode(', '))
+@section('reason', __('emails.kinds.price-digest.why'))
+
+@section('body')
+    <x-email.title :eyebrow="__('emails.price_digest.eyebrow')">{{ trans_choice('emails.price_digest.title', $changes->count()) }}</x-email.title>
+    <x-email.cars :cars="$cars" />
+    @if($changes->count() > $cars->count())
+        <x-email.text>{{ trans_choice('emails.price_digest.more', $changes->count() - $cars->count()) }}</x-email.text>
+    @endif
+    <x-email.button :href="route('search')">{{ __('emails.price_digest.cta') }}</x-email.button>
+@endsection

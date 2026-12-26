@@ -1,26 +1,13 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-</head>
-<body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #0f172a;">
-    <p>{{ __('messages.new_listings_digest_greeting', ['name' => $user->name]) }}</p>
-    <p>{{ trans_choice('messages.new_listings_digest_intro', $listings->count()) }}</p>
-    <ul>
-        @foreach($listings as $listing)
-            <li style="margin-bottom: 0.75rem;">
-                <a href="{{ route('listings.show', $listing) }}" style="color: #1d4ed8;">
-                    {{ $listing->composeDisplayTitle() }}
-                </a>
-                @if($listing->hasFixedPrice())
-                    — {{ number_format($listing->price) }} €
-                @endif
-            </li>
-        @endforeach
-    </ul>
-    <p style="font-size: 12px; color: #64748b;">
-        {{ __('messages.digest_footer') }}
-        <a href="{{ route('subscriptions.index') }}" style="color: #1d4ed8;">{{ __('messages.subscriptions') }}</a>
-    </p>
-</body>
-</html>
+@extends('emails.layout')
+
+@section('preheader', $cars->pluck('title')->take(3)->implode(', '))
+@section('reason', __('emails.kinds.new-listings.why'))
+
+@section('body')
+    <x-email.title :eyebrow="__('emails.new_listings.eyebrow')">{{ trans_choice('emails.new_listings.title', $listings->count()) }}</x-email.title>
+    <x-email.cars :cars="$cars" />
+    @if($listings->count() > $cars->count())
+        <x-email.text>{{ trans_choice('emails.new_listings.more', $listings->count() - $cars->count()) }}</x-email.text>
+    @endif
+    <x-email.button :href="route('listings.newest')">{{ __('emails.new_listings.cta') }}</x-email.button>
+@endsection

@@ -36,6 +36,8 @@ class User extends Authenticatable implements HasLocalePreference
         'subscribe_price_digest',
         'subscribe_new_listings_digest',
         'subscribe_news',
+        'notify_favorites',
+        'notify_listing_tips',
         'subscription_prompted_at',
         'onboarding_completed_at',
         'tender_rules_accepted_at',
@@ -44,6 +46,11 @@ class User extends Authenticatable implements HasLocalePreference
         'utm_source',
         'utm_medium',
         'utm_campaign',
+    ];
+
+    protected $attributes = [
+        'notify_favorites' => true,
+        'notify_listing_tips' => true,
     ];
 
     protected function casts(): array
@@ -56,6 +63,8 @@ class User extends Authenticatable implements HasLocalePreference
             'subscribe_price_digest' => 'boolean',
             'subscribe_new_listings_digest' => 'boolean',
             'subscribe_news' => 'boolean',
+            'notify_favorites' => 'boolean',
+            'notify_listing_tips' => 'boolean',
             'subscription_prompted_at' => 'datetime',
             'password' => 'hashed',
             'wallet_balance_cents' => 'integer',

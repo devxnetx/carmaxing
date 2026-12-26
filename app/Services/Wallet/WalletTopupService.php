@@ -575,7 +575,7 @@ class WalletTopupService
             Mail::to($invoice->customer_email)->locale($locale)->send(new FiscalDocumentMail(
                 $this->documents->invoicePdf($invoice),
                 $this->documents->invoiceName($invoice),
-                __('messages.wallet_invoice_subject', ['number' => $invoice->number], $locale),
+                __('emails.invoice.title_invoice', ['number' => $invoice->number], $locale),
                 $invoice->customer_type === 'b2c' ? route('payments.withdraw', $invoice) : null,
                 $invoice->withdrawalDeadline()->format('d.m.Y'),
             ));

@@ -6,6 +6,7 @@ use App\Mail\QuietListingMail;
 use App\Models\Listing;
 use App\Models\Message;
 use App\Models\ProductEvent;
+use App\Services\Emails\EmailPreferences;
 use Illuminate\Support\Facades\Mail;
 
 class QuietListings
@@ -20,6 +21,7 @@ class QuietListings
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now()->subDays(21))
             ->whereNull('quiet_mail_sent_at')
+            ->whereHas('user', fn ($user) => $user->where(EmailPreferences::COLUMNS[EmailPreferences::LISTING_TIPS], true))
             ->where(function ($query) {
                 $query->where('pricing_type', '!=', 'auction')
                     ->orWhereNotNull('accepted_bid_id')

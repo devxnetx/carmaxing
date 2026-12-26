@@ -1,16 +1,12 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-</head>
-<body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #0f172a;">
-    <p>{{ __('messages.favorite_archived_greeting', ['name' => $user->name]) }}</p>
-    <p>{{ __('messages.favorite_archived_body', ['vehicle' => $listing->composeDisplayTitle()]) }}</p>
-    <p>
-        <a href="{{ route('listings.show', $listing) }}" style="color: #1d4ed8;">
-            {{ __('messages.favorite_archived_cta') }}
-        </a>
-    </p>
-    <p style="font-size: 12px; color: #64748b;">{{ __('messages.favorite_notification_footer') }}</p>
-</body>
-</html>
+@extends('emails.layout')
+
+@section('preheader', $car['title'])
+@section('reason', __('emails.kinds.favorites.why'))
+
+@section('body')
+    <x-email.title :eyebrow="__('emails.favorite_gone.eyebrow')">{{ __('emails.favorite_gone.title') }}</x-email.title>
+    <x-email.text>{{ __('emails.greeting', ['name' => $user->name]) }} {{ __('emails.favorite_gone.text') }}</x-email.text>
+    <x-email.car :car="$car" />
+    <x-email.button :href="$similarUrl">{{ __('emails.favorite_gone.cta') }}</x-email.button>
+    <x-email.button :href="$car['url']" plain>{{ __('emails.favorite_gone.view') }}</x-email.button>
+@endsection

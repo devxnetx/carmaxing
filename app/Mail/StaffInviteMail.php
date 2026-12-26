@@ -13,21 +13,17 @@ class StaffInviteMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public Company $company) {}
+    public function __construct(
+        public Company $company,
+    ) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(
-            subject: __('messages.staff_invite_mail_subject', [
-                'company' => $this->company->name,
-            ]),
-        );
+        return new Envelope(subject: __('emails.staff_invite.subject', ['company' => $this->company->name, 'app' => config('app.name')]));
     }
 
     public function content(): Content
     {
-        return new Content(
-            view: 'emails.staff-invite',
-        );
+        return new Content(view: 'emails.staff-invite');
     }
 }

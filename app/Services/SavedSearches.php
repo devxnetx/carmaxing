@@ -47,7 +47,14 @@ class SavedSearches
 
     public function toggleAlert(SavedSearch $search): void
     {
-        $enabled = ! $search->alert_enabled;
+        $this->setAlert($search, ! $search->alert_enabled);
+    }
+
+    public function setAlert(SavedSearch $search, bool $enabled): void
+    {
+        if ($search->alert_enabled === $enabled) {
+            return;
+        }
 
         $search->update([
             'alert_enabled' => $enabled,

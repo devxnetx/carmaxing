@@ -1,13 +1,13 @@
-{{ __('messages.inquiry_email_intro', ['title' => $listing->composeDisplayTitle()]) }}
+@extends('emails.layout')
 
-{{ __('messages.inquiry_email_from') }}: {{ $buyer->name }} <{{ $buyer->email }}>
+@section('preheader', \Illuminate\Support\Str::limit($inquiryMessage, 90))
 
-{{ __('messages.inquiry_email_message_label') }}
-----------------------------------------
-{{ $inquiryMessage }}
-----------------------------------------
-
-{{ __('messages.inquiry_email_listing') }}: {{ route('listings.show', $listing) }}
-@if($listing->displayAdNumber())
-{{ __('messages.ad_number') }}: #{{ $listing->displayAdNumber() }}
-@endif
+@section('body')
+    <x-email.title :eyebrow="__('emails.inquiry.eyebrow')">{{ __('emails.inquiry.title', ['name' => $buyer->name]) }}</x-email.title>
+    <x-email.typed>{{ $inquiryMessage }}</x-email.typed>
+    <x-email.button :href="'mailto:'.$buyer->email.'?subject='.rawurlencode('Re: '.__('emails.inquiry.subject', ['vehicle' => $car['title']]))">{{ __('emails.inquiry.cta', ['name' => $buyer->name]) }}</x-email.button>
+    <x-email.text muted :gap="22">{{ __('emails.inquiry.reply', ['name' => $buyer->name]) }}</x-email.text>
+    <x-email.car :car="$car" />
+    <x-email.facts :rows="[__('messages.email') => $buyer->email, __('emails.inquiry.ad_number') => $listing->displayAdNumber()]" />
+    <x-email.button :href="$car['url']" plain>{{ __('emails.inquiry.view') }}</x-email.button>
+@endsection

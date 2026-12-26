@@ -30,7 +30,7 @@ class AccountingPackageMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(html: 'emails.accounting-package');
+        return new Content(view: 'emails.accounting-package');
     }
 
     /** @return list<Attachment> */

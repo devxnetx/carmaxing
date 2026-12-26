@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Mail\TeamNoticeMail;
 use App\Support\WebsiteManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Mail;
@@ -55,9 +56,14 @@ class StripeAlert extends Model
         }
 
         try {
-            Mail::raw($message, function ($mail) use ($emails, $kind) {
-                $mail->to($emails)->subject('Carmaxing '.$kind);
-            });
+            foreach ($emails as $email) {
+                Mail::to($email)->locale('bg')->send(new TeamNoticeMail(
+                    __('emails.alerts', ['kind' => $kind], 'bg'),
+                    __('emails.team.alert_title', [], 'bg'),
+                    $message,
+                    route('admin.billing.index'),
+                ));
+            }
         } catch (Throwable) {
             // The alert row is already saved for the admin page.
         }

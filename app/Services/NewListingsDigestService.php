@@ -5,9 +5,9 @@ namespace App\Services;
 use App\Mail\NewListingsDigestMail;
 use App\Models\Listing;
 use App\Models\User;
+use App\Services\Emails\BulkMail;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Mail;
 
 class NewListingsDigestService
 {
@@ -41,8 +41,7 @@ class NewListingsDigestService
             ->whereNotNull('email')
             ->chunkById(50, function ($users) use ($listings, &$sent) {
                 foreach ($users as $user) {
-                    Mail::to($user)->send(new NewListingsDigestMail($user, $listings));
-                    $sent++;
+                    $sent += BulkMail::send($user, fn () => new NewListingsDigestMail($user, $listings)) ? 1 : 0;
                 }
             });
 

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\EmailConsent;
 use App\Models\Invoice;
 use App\Models\Listing;
 use App\Models\ListingBid;
@@ -27,7 +28,7 @@ class AccountData
         return [
             'exported_at' => now()->toIso8601String(),
             'profile' => [
-                ...$user->only(['name', 'email', 'phone', 'locale', 'theme', 'subscribe_price_digest', 'subscribe_new_listings_digest', 'subscribe_news', 'utm_source', 'utm_medium', 'utm_campaign']),
+                ...$user->only(['name', 'email', 'phone', 'locale', 'theme', 'subscribe_price_digest', 'subscribe_new_listings_digest', 'subscribe_news', 'notify_favorites', 'notify_listing_tips', 'utm_source', 'utm_medium', 'utm_campaign']),
                 'account_type' => $user->account_type?->value,
                 'photo' => PublicUrl::storage($user->avatarUrl()),
                 'created_at' => $user->created_at?->toIso8601String(),
@@ -63,6 +64,7 @@ class AccountData
             'favorites' => $user->favorites()->with('listing')->get()
                 ->map(fn ($favorite) => ['listing_id' => $favorite->listing_id, 'title' => $favorite->listing?->title])->all(),
             'saved_searches' => $user->savedSearches()->get(['name', 'filters', 'alert_enabled', 'created_at'])->toArray(),
+            'email_choices' => EmailConsent::query()->where('user_id', $user->id)->orderBy('id')->get(['kind', 'granted', 'source', 'created_at'])->toArray(),
             'search_history' => $user->searchHistories()->get(['filters', 'searched_at'])->toArray(),
             'billing' => $user->billingProfile?->only(['customer_type', 'customer_name', 'eik', 'vat_number', 'mol', 'address', 'country_code']),
             'invoices' => Invoice::query()->where('user_id', $user->id)->where('is_sample', false)->orderBy('id')

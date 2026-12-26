@@ -16,10 +16,13 @@ use App\Services\Wallet\StripeWalletCheckoutGateway;
 use App\Services\Wallet\WalletCheckoutGateway;
 use App\Support\ActionRateLimits;
 use App\Support\CloudConfiguration;
+use App\Support\EmailText;
 use App\View\Composers\FooterComposer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
@@ -52,6 +55,15 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment('local') && $devTo = config('mail.dev_to')) {
             Mail::alwaysTo($devTo);
         }
+
+        // Every designed email also carries its text without the design.
+        Event::listen(function (MessageSending $event) {
+            $html = $event->message->getHtmlBody();
+
+            if (is_string($html) && $event->message->getTextBody() === null) {
+                $event->message->text(EmailText::from($html));
+            }
+        });
 
         RateLimiter::for('company-api', function (Request $request) {
             $key = $request->attributes->get('api_key')?->id ?? $request->ip();

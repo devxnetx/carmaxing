@@ -2,11 +2,12 @@
 
 namespace App\Mail;
 
-use App\Models\AuctionLot;
+use App\Mail\Concerns\CanBeStopped;
 use App\Models\SavedSearch;
-use App\Models\Tender;
+use App\Services\Emails\StopLink;
+use App\Services\SearchFilterHelper;
+use App\Support\EmailCar;
 use Illuminate\Bus\Queueable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -15,7 +16,13 @@ use Illuminate\Support\Collection;
 
 class SavedSearchAlertMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use CanBeStopped, Queueable, SerializesModels;
+
+    /** @var Collection<int, mixed> */
+    public Collection $endingAuctions;
+
+    /** @var Collection<int, mixed> */
+    public Collection $newCars;
 
     /**
      * @param  Collection<int, mixed>|null  $endingAuctions
@@ -25,57 +32,29 @@ class SavedSearchAlertMail extends Mailable
         public SavedSearch $savedSearch,
         public int $newMatches,
         public int $totalMatches,
-        public ?Collection $endingAuctions = null,
-        public ?Collection $newCars = null,
+        ?Collection $endingAuctions = null,
+        ?Collection $newCars = null,
     ) {
         $this->endingAuctions = $endingAuctions ?? collect();
         $this->newCars = $newCars ?? collect();
+        $this->stopUrl = StopLink::forSearch($savedSearch);
     }
 
     public function envelope(): Envelope
     {
-        return new Envelope(
-            subject: __('messages.saved_search_alert_subject', ['name' => $this->savedSearch->name ?: config('app.name')]),
-        );
+        $name = $this->savedSearch->name ?: config('app.name');
+
+        return new Envelope(subject: $this->newMatches > 0
+            ? trans_choice('emails.saved_search.subject', $this->newMatches, ['name' => $name])
+            : __('emails.saved_search.subject_auctions', ['name' => $name]));
     }
 
     public function content(): Content
     {
-        return new Content(
-            view: 'emails.saved-search-alert',
-            with: [
-                'newLines' => $this->newCars->map(fn (Model $car) => $this->line($car)),
-                'endingLines' => $this->endingAuctions->map(fn (Model $car) => $this->line($car)),
-            ],
-        );
-    }
-
-    /** @return array{title: string, url: string, price: ?string, ends_at: ?string} */
-    private function line(Model $car): array
-    {
-        [$title, $url, $price, $endsAt] = match (true) {
-            $car instanceof Tender => [
-                $car->vehicleName(),
-                route('tenders.show', $car),
-                number_format((int) ($car->current_high_bid_amount ?: $car->starting_price)).' €',
-                $car->ends_at,
-            ],
-            $car instanceof AuctionLot => [$car->vehicleName(), $car->detailUrl(), null, $car->auction_ends_at],
-            default => [
-                $car->composeDisplayTitle(),
-                route('listings.show', $car),
-                $car->showsNegotiablePrice()
-                    ? __('messages.pricing_negotiable')
-                    : number_format($car->currentPriceAmount()).' €',
-                $car->isAuction() ? $car->auction_ends_at : null,
-            ],
-        };
-
-        return [
-            'title' => $title,
-            'url' => $url,
-            'price' => $price,
-            'ends_at' => $endsAt?->timezone('Europe/Sofia')->format('d.m.Y H:i'),
-        ];
+        return new Content(view: 'emails.saved-search-alert', with: [
+            'cars' => $this->newCars->map(EmailCar::from(...)),
+            'auctions' => $this->endingAuctions->map(EmailCar::from(...)),
+            'searchUrl' => app(SearchFilterHelper::class)->searchUrlFromFilters($this->savedSearch->filters ?? []),
+        ]);
     }
 }

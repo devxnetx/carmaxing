@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\ExtractLeadsFromMobileBg;
 use App\Jobs\SyncLeadListingCounts;
 use App\Mail\LeadInviteMail;
+use App\Models\EmailStop;
 use App\Models\Lead;
 use App\Models\LeadExtractionRun;
 use App\Models\Region;
@@ -224,6 +225,10 @@ class LeadController extends Controller
 
         if (! $lead->email) {
             return back()->with('error', __('admin.lead_no_email'));
+        }
+
+        if (EmailStop::has($lead->email)) {
+            return back()->with('error', __('admin.lead_stopped'));
         }
 
         // The dealers come from a Bulgarian directory, whatever language the admin uses.

@@ -48,6 +48,7 @@ class AdminNavigation
                     ['route' => 'admin.emailer.create', 'label' => __('admin.nav_emailer'), 'icon' => 'send'],
                     ['route' => 'admin.contact-messages.index', 'label' => __('admin.nav_contact_messages'), 'icon' => 'send'],
                     ['route' => 'admin.site-news.index', 'label' => __('admin.nav_site_news'), 'icon' => 'bell'],
+                    ['route' => 'admin.emails.index', 'label' => __('emails.samples.nav'), 'icon' => 'eye'],
                     ['route' => 'admin.funnel', 'label' => __('admin.nav_funnel'), 'icon' => 'activity'],
                 ],
             ],

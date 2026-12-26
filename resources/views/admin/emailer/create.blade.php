@@ -5,8 +5,6 @@
 @section('content')
 @php
     $selectedTo = array_values(array_filter((array) old('to', []), fn ($value) => is_string($value) && $value !== ''));
-    $selectedCc = array_values(array_filter((array) old('cc', []), fn ($value) => is_string($value) && $value !== ''));
-    $selectedBcc = array_values(array_filter((array) old('bcc', []), fn ($value) => is_string($value) && $value !== ''));
     $body = old('body', '');
 @endphp
 <div class="mx-auto w-full max-w-3xl">
@@ -17,6 +15,21 @@
 
     <form method="POST" action="{{ route('admin.emailer.store') }}" class="card emailer-fields space-y-4 p-6">
         @csrf
+        <fieldset>
+            <legend class="label">{{ __('admin.emailer_kind') }}</legend>
+            <div class="space-y-2">
+                @foreach(['offer', 'personal'] as $kind)
+                    <label class="flex items-start gap-2 text-sm">
+                        <input type="radio" name="kind" value="{{ $kind }}" class="mt-1" @checked(old('kind', 'offer') === $kind)>
+                        <span>
+                            <span class="font-medium">{{ __('admin.emailer_kind_'.$kind) }}</span>
+                            <span class="block text-xs text-[var(--color-text-muted)]">{{ __('admin.emailer_kind_'.$kind.'_hint') }}</span>
+                        </span>
+                    </label>
+                @endforeach
+            </div>
+        </fieldset>
+
         <div>
             <label class="label" for="emailer-title">{{ __('admin.emailer_title') }}</label>
             <input type="text" name="title" id="emailer-title" class="input" value="{{ old('title') }}" required maxlength="200">
@@ -25,7 +38,7 @@
 
         <div>
             <label class="label" for="emailer-to">{{ __('admin.emailer_receiver') }}</label>
-            <select id="emailer-to" name="to[]" class="emailer-address" multiple data-max="1" data-placeholder="{{ __('admin.emailer_receiver') }}">
+            <select id="emailer-to" name="to[]" class="emailer-address" multiple data-placeholder="{{ __('admin.emailer_receiver') }}">
                 @foreach($selectedTo as $email)
                     <option value="{{ $email }}" selected>{{ $email }}</option>
                 @endforeach
@@ -33,33 +46,6 @@
             <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('admin.emailer_receiver_hint') }}</p>
             @error('to')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
             @foreach($errors->get('to.*') as $message)
-                <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-            @endforeach
-        </div>
-
-        <div>
-            <label class="label" for="emailer-cc">{{ __('admin.emailer_cc') }}</label>
-            <select id="emailer-cc" name="cc[]" class="emailer-address" multiple data-placeholder="{{ __('admin.emailer_cc') }}">
-                @foreach($selectedCc as $email)
-                    <option value="{{ $email }}" selected>{{ $email }}</option>
-                @endforeach
-            </select>
-            @error('cc')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
-            @foreach($errors->get('cc.*') as $message)
-                <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-            @endforeach
-        </div>
-
-        <div>
-            <label class="label" for="emailer-bcc">{{ __('admin.emailer_bcc') }}</label>
-            <select id="emailer-bcc" name="bcc[]" class="emailer-address" multiple data-placeholder="{{ __('admin.emailer_bcc') }}">
-                @foreach($selectedBcc as $email)
-                    <option value="{{ $email }}" selected>{{ $email }}</option>
-                @endforeach
-            </select>
-            <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('admin.emailer_pills_hint') }}</p>
-            @error('bcc')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
-            @foreach($errors->get('bcc.*') as $message)
                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
             @endforeach
         </div>
@@ -144,7 +130,6 @@
         var labels = @js([
             'none' => __('admin.emailer_no_results'),
             'searching' => __('admin.emailer_searching'),
-            'maxOne' => __('admin.emailer_max_one'),
         ]);
         var endpoint = @js(route('admin.emailer.leads'));
         function validEmail(value) {
@@ -152,14 +137,12 @@
         }
         jQuery('select.emailer-address').each(function () {
             var field = jQuery(this);
-            var max = Number(field.attr('data-max') || 0);
             field.select2({
                 width: '100%',
                 placeholder: field.attr('data-placeholder') || '',
                 tags: true,
                 tokenSeparators: [' ', ','],
-                closeOnSelect: max === 1,
-                maximumSelectionLength: max > 0 ? max : 0,
+                closeOnSelect: false,
                 minimumInputLength: 1,
                 ajax: {
                     url: endpoint,
@@ -174,8 +157,7 @@
                 },
                 language: {
                     noResults: function () { return labels.none; },
-                    searching: function () { return labels.searching; },
-                    maximumSelected: function () { return labels.maxOne; }
+                    searching: function () { return labels.searching; }
                 }
             });
         });
