@@ -105,7 +105,7 @@
             </div>
 
             <div class="relative flex flex-1 items-center justify-center px-4 pb-4" @touchstart="onTouchStart($event)" @touchend="onTouchEnd($event)">
-                <img :src="images[active].large" alt="{{ $galleryTitle }}" class="max-h-[75vh] max-w-full object-contain">
+                <img :src="images[active]?.large" alt="{{ $galleryTitle }}" class="max-h-[75vh] max-w-full object-contain">
 
                 <template x-if="count > 1">
                     <div class="pointer-events-none absolute inset-0 flex items-center justify-between px-4">
