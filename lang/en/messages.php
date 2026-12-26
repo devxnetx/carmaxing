@@ -681,6 +681,12 @@ return [
     'form_max' => 'At most :max.',
     'form_number' => 'Enter a valid number.',
     'form_url' => 'Enter the full address, starting with https://.',
+    'ad_gaps_title' => 'The ad can be better',
+    'ad_gaps_help' => 'Optional. You can publish it as it is.',
+    'ad_gap_photos' => 'Add more photos: :count of at least :good',
+    'ad_gap_description' => 'Describe the car in a few sentences',
+    'ad_gap_price' => 'Give a price instead of “Negotiable”',
+    'ad_gap_vin' => 'Add the VIN',
     'form_required' => [
         'brand_id' => 'Choose a brand.',
         'model_id' => 'Choose a model.',

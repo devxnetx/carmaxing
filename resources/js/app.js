@@ -379,13 +379,59 @@ Alpine.data('listingFormWizard', (config) => ({
     step: config.initialStep || 0,
     labels: config.labels,
     done: config.existing ? config.labels.map(() => true) : config.labels.map(() => false),
+    gaps: [],
 
     init() {
         const clear = (event) => this.clearError(event.target);
         this.$root.addEventListener('input', clear);
         this.$root.addEventListener('change', clear);
 
-        this.$nextTick(() => this.showServerErrors());
+        ['input', 'change', 'ad-changed'].forEach((name) => {
+            this.$root.addEventListener(name, () => this.$nextTick(() => this.findGaps()));
+        });
+
+        this.$nextTick(() => {
+            this.showServerErrors();
+            this.findGaps();
+        });
+    },
+
+    /** What would make the ad better. The phone app has the same list. */
+    findGaps() {
+        const value = (name) => this.fieldNamed(name)?.value || '';
+        const photos = this.$root.querySelectorAll('[name="photo_order[]"]').length;
+        const description = new DOMParser().parseFromString(value('description'), 'text/html').body.textContent.trim();
+        const { good, gapTexts } = config;
+
+        this.gaps = [
+            { name: 'photos', step: 0, missing: photos < good.photos, text: gapTexts.photos.replace(':count', photos) },
+            { name: 'description', step: 0, missing: description.length < good.description, text: gapTexts.description },
+            { name: 'price', step: 1, missing: value('pricing_type') === 'negotiable', text: gapTexts.price },
+            { name: 'vin', step: 2, missing: value('vin').trim().length < good.vin, text: gapTexts.vin },
+        ].filter((gap) => gap.missing);
+    },
+
+    /** A new ad hears only about the steps that are already filled in. */
+    get shownGaps() {
+        return this.gaps.filter((gap) => this.done[gap.step]);
+    },
+
+    openGap(gap) {
+        this.go(gap.step);
+
+        if (this.step !== gap.step) {
+            return;
+        }
+
+        const target = { photos: '[data-gap="photos"]', description: '.ql-editor', price: '[name="pricing_type"]', vin: '[name="vin"]' }[gap.name];
+        // After the scroll to the top that comes with a new step.
+        this.$nextTick(() => setTimeout(() => {
+            const field = this.$root.querySelector(target);
+
+            if (field) {
+                this.focusField(field);
+            }
+        }, 50));
     },
 
     showServerErrors() {
@@ -618,6 +664,8 @@ Alpine.data('listingPhotos', (existing) => ({
         if (this.$refs.files) {
             this.$refs.files.files = transfer.files;
         }
+
+        this.$dispatch('ad-changed');
     },
 }));
 
@@ -869,61 +917,65 @@ Alpine.data('dateTimePicker', (initial, locale) => ({
     },
 }));
 
-Alpine.data('richTextEditor', (initial, labels) => ({
-    quill: null,
+Alpine.data('richTextEditor', (initial, labels) => {
+    // Kept out of the Alpine data: Quill breaks when its objects are wrapped.
+    let quill = null;
 
-    async init() {
-        const Quill = await loadQuill();
-        if (!this.$el.isConnected) {
-            return;
-        }
+    return {
+        async init() {
+            const Quill = await loadQuill();
+            if (!this.$el.isConnected) {
+                return;
+            }
 
-        this.quill = new Quill(this.$refs.editor, {
-            theme: 'snow',
-            bounds: this.$el,
-            modules: {
-                toolbar: [
-                    ['bold', 'italic', 'underline'],
-                    [{ list: 'ordered' }, { list: 'bullet' }],
-                    ['link'],
-                    ['clean'],
-                ],
-            },
-        });
-
-        const toolbar = this.quill.getModule('toolbar').container;
-        const title = (selector, label) => {
-            toolbar.querySelectorAll(selector).forEach((button) => {
-                button.setAttribute('aria-label', label);
-                button.setAttribute('title', label);
+            quill = new Quill(this.$refs.editor, {
+                theme: 'snow',
+                bounds: this.$el,
+                modules: {
+                    toolbar: [
+                        ['bold', 'italic', 'underline'],
+                        [{ list: 'ordered' }, { list: 'bullet' }],
+                        ['link'],
+                        ['clean'],
+                    ],
+                },
             });
-        };
-        title('.ql-bold', labels.bold);
-        title('.ql-italic', labels.italic);
-        title('.ql-underline', labels.underline);
-        title('.ql-list[value="ordered"]', labels.ordered);
-        title('.ql-list[value="bullet"]', labels.bullet);
-        title('.ql-link', labels.link);
-        title('.ql-clean', labels.clear);
 
-        if (initial) {
-            this.quill.clipboard.dangerouslyPasteHTML(initial);
-        }
+            const toolbar = quill.getModule('toolbar').container;
+            const title = (selector, label) => {
+                toolbar.querySelectorAll(selector).forEach((button) => {
+                    button.setAttribute('aria-label', label);
+                    button.setAttribute('title', label);
+                });
+            };
+            title('.ql-bold', labels.bold);
+            title('.ql-italic', labels.italic);
+            title('.ql-underline', labels.underline);
+            title('.ql-list[value="ordered"]', labels.ordered);
+            title('.ql-list[value="bullet"]', labels.bullet);
+            title('.ql-link', labels.link);
+            title('.ql-clean', labels.clear);
 
-        this.sync();
-        this.quill.on('text-change', () => this.sync());
-        this.$el.closest('form')?.addEventListener('submit', () => this.sync());
-    },
+            if (initial) {
+                quill.clipboard.dangerouslyPasteHTML(initial);
+            }
 
-    sync() {
-        if (!this.quill) {
-            return;
-        }
+            this.sync();
+            quill.on('text-change', () => this.sync());
+            this.$el.closest('form')?.addEventListener('submit', () => this.sync());
+        },
 
-        const html = this.quill.getSemanticHTML();
-        this.$refs.input.value = html;
-    },
-}));
+        sync() {
+            if (!quill) {
+                return;
+            }
+
+            const html = quill.getSemanticHTML();
+            this.$refs.input.value = html;
+            this.$dispatch('ad-changed');
+        },
+    };
+});
 
 Alpine.data('locationPicker', (initial = {}, citiesEndpoint = 'cities') => ({
     regionId: initial.region_id ? String(initial.region_id) : '',

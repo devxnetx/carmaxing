@@ -108,6 +108,17 @@
             ->mapWithKeys(fn (array $messages, string $key) => [explode('.', $key)[0] => $messages[0]])
             ->except('images')
             ->all(),
+        'good' => [
+            'photos' => AdFacts::GOOD_PHOTO_COUNT,
+            'description' => AdFacts::GOOD_DESCRIPTION_LENGTH,
+            'vin' => AdFacts::VIN_LENGTH,
+        ],
+        'gapTexts' => [
+            'photos' => __('messages.ad_gap_photos', ['good' => AdFacts::GOOD_PHOTO_COUNT]),
+            'description' => __('messages.ad_gap_description'),
+            'price' => __('messages.ad_gap_price'),
+            'vin' => __('messages.ad_gap_vin'),
+        ],
         'messages' => [
             'required' => __('messages.form_required'),
             'fill' => __('messages.form_fill'),
@@ -275,7 +286,7 @@
             </div>
 
             <div class="mt-4">
-                <button type="button" class="btn-secondary" @click="$refs.files.click()" :disabled="items.length >= 20">{{ __('messages.add_photos') }}</button>
+                <button type="button" class="btn-secondary" data-gap="photos" @click="$refs.files.click()" :disabled="items.length >= 20">{{ __('messages.add_photos') }}</button>
                 <input
                     type="file"
                     name="images[]"
@@ -552,6 +563,21 @@
         </div>
     </section>
     </div>
+
+    {{-- Advice for the seller only. Nothing here stops the ad from going out. --}}
+    <section class="card p-4 sm:p-5" x-show="shownGaps.length" x-cloak aria-labelledby="ad-gaps-title">
+        <h2 id="ad-gaps-title" class="text-[0.9375rem] font-bold">{{ __('messages.ad_gaps_title') }}</h2>
+        <p class="text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.ad_gaps_help') }}</p>
+        <ul class="mt-1">
+            <template x-for="gap in shownGaps" :key="gap.name">
+                <li>
+                    <button type="button" class="flex min-h-[2.75rem] w-full items-center gap-2 text-left text-sm font-medium text-[var(--color-link)] hover:underline" @click="openGap(gap)">
+                        <x-icon name="plus" class="h-4 w-4 shrink-0" /><span x-text="gap.text"></span>
+                    </button>
+                </li>
+            </template>
+        </ul>
+    </section>
 
     <div class="listing-dock">
         <a href="{{ $cancelUrl }}" class="btn-secondary" x-show="step === 0">{{ __('messages.cancel') }}</a>
