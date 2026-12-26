@@ -32,7 +32,8 @@ class SitemapBuilder
 
         Listing::query()
             ->inMarket()
-            ->select(['slug', 'updated_at'])
+            // The address of a car ends with its id.
+            ->select(['id', 'slug', 'updated_at'])
             ->orderByDesc('updated_at')
             ->limit(5000)
             ->each(function (Listing $listing) use (&$urls) {
