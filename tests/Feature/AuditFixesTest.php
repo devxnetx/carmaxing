@@ -31,6 +31,7 @@ use App\Services\Tenders\TenderBidService;
 use App\Services\TenderSearchService;
 use App\Support\ActingProfile;
 use App\Support\AdSpot;
+use App\Support\WalletAmounts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -273,6 +274,16 @@ class AuditFixesTest extends TestCase
         $sold->forceFill(['accepted_bid_id' => $bid->id])->save();
 
         $this->assertSame(1, app(CatalogCountService::class)->publishedAuctionCount());
+    }
+
+    public function test_an_amount_is_always_euros_and_cents_have_their_own_field(): void
+    {
+        $dealer = $this->dealer();
+        $this->assertSame([5000, 5000, 4990, 4990, null], array_map(fn ($amount) => WalletAmounts::parse($amount, $dealer), [50, '50', '49,90', 49.9, ['50']]));
+
+        $quote = fn (string $query) => $this->actingAs($dealer, 'sanctum')->getJson('/api/app/wallet/quote?'.$query)->assertOk()->json();
+        $this->assertEquals($quote('amount=50'), $quote('amount_cents=5000'));
+        $this->assertEquals($quote('amount_cents=500000'), $this->json('GET', '/api/app/wallet/quote', ['amount' => 5000])->assertOk()->json());
     }
 
     // helpers

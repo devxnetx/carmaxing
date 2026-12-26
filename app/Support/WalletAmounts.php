@@ -29,12 +29,14 @@ final class WalletAmounts
         return $user && ! $user->isCompany() ? self::PRIVATE_PRESETS : self::PRESETS;
     }
 
+    public static function fromCents(int $cents, ?User $user = null): ?int
+    {
+        return self::bounds($cents, $user);
+    }
+
+    /** An amount in euros, as a person types it: "50", "49.90" or "49,90". A JSON number is euros too. */
     public static function parse(mixed $value, ?User $user = null): ?int
     {
-        if (is_int($value)) {
-            return self::bounds($value, $user);
-        }
-
         if (! is_string($value) && ! is_numeric($value)) {
             return null;
         }

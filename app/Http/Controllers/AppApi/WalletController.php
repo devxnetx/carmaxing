@@ -153,7 +153,7 @@ class WalletController extends Controller
         }
 
         if ($request->filled('amount_cents')) {
-            return WalletAmounts::parse((int) $request->input('amount_cents'), $request->user());
+            return WalletAmounts::fromCents((int) $request->input('amount_cents'), $request->user());
         }
 
         return null;
