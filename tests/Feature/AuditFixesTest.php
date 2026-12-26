@@ -4,20 +4,31 @@ namespace Tests\Feature;
 
 use App\Enums\AccountType;
 use App\Enums\ListingStatus;
+use App\Enums\SearchScope;
+use App\Enums\TenderStatus;
 use App\Models\AdCampaign;
 use App\Models\Company;
 use App\Models\CompanyMember;
 use App\Models\Listing;
 use App\Models\Region;
+use App\Models\Tender;
 use App\Models\User;
 use App\Models\VehicleBrand;
 use App\Models\VehicleModel;
+use App\Services\Ads\AdCampaignSelector;
 use App\Services\AuctionNotifier;
+use App\Services\CatalogCountService;
+use App\Services\ListingBidService;
+use App\Services\ListingChat;
 use App\Services\ListingLifecycle;
+use App\Services\PlatformSettings;
 use App\Support\ActingProfile;
 use App\Support\AdSpot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
 /** The faults from the code audit of 26 December 2026, tickets CAR-170 to CAR-196. */
@@ -140,6 +151,45 @@ class AuditFixesTest extends TestCase
         $this->assertSame(1, app(ListingLifecycle::class)->warnExpiring());
     }
 
+    public function test_nothing_of_a_suspended_dealer_stays_reachable(): void
+    {
+        app(PlatformSettings::class)->setTendersEnabled(true);
+        $dealer = $this->dealer();
+        $buyer = User::factory()->create(['onboarding_completed_at' => now()]);
+        $car = $this->car($dealer, ['pricing_type' => 'auction', 'auction_start_price' => 1000, 'price' => 1000, 'auction_ends_at' => now()->addDay(), 'company_id' => $dealer->company->id]);
+        $tender = $this->tender($dealer, ['bid_count' => 1]);
+        AdCampaign::query()->create([
+            'user_id' => $dealer->id, 'name' => 'Банер', 'provider' => 'Фирма', 'spot' => AdSpot::HomeBelowSearch->value,
+            'tracking_type' => AdCampaign::IMPRESSIONS, 'link' => 'https://example.com', 'desktop_image_path' => 'a.jpg', 'mobile_image_path' => 'b.jpg',
+            'impression_limit' => 1000, 'impressions_served' => 0, 'priority' => 1, 'price_cents' => 1000, 'currency' => 'EUR', 'status' => AdCampaign::ACTIVE,
+        ]);
+        $this->assertNotNull(app(AdCampaignSelector::class)->show(AdSpot::HomeBelowSearch));
+        $this->getJson(route('listings.auction-state', $car))->assertOk();
+        $this->getJson("/api/app/listings/{$car->id}/auction")->assertOk();
+        $this->getJson(route('tenders.state', $tender))->assertOk();
+
+        foreach ([$dealer->company, $dealer] as $suspended) {
+            $suspended->forceFill(['suspended_at' => now()])->save();
+            Cache::flush();
+
+            $this->app->forgetInstance(AdCampaignSelector::class);
+            $this->assertNull($this->app->make(AdCampaignSelector::class)->show(AdSpot::HomeBelowSearch));
+            $this->getJson(route('listings.auction-state', $car))->assertNotFound();
+            $this->getJson("/api/app/listings/{$car->id}/auction")->assertNotFound();
+            $this->getJson(route('tenders.state', $tender))->assertNotFound();
+            $this->assertSame([], app(CatalogCountService::class)->brandCounts(SearchScope::Auctions));
+            $this->assertSame([], app(CatalogCountService::class)->modelCounts(SearchScope::Auctions));
+            $this->get('/')->assertOk()->assertDontSee($tender->slug);
+
+            $this->actingAs($buyer)->post(route('listings.contact', $car), ['message' => 'Здравейте, свободна ли е?'])->assertNotFound();
+            $this->assertThrows(fn () => app(ListingChat::class)->start($buyer, $car->fresh(), 'Здравейте'), NotFoundHttpException::class);
+            $this->assertThrows(fn () => app(ListingBidService::class)->place($car->fresh(), $buyer, 1200), ValidationException::class);
+            auth()->logout();
+
+            $suspended->forceFill(['suspended_at' => null])->save();
+        }
+    }
+
     // helpers
 
     /** @param  array<string, mixed>  $extra */
@@ -157,6 +207,27 @@ class AuditFixesTest extends TestCase
             'year' => 2018,
             'published_at' => now(),
             'expires_at' => now()->addMonths(6),
+            ...$extra,
+        ]);
+    }
+
+    /** @param  array<string, mixed>  $extra */
+    private function tender(User $dealer, array $extra = []): Tender
+    {
+        return Tender::query()->create([
+            'user_id' => $dealer->id,
+            'company_id' => $dealer->company->id,
+            'brand_id' => $this->brand->id,
+            'model_id' => $this->model->id,
+            'region_id' => Region::query()->firstOrCreate(['slug' => 'sofia'], ['name_bg' => 'София', 'name_en' => 'Sofia', 'sort_order' => 1])->id,
+            'year' => 2018,
+            'city' => 'София',
+            'duration_days' => 7,
+            'status' => TenderStatus::Active,
+            'starting_price' => 1000,
+            'bid_increment' => 100,
+            'starts_at' => now()->subDay(),
+            'ends_at' => now()->addDay(),
             ...$extra,
         ]);
     }

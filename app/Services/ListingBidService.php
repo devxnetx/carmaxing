@@ -122,7 +122,7 @@ class ListingBidService
 
     private function assertOpen(Listing $listing, User $bidder): void
     {
-        if (! $listing->isAuction() || $listing->status !== ListingStatus::Published) {
+        if (! $listing->isAuction() || $listing->status !== ListingStatus::Published || $listing->sellerSuspended()) {
             throw ValidationException::withMessages([
                 'amount' => __('messages.bid_closed'),
             ]);

@@ -52,6 +52,7 @@ class TenderController extends Controller
             $tender->status !== TenderStatus::Cancelled,
             404,
         );
+        abort_if($tender->sellerSuspended() && ! auth()->user()?->isAdmin(), 404);
 
         return response()->json(
             $this->statePresenter->forPoll($tender, auth()->user()),

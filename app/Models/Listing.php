@@ -540,7 +540,7 @@ class Listing extends Model
     /** Buyers can start a chat, see the phone or write to the seller only while the ad runs. */
     public function acceptsContact(): bool
     {
-        return $this->status === ListingStatus::Published && ! $this->adExpired();
+        return $this->status === ListingStatus::Published && ! $this->adExpired() && ! $this->sellerSuspended();
     }
 
     /** The chat this buyer already has about the car. It stays open after the ad expires. */

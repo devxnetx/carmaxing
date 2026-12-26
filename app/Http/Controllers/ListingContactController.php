@@ -16,7 +16,7 @@ class ListingContactController extends Controller
 {
     public function store(Request $request, Listing $listing): RedirectResponse
     {
-        abort_unless($listing->status === ListingStatus::Published, 404);
+        abort_unless($listing->status === ListingStatus::Published && ! $listing->sellerSuspended(), 404);
         abort_if(ActingProfile::belongsToSeller($request->user(), $listing), 403);
 
         if (! $listing->acceptsContact()) {

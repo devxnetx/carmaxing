@@ -67,7 +67,7 @@ class ListingChat
      */
     public function start(User $buyer, Listing $listing, string $body, array $files = []): Conversation
     {
-        abort_unless($listing->status === ListingStatus::Published, 404);
+        abort_unless($listing->status === ListingStatus::Published && ! $listing->sellerSuspended(), 404);
         abort_if(ActingProfile::belongsToSeller($buyer, $listing), 403);
 
         if ($listing->status === ListingStatus::Sold) {

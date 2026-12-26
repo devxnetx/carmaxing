@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\SearchScope;
-use App\Enums\TenderStatus;
 use App\Models\AuctionLot;
 use App\Models\Listing;
 use App\Models\Region;
@@ -257,9 +256,7 @@ class CatalogCountService
         $query = match ($scope) {
             SearchScope::Listings => Listing::query()->inMarket(),
             SearchScope::Imports => AuctionLot::query()->open(),
-            SearchScope::Auctions => Tender::query()
-                ->where('status', TenderStatus::Active)
-                ->where('ends_at', '>', now()),
+            SearchScope::Auctions => Tender::query()->active()->fromActiveSeller(),
         };
 
         return $query
@@ -277,9 +274,7 @@ class CatalogCountService
         $query = match ($scope) {
             SearchScope::Listings => Listing::query()->inMarket(),
             SearchScope::Imports => AuctionLot::query()->open(),
-            SearchScope::Auctions => Tender::query()
-                ->where('status', TenderStatus::Active)
-                ->where('ends_at', '>', now()),
+            SearchScope::Auctions => Tender::query()->active()->fromActiveSeller(),
         };
 
         return $query

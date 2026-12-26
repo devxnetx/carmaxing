@@ -45,6 +45,9 @@ class AdCampaignSelector
             ->where('spot', $spot->value)
             ->where('status', AdCampaign::ACTIVE)
             ->where('is_paused', false)
+            ->whereDoesntHave('user', fn ($buyer) => $buyer
+                ->whereNotNull('suspended_at')
+                ->orWhereHas('company', fn ($company) => $company->whereNotNull('suspended_at')))
             ->when($mobile, fn ($query) => $query->whereNotNull('mobile_image_path')->where('mobile_image_path', '!=', ''))
             ->where(function ($query) use ($now) {
                 $query->where(function ($affiliate) use ($now) {

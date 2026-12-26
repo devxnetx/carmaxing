@@ -35,6 +35,7 @@ class HomeController extends Controller
         return view('home.index', [
             'expiringTenders' => Tender::query()
                 ->active()
+                ->fromActiveSeller()
                 ->where('bid_count', '>', 0)
                 ->with(['brand', 'model.parent', 'images', 'region', 'bids'])
                 ->orderBy('ends_at')

@@ -80,6 +80,7 @@ class ListingController extends Controller
         $isOwner = ActingProfile::managesListing($viewer, $listing);
 
         abort_unless($listing->isAuction(), 404);
+        abort_if($listing->sellerSuspended() && ! $viewer?->isAdmin(), 404);
         abort_unless(
             $listing->status === ListingStatus::Published || $listing->status->isInactive() || $isOwner,
             404,

@@ -11,7 +11,7 @@ class ListingPhoneClickController extends Controller
 {
     public function store(Listing $listing): JsonResponse
     {
-        abort_unless($listing->acceptsContact() && ! $listing->sellerSuspended(), 404);
+        abort_unless($listing->acceptsContact(), 404);
         $answer = PhoneReveal::response($listing->contactPhone());
 
         $listing->countUp('phone_clicks_count');

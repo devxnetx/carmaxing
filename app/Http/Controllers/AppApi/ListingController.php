@@ -135,6 +135,7 @@ class ListingController extends Controller
 
         $viewer = auth('sanctum')->user();
         $isOwner = ActingProfile::managesListing($viewer, $listing);
+        abort_if($listing->sellerSuspended() && ! $viewer?->isAdmin(), 404);
         abort_unless(
             $listing->status === ListingStatus::Published || $listing->status->isInactive() || $isOwner,
             404,
