@@ -75,8 +75,8 @@ class AuctionLotSearchService
         SearchFilterHelper::applyRange($query, $request, 'year', 'year');
         SearchFilterHelper::applyRange($query, $request, 'price', 'estimated_min_usd');
 
-        if ($request->filled('q')) {
-            $term = '%'.$request->input('q').'%';
+        if (is_string($words = $request->input('q')) && $words !== '') {
+            $term = '%'.$words.'%';
             $query->where(function (Builder $q) use ($term) {
                 $q->where('title', 'like', $term)
                     ->orWhere('vin', 'like', $term)

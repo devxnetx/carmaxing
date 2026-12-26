@@ -30,12 +30,12 @@
             </div>
             <div class="min-w-0">
                 <label class="label" for="ad_number">{{ __('messages.ad_number') }}</label>
-                <input type="number" name="ad_number" id="ad_number" value="{{ request('ad_number') }}" placeholder="1042" class="input">
+                <input type="number" name="ad_number" id="ad_number" value="{{ is_string(request('ad_number')) ? request('ad_number') : '' }}" placeholder="1042" class="input">
             </div>
-            @if(request()->filled('sort'))
+            @if(is_string(request('sort')))
                 <input type="hidden" name="sort" value="{{ request('sort') }}">
             @endif
-            @if(request()->filled('view'))
+            @if(is_string(request('view')))
                 <input type="hidden" name="view" value="{{ request('view') }}">
             @endif
             <button type="submit" class="btn-primary">{{ __('messages.search') }}</button>

@@ -26,7 +26,7 @@ enum SearchScope: string
         };
     }
 
-    public static function fromRequest(?string $value): self
+    public static function fromRequest(mixed $value): self
     {
         return match ($value) {
             // 'imports' => self::Imports,

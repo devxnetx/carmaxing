@@ -15,7 +15,7 @@ class CompareController extends Controller
     /** The app keeps the picked cars on the phone and asks for the table with ?ids=1,2,3. */
     public function __invoke(Request $request, CompareService $compare): JsonResponse
     {
-        $ids = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('ids')))));
+        $ids = array_values(array_filter(array_map('intval', is_string($ids = $request->query('ids')) ? explode(',', $ids) : [])));
         $listings = $compare->find($ids);
 
         return response()->json([

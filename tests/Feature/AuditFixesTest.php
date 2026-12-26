@@ -34,6 +34,7 @@ use App\Support\AdSpot;
 use App\Support\WalletAmounts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -305,6 +306,45 @@ class AuditFixesTest extends TestCase
         // A list inside a list is skipped, not read as the number 1.
         $this->assertCount(4, $found(['model_ids' => [[7]], 'brand_ids' => [[7]]]));
         $this->get(route('search', ['model_ids' => [[7]], 'series_ids' => [$series->id, $other->id]]))->assertOk();
+    }
+
+    public function test_a_list_in_the_address_where_a_word_belongs_breaks_nothing(): void
+    {
+        app(PlatformSettings::class)->setTendersEnabled(true);
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $dealer = $this->dealer();
+        $this->car($dealer);
+        $filters = ['q', 'city', 'region_id', 'brand_id', 'model_id', 'brand_ids', 'series_ids', 'features', 'year_from', 'price_to', 'mileage_from', 'engine_power_to', 'fuel_type', 'transmission', 'drivetrain', 'body_type', 'euro_standard', 'doors', 'seats', 'pricing_type', 'location_type', 'country_code', 'include_unpriced', 'price_negotiable', 'has_vin', 'sort', 'view', 'page', 'scope', 'tender_period'];
+        $pages = [
+            '/' => $filters,
+            route('search') => $filters,
+            route('search.auctions') => $filters,
+            route('search.imports') => ['q', 'sort', 'view'],
+            route('search.form') => $filters,
+            route('dealers.index') => ['city', 'q', 'region_id', 'view'],
+            route('company.show', $dealer->company) => ['sort', 'view', 'ad_number', 'page'],
+            '/api/app/listings' => $filters,
+            '/api/app/dealers' => ['city', 'q'],
+            '/api/app/compare' => ['ids'],
+            '/api/app/catalog/counts' => ['place', 'region_id'],
+        ];
+
+        $broken = [];
+
+        foreach ($pages as $page => $keys) {
+            foreach ($keys as $key) {
+                $answer = $this->get($page.'?'.$key.'[]=x&'.$key.'[][]=y');
+
+                if ($answer->getStatusCode() >= 500) {
+                    $broken[] = $page.' '.$key.': '.$answer->exception?->getMessage().' '.$answer->exception?->getPrevious()?->getFile().' '.$answer->exception?->getFile().':'.$answer->exception?->getLine();
+                }
+            }
+        }
+
+        $this->assertSame([], $broken);
+
+        $this->actingAs($dealer)->post(route('listings.store'), ['vin' => ['x'], 'action' => 'publish'])->assertRedirect();
+        $this->actingAs($dealer, 'sanctum')->postJson('/api/app/my/listings', ['vin' => ['x'], 'action' => 'publish'])->assertUnprocessable();
     }
 
     // helpers

@@ -47,7 +47,10 @@ class VinDuplicate
             return null;
         }
 
-        return $this->other($request->input('vin'), $exceptId);
+        $vin = $request->input('vin');
+
+        // Validation answers anything that isn't text.
+        return is_string($vin) ? $this->other($vin, $exceptId) : null;
     }
 
     public function hold(Request $request, Listing $listing): ?RedirectResponse

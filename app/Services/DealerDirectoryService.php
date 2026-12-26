@@ -103,8 +103,8 @@ class DealerDirectoryService
             $query->where('region_id', $regionId);
         }
 
-        if ($request->filled('city')) {
-            $query->where('city', $request->input('city'));
+        if (is_string($city = $request->input('city')) && $city !== '') {
+            $query->where('city', $city);
         }
 
         return $query;

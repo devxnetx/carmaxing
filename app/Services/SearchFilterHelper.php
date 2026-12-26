@@ -12,6 +12,12 @@ class SearchFilterHelper
         'brand_ids', 'model_ids', 'series_ids', 'features',
     ];
 
+    /** Filters where several values can be picked. The others are one word or number. */
+    private const LIST_KEYS = [
+        ...self::ARRAY_INT_KEYS,
+        'fuel_type', 'transmission', 'drivetrain', 'body_type', 'euro_standard', 'doors', 'seats',
+    ];
+
     private const RANGE_KEYS = [
         'year', 'price', 'mileage', 'engine_power',
     ];
@@ -66,6 +72,18 @@ class SearchFilterHelper
     /** @param array<string, mixed> $filters */
     public function normalizeFilters(array $filters): array
     {
+        foreach ($filters as $key => $value) {
+            if (! is_array($value)) {
+                continue;
+            }
+
+            if (in_array($key, self::LIST_KEYS, true)) {
+                $filters[$key] = array_values(array_filter($value, 'is_scalar'));
+            } else {
+                unset($filters[$key]);
+            }
+        }
+
         foreach (self::ARRAY_INT_KEYS as $key) {
             if (! isset($filters[$key])) {
                 continue;

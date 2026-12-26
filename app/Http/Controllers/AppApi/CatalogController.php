@@ -18,7 +18,7 @@ class CatalogController extends Controller
 
     public function counts(Request $request): JsonResponse
     {
-        $place = (string) $request->input('place', 'all');
+        $place = is_string($request->input('place')) ? $request->input('place') : 'all';
         $regionId = $request->filled('region_id') ? $request->integer('region_id') : null;
 
         return response()->json($this->counts->searchCounts($place, $regionId));
