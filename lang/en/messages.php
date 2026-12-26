@@ -286,6 +286,7 @@ return [
     'password' => 'Password',
     'login_failed' => 'Wrong email or password.',
     'account_suspended' => 'This account is suspended.',
+    'social_login_failed' => 'The sign-in was not completed. Try again or sign in with your email.',
     'account_suspended_login' => 'This account is suspended. Reply to the email we sent if you want to object.',
     'suspension_mail_subject' => 'Your account is suspended',
     'suspension_mail_body' => 'Your account is suspended. Reason: :reason. Reply to this email if you want to object.',

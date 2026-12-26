@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\ListingStatus;
 use App\Mail\NewListingsDigestMail;
 use App\Models\Listing;
 use App\Models\User;
@@ -20,10 +19,10 @@ class NewListingsDigestService
         $end = $day->copy()->endOfDay()->utc();
 
         return Listing::query()
-            ->where('status', ListingStatus::Published)
-            ->whereBetween('published_at', [$start, $end])
+            ->inMarket()
+            ->whereBetween('first_published_at', [$start, $end])
             ->with(['brand', 'model.parent', 'images'])
-            ->orderByDesc('published_at')
+            ->orderByDesc('first_published_at')
             ->get();
     }
 

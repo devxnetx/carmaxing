@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\ListingStatus;
+use App\Models\Company;
 use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\Listing;
@@ -11,6 +12,7 @@ use App\Models\User;
 use App\Support\ActingProfile;
 use App\Support\AppApi\PublicUrl;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -48,10 +50,7 @@ class ListingChat
         $company = ActingProfile::company($user);
 
         if ($company) {
-            return $this->unreadFor((int) $company->user_id, function ($query) use ($company) {
-                $query->where('seller_id', $company->user_id)
-                    ->whereHas('listing', fn ($listing) => $listing->where('company_id', $company->id));
-            });
+            return $this->unreadFor((int) $company->user_id, fn ($query) => $this->companyScope($query, $user, $company));
         }
 
         return $this->unreadFor((int) $user->id, function ($query) use ($user) {
@@ -210,8 +209,7 @@ class ListingChat
         $conversations = Conversation::query()
             ->where(function ($query) use ($user, $company) {
                 if ($company) {
-                    $query->where('seller_id', $company->user_id)
-                        ->whereHas('listing', fn ($listing) => $listing->where('company_id', $company->id));
+                    $this->companyScope($query, $user, $company);
 
                     return;
                 }
@@ -323,6 +321,19 @@ class ListingChat
         return $this->side($user, $conversation) !== null;
     }
 
+    /** The chats about the company's cars. The owner also sees the ones they started as a buyer. */
+    private function companyScope(Builder $query, User $user, Company $company): void
+    {
+        $query->where(function (Builder $seller) use ($company) {
+            $seller->where('seller_id', $company->user_id)
+                ->whereHas('listing', fn ($listing) => $listing->where('company_id', $company->id));
+        });
+
+        if ((int) $company->user_id === (int) $user->id) {
+            $query->orWhere('buyer_id', $user->id);
+        }
+    }
+
     private function unreadFor(int $readerId, Closure $scope): int
     {
         return Message::query()
@@ -347,6 +358,11 @@ class ListingChat
 
                 return $company->user;
             }
+        }
+
+        // A chat the person started as a buyer is theirs in every profile.
+        if ((int) $conversation->buyer_id === (int) $user->id) {
+            return $user;
         }
 
         if ($company) {

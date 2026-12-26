@@ -163,15 +163,28 @@ Alpine.data('brandModelPicker', (brandId = null, selectedSeries = [], selectedMo
         if (!id) {
             this.series = [];
             this.flatModels = [];
+            this.loading = false;
             return;
         }
 
         this.loading = true;
-        const res = await fetch(`/api/brands/${id}/models?scope=${encodeURIComponent(this.scope)}`);
-        const data = await res.json();
-        this.series = data.series || [];
-        this.flatModels = data.flat_models || [];
-        this.loading = false;
+        const isLatest = () => this.brandId === String(id);
+
+        try {
+            const res = await fetch(`/api/brands/${id}/models?scope=${encodeURIComponent(this.scope)}`);
+            const data = await res.json();
+
+            if (!isLatest()) {
+                return;
+            }
+
+            this.series = data.series || [];
+            this.flatModels = data.flat_models || [];
+        } finally {
+            if (isLatest()) {
+                this.loading = false;
+            }
+        }
     },
 
     flattenNodes(nodes, depth) {
@@ -280,6 +293,7 @@ Alpine.data('listingBrandModel', (initialBrandId = null, initialModelId = null, 
         if (!id) {
             this.series = [];
             this.flatModels = [];
+            this.loading = false;
             if (resetModel) {
                 this.modelId = '';
             }
@@ -291,14 +305,22 @@ Alpine.data('listingBrandModel', (initialBrandId = null, initialModelId = null, 
         }
 
         this.loading = true;
+        const isLatest = () => this.brandId === String(id);
 
         try {
             const res = await fetch(`/api/brands/${id}/models`);
             const data = await res.json();
+
+            if (!isLatest()) {
+                return;
+            }
+
             this.series = data.series || [];
             this.flatModels = data.flat_models || [];
         } finally {
-            this.loading = false;
+            if (isLatest()) {
+                this.loading = false;
+            }
         }
 
         // An unlisted brand has only one choice of model, so there is nothing to pick.
@@ -996,8 +1018,11 @@ Alpine.data('locationPicker', (initial = {}, citiesEndpoint = 'cities') => ({
     },
 
     async loadCities(regionId) {
+        const isLatest = () => String(this.regionId) === String(regionId);
+
         if (!regionId) {
             this.cities = [];
+            this.loadingCities = false;
             return;
         }
 
@@ -1006,9 +1031,14 @@ Alpine.data('locationPicker', (initial = {}, citiesEndpoint = 'cities') => ({
         try {
             const response = await fetch(`/api/regions/${regionId}/${this.citiesEndpoint}`);
             const data = await response.json();
-            this.cities = data.cities || [];
+
+            if (isLatest()) {
+                this.cities = data.cities || [];
+            }
         } finally {
-            this.loadingCities = false;
+            if (isLatest()) {
+                this.loadingCities = false;
+            }
         }
     },
 }));
@@ -1088,8 +1118,11 @@ Alpine.data('regionCityPicker', (initialRegionId = null, initialCity = '') => ({
     },
 
     async loadCities(regionId) {
+        const isLatest = () => String(this.regionId) === String(regionId);
+
         if (!regionId) {
             this.cities = [];
+            this.loadingCities = false;
             return;
         }
 
@@ -1098,9 +1131,14 @@ Alpine.data('regionCityPicker', (initialRegionId = null, initialCity = '') => ({
         try {
             const response = await fetch(`/api/regions/${regionId}/cities`);
             const data = await response.json();
-            this.cities = data.cities || [];
+
+            if (isLatest()) {
+                this.cities = data.cities || [];
+            }
         } finally {
-            this.loadingCities = false;
+            if (isLatest()) {
+                this.loadingCities = false;
+            }
         }
     },
 

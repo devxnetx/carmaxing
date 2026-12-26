@@ -26,8 +26,7 @@ class QuietListings
                     ->orWhereNull('auction_ends_at')
                     ->orWhere('auction_ends_at', '<=', now());
             })
-            ->orderBy('id')
-            ->each(function (Listing $listing) use (&$sent) {
+            ->eachById(function (Listing $listing) use (&$sent) {
                 if ($this->recentlyContacted($listing)) {
                     return;
                 }

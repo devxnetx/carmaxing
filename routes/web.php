@@ -62,17 +62,17 @@ Route::get('/sitemap', [SitemapController::class, 'html'])->name('sitemap.page')
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/ads/{campaign}/click', AdClickController::class)
-    ->middleware('throttle:60,1')
+    ->middleware('throttle:60,1,ad-click')
     ->name('ads.click');
 Route::get('/ads/rail', [AdRailController::class, 'show'])
-    ->middleware('throttle:120,1')
+    ->middleware('throttle:120,1,ad-rail')
     ->name('ads.rail');
 Route::get('/newest', [NewestListingsController::class, 'index'])->name('listings.newest');
 Route::get('/marka/{brand}/{model}', [CatalogPageController::class, 'model'])->name('catalog.model');
 Route::get('/marka/{brand}', [CatalogPageController::class, 'brand'])->name('catalog.brand');
 Route::get('/search/form', [SearchController::class, 'form'])->name('search.form');
 Route::get('/search', [SearchController::class, 'index'])->name('search');
-Route::get('/search/count', [SearchController::class, 'count'])->middleware('throttle:120,1')->name('search.count');
+Route::get('/search/count', [SearchController::class, 'count'])->middleware('throttle:120,1,search-count')->name('search.count');
 Route::get('/search-imports', [SearchController::class, 'imports'])->name('search.imports');
 Route::get('/us-auctions/{lot:external_lot}', AuctionLotController::class)->name('us-auctions.show');
 Route::get('/search-auctions', [SearchController::class, 'auctions'])->name('search.auctions');
@@ -95,7 +95,7 @@ Route::get('/locale/{locale}', [LocaleController::class, 'switch'])->name('local
 Route::get('/docs/api', [DocsController::class, 'api'])->name('docs.api');
 Route::get('/about', [PageController::class, 'about'])->name('pages.about');
 Route::get('/contact', [ContactController::class, 'show'])->name('pages.contact');
-Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('pages.contact.store');
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1,contact')->name('pages.contact.store');
 Route::get('/privacy', [LegalController::class, 'privacy'])->name('legal.privacy');
 Route::get('/terms', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('/cookies', [LegalController::class, 'cookies'])->name('legal.cookies');
@@ -109,9 +109,9 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::get('/login', [LoginController::class, 'show'])->name('login');
-Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
+Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1,login')->name('login.store');
 Route::get('/login/code', [LoginController::class, 'showCode'])->name('login.code.show');
-Route::post('/login/code', [LoginController::class, 'verifyCode'])->middleware('throttle:10,1')->name('login.code');
+Route::post('/login/code', [LoginController::class, 'verifyCode'])->middleware('throttle:10,1,login-code')->name('login.code');
 
 Route::get('/auth/{provider}', [SocialAuthController::class, 'redirect'])->name('auth.redirect');
 Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'])->name('auth.callback');
@@ -237,7 +237,7 @@ Route::middleware('tenders.enabled')->prefix('tenders')->name('tenders.')->group
 
 Route::get('/avtomobil/{listing}/auction', [ListingController::class, 'auctionState'])
     ->where('listing', '.+-\d+')
-    ->middleware('throttle:180,1')
+    ->middleware('throttle:180,1,auction-state')
     ->name('listings.auction-state');
 Route::get('/avtomobil/{listing}', [ListingController::class, 'show'])
     ->where('listing', '.+-\d+')

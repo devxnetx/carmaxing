@@ -21,10 +21,10 @@ class AuctionLotSearchService
             'ending_soon' => $query->orderByRaw('auction_ends_at IS NULL')
                 ->orderBy('auction_ends_at')
                 ->orderByDesc('id'),
-            'price_asc' => $query->orderBy('estimated_min_usd'),
-            'price_desc' => $query->orderByDesc('estimated_min_usd'),
-            'year_desc' => $query->orderByDesc('year'),
-            'mileage_asc' => $query->orderBy('odometer_km'),
+            'price_asc' => $query->orderByRaw('estimated_min_usd IS NULL')->orderBy('estimated_min_usd')->orderByDesc('id'),
+            'price_desc' => $query->orderByDesc('estimated_min_usd')->orderByDesc('id'),
+            'year_desc' => $query->orderByDesc('year')->orderByDesc('id'),
+            'mileage_asc' => $query->orderByRaw('odometer_km IS NULL')->orderBy('odometer_km')->orderByDesc('id'),
             default => $query->orderByDesc('last_seen_at')->orderByDesc('id'),
         };
 

@@ -23,7 +23,7 @@ class FavoriteController extends Controller
 
         $page = FavoriteListing::query()
             ->where('user_id', $request->user()->id)
-            ->whereHas('listing', fn ($query) => $query->published())
+            ->whereHas('listing', fn ($query) => $query->published()->fromActiveSeller())
             ->with(['listing' => fn ($query) => $query->with($this->search->gridEagerLoads())])
             ->orderByDesc('created_at')
             ->paginate($perPage);

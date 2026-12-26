@@ -78,7 +78,14 @@ class SocialAuthController extends Controller
                 return $this->redirectToApp($appRedirect, ['error' => 'google']);
             }
 
-            throw $exception;
+            // Closing the provider's window comes back here too, without a code.
+            if (request()->filled('code')) {
+                report($exception);
+            }
+
+            return redirect()->route('login')->withErrors([
+                'email' => __('messages.social_login_failed'),
+            ]);
         }
 
         $user = $this->findOrCreateFromSocial($provider, $socialUser);

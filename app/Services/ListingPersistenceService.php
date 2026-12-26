@@ -295,6 +295,9 @@ class ListingPersistenceService
 
             if ($listing->pricing_type !== 'auction' || $listing->auction_ends_at === null) {
                 $data['auction_ends_at'] = now()->addDays(14);
+                // A new auction sends its own "ending soon" and "ended" emails.
+                $data['auction_ending_notified_at'] = null;
+                $data['auction_closed_notified_at'] = null;
             } else {
                 $data['auction_ends_at'] = $listing->auction_ends_at;
             }

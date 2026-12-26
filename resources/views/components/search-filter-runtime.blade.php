@@ -423,6 +423,7 @@
                 if (this.modelCache[id]) {
                     this.series = this.modelCache[id].series;
                     this.flatModels = this.modelCache[id].flatModels;
+                    this.loadingModels = false;
                     return;
                 }
                 this.loadingModels = true;
@@ -574,14 +575,20 @@
                 if (String(this.citiesRegion) === String(this.regionId)) {
                     return;
                 }
+                const regionId = String(this.regionId);
                 this.loadingCities = true;
                 try {
-                    const response = await fetch(`/api/regions/${this.regionId}/cities`);
+                    const response = await fetch(`/api/regions/${regionId}/cities`);
                     const data = await response.json();
+                    if (String(this.regionId) !== regionId) {
+                        return;
+                    }
                     this.cities = data.cities || [];
-                    this.citiesRegion = String(this.regionId);
+                    this.citiesRegion = regionId;
                 } finally {
-                    this.loadingCities = false;
+                    if (String(this.regionId) === regionId) {
+                        this.loadingCities = false;
+                    }
                 }
             },
 

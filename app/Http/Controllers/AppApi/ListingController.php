@@ -96,7 +96,7 @@ class ListingController extends Controller
         ]);
 
         $viewer = auth('sanctum')->user();
-        if (! $viewer || $viewer->id !== $listing->user_id) {
+        if (! ActingProfile::managesListing($viewer, $listing)) {
             $listing->countUp('views_count');
             app(ProductEvents::class)->record(ProductEvents::LISTING_VIEW, $listing->id, $viewer?->id, 'app');
         }

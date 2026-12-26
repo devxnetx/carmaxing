@@ -50,13 +50,7 @@ class CompanyController extends Controller
             ->when(request()->filled('ad_number'), fn ($q) => $q->where('ad_number', request()->integer('ad_number')))
             ->when(request()->filled('brand_id'), fn ($q) => $q->where('brand_id', request()->integer('brand_id')));
 
-        match (request()->input('sort', 'newest')) {
-            'price_asc' => $listingsQuery->orderByPrice(),
-            'price_desc' => $listingsQuery->orderByPrice('desc'),
-            'year_desc' => $listingsQuery->orderByDesc('year'),
-            'mileage_asc' => $listingsQuery->orderBy('mileage'),
-            default => $listingsQuery->orderByDesc('published_at'),
-        };
+        $listingsQuery->sortedFor(request()->input('sort', 'newest'));
 
         $listings = $listingsQuery->paginate(12)->withQueryString();
 

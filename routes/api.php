@@ -22,7 +22,7 @@ use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->middleware(['bid-cars.import', 'throttle:60,1'])->group(function () {
+Route::prefix('v1')->middleware(['bid-cars.import', 'throttle:60,1,bid-cars-import'])->group(function () {
     Route::post('/bid-cars/import', [BidCarsImportApiController::class, 'store']);
 });
 
@@ -37,11 +37,11 @@ Route::prefix('v1')->middleware(['company.api', 'throttle:company-api'])->group(
 
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'store']);
 
-Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(function () {
-    Route::post('/login', [AppAuthController::class, 'login'])->middleware('throttle:5,1');
-    Route::post('/login/email', [AppAuthController::class, 'sendEmailCode'])->middleware('throttle:5,1');
-    Route::post('/login/email-code', [AppAuthController::class, 'emailCode'])->middleware('throttle:10,1');
-    Route::post('/login/google', [AppAuthController::class, 'google'])->middleware('throttle:5,1');
+Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1,app'])->group(function () {
+    Route::post('/login', [AppAuthController::class, 'login'])->middleware('throttle:5,1,app-login');
+    Route::post('/login/email', [AppAuthController::class, 'sendEmailCode'])->middleware('throttle:5,1,app-login-email');
+    Route::post('/login/email-code', [AppAuthController::class, 'emailCode'])->middleware('throttle:10,1,app-login-code');
+    Route::post('/login/google', [AppAuthController::class, 'google'])->middleware('throttle:5,1,app-login-google');
     Route::get('/catalog/counts', [AppCatalogController::class, 'counts']);
     Route::get('/catalog', [AppCatalogController::class, 'show']);
     Route::get('/companies/{id}', [AppCompanyController::class, 'show']);
@@ -57,8 +57,8 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
         ->middleware('signed:relative')
         ->name('app.photos.original');
     Route::get('/listings/{id}/auction', [AppListingController::class, 'auction'])
-        ->withoutMiddleware('throttle:60,1')
-        ->middleware('throttle:180,1');
+        ->withoutMiddleware('throttle:60,1,app')
+        ->middleware('throttle:180,1,app-auction');
     Route::post('/listings/{id}/phone', [AppListingController::class, 'phoneClick'])->middleware('throttle:phone-taps');
     Route::post('/listings/{id}/report', [AppListingController::class, 'report'])->middleware('throttle:listing-reports');
 

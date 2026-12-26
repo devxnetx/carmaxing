@@ -20,6 +20,7 @@ class PriceDigestService
 
         return ListingPriceChange::query()
             ->whereBetween('created_at', [$start, $end])
+            ->whereHas('listing', fn ($listing) => $listing->inMarket())
             ->with(['listing.brand', 'listing.model.parent'])
             ->orderByDesc('created_at')
             ->get()

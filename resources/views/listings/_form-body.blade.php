@@ -135,7 +135,7 @@
         <p>{{ __('messages.vin_duplicate') }}</p>
         <a href="{{ $vinWarning['url'] }}" class="mt-1 inline-block text-brand-600 underline">{{ $vinWarning['title'] }}</a>
         <label class="mt-3 flex items-center gap-2">
-            <input type="checkbox" name="confirm_duplicate_vin" value="1" @checked(old('confirm_duplicate_vin'))>
+            <input type="checkbox" name="confirm_duplicate_vin" value="1" form="listing-form" @checked(old('confirm_duplicate_vin'))>
             {{ __('messages.vin_duplicate_confirm') }}
         </label>
     </div>
@@ -153,6 +153,7 @@
 @endif
 
 <form
+    id="listing-form"
     method="POST"
     action="{{ $formAction }}"
     enctype="multipart/form-data"

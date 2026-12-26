@@ -166,8 +166,7 @@ class ListingLifecycle
             ->where('expires_at', '>', now())
             ->where('expires_at', '<=', now()->addDays(7))
             ->whereNull('expiry_warning_sent_at')
-            ->orderBy('id')
-            ->each(function (Listing $listing) use (&$sent) {
+            ->eachById(function (Listing $listing) use (&$sent) {
                 $claimed = Listing::query()
                     ->whereKey($listing->id)
                     ->whereNull('expiry_warning_sent_at')

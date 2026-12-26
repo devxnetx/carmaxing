@@ -61,6 +61,7 @@ class RecentlyViewedService
         return Listing::query()
             ->with(['brand', 'model.parent', 'images', 'region', 'features'])
             ->whereIn('id', $ids)
+            ->fromActiveSeller()
             ->where('status', ListingStatus::Published)
             ->get()
             ->sortBy(fn (Listing $listing) => $ids->search($listing->id))

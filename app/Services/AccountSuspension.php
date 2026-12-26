@@ -84,8 +84,7 @@ class AccountSuspension
         $query->where('pricing_type', 'auction')
             ->whereNull('accepted_bid_id')
             ->where('auction_ends_at', '>', now())
-            ->orderBy('id')
-            ->each(function (Listing $listing) use ($reason): void {
+            ->eachById(function (Listing $listing) use ($reason): void {
                 $listing->stopOpenAuction($reason);
             });
     }

@@ -25,6 +25,10 @@ class PromotionCheckout
             throw new PromotionCheckoutException('boost_not_published');
         }
 
+        if ($listing->adExpired()) {
+            throw new PromotionCheckoutException('listing_expired');
+        }
+
         if (! $plan->is_active) {
             throw new PromotionCheckoutException('boost_plan_unavailable');
         }

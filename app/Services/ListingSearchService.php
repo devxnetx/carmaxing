@@ -22,15 +22,7 @@ class ListingSearchService
             ->with($this->gridRelations())
             ->withCount('images');
 
-        $sort = $request->input('sort', 'newest');
-
-        match ($sort) {
-            'price_asc' => $query->orderByPrice(),
-            'price_desc' => $query->orderByPrice('desc'),
-            'year_desc' => $query->orderByDesc('year'),
-            'mileage_asc' => $query->orderBy('mileage'),
-            default => $query->orderByDesc('published_at'),
-        };
+        $query->sortedFor($request->input('sort', 'newest'));
 
         return $query
             ->paginate(

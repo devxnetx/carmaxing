@@ -150,7 +150,7 @@
                         @else
                             <label class="label" for="bid-amount">{{ __('messages.bid_amount') }}</label>
                             <div class="auction-bid-row">
-                                <input id="bid-amount" type="number" name="amount" min="{{ $listing->nextBidMinimum() }}" class="input" required placeholder="{{ number_format($listing->nextBidMinimum()) }}" data-auction-amount>
+                                <input id="bid-amount" type="number" name="amount" min="{{ $listing->nextBidMinimum() }}" value="{{ old('amount') }}" class="input" required placeholder="{{ number_format($listing->nextBidMinimum()) }}" data-auction-amount>
                                 <button type="submit" class="btn-primary">{{ __('messages.bid_submit') }}</button>
                             </div>
                             @error('amount')<p class="mt-1 text-[0.8125rem] text-red-600">{{ $message }}</p>@enderror

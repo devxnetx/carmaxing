@@ -21,6 +21,7 @@ class FavoriteController extends Controller
     {
         $listings = Listing::query()
             ->published()
+            ->fromActiveSeller()
             ->whereIn('id', $request->user()->favorites()->pluck('listing_id'))
             ->with($this->searchService->gridEagerLoads())
             ->withCount('images')

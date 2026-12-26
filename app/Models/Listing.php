@@ -428,6 +428,20 @@ class Listing extends Model
         return $query->where('status', ListingStatus::Published);
     }
 
+    /** The order buyers pick in the search and on a dealer page. The id keeps equal cars in one order on every page. */
+    public function scopeSortedFor(Builder $query, mixed $sort): Builder
+    {
+        match ($sort) {
+            'price_asc' => $query->orderByPrice(),
+            'price_desc' => $query->orderByPrice('desc'),
+            'year_desc' => $query->orderByDesc('year')->orderByDesc('id'),
+            'mileage_asc' => $query->orderByRaw('mileage IS NULL')->orderBy('mileage')->orderByDesc('id'),
+            default => $query->orderByDesc('published_at')->orderByDesc('id'),
+        };
+
+        return $query;
+    }
+
     /**
      * Published ads still inside their sale period. An open listing auction
      * stays visible until its own clock ends, even if the ad period has passed.
@@ -444,7 +458,13 @@ class Listing extends Model
                             ->where('auction_ends_at', '>', now());
                     });
             })
-            ->whereDoesntHave('user', fn (Builder $seller) => $seller->whereNotNull('suspended_at'))
+            ->fromActiveSeller();
+    }
+
+    /** Leaves out the ads of suspended people and dealers. Their pages don't open. */
+    public function scopeFromActiveSeller(Builder $query): Builder
+    {
+        return $query->whereDoesntHave('user', fn (Builder $seller) => $seller->whereNotNull('suspended_at'))
             ->whereDoesntHave('company', fn (Builder $seller) => $seller->whereNotNull('suspended_at'));
     }
 

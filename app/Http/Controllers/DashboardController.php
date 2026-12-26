@@ -63,7 +63,7 @@ class DashboardController extends Controller
                 $candidate = $acting
                     ? Listing::query()->where('user_id', $acting->user_id)->where('company_id', $acting->id)->whereKey($boostId)->first()
                     : $user->listings()->whereKey($boostId)->first();
-                if ($candidate && $candidate->status->isPublic() && ! $candidate->activePromotion()->exists()) {
+                if ($candidate && $candidate->status->isPublic() && ! $candidate->adExpired() && ! $candidate->activePromotion()->exists()) {
                     $openBoost = $candidate;
                 }
             }
