@@ -2,7 +2,7 @@
 
 {{-- Shown under the brand and model choices when one of them is "Other". Needs listingBrandModel around it. --}}
 @foreach(['brand' => $brand, 'model' => $model] as $part => $value)
-    <div x-show="{{ $part }}IsOther" x-cloak @class(['sm:col-start-2' => $part === 'model'])>
+    <div x-show="{{ $part }}IsOther" x-cloak @class(['min-[420px]:col-start-2' => $part === 'model'])>
         <label class="label" for="custom-{{ $part }}">{{ __('messages.custom_'.$part) }} *</label>
         <input
             type="text"

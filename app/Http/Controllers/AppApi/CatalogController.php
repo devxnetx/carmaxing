@@ -5,9 +5,11 @@ namespace App\Http\Controllers\AppApi;
 use App\Http\Controllers\Controller;
 use App\Models\VehicleBrand;
 use App\Services\CatalogCountService;
+use App\Support\CarColors;
 use App\Support\CatalogCache;
 use App\Support\ListingPresenter;
 use App\Support\LocationCatalog;
+use App\Support\VehicleFeatures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -27,7 +29,7 @@ class CatalogController extends Controller
     public function show(): JsonResponse
     {
         $payload = Cache::remember(
-            CatalogCache::key('app-api:catalog:v3:'.app()->getLocale()),
+            CatalogCache::key('app-api:catalog:v4:'.app()->getLocale()),
             3600,
             fn () => $this->payload(),
         );
@@ -94,6 +96,8 @@ class CatalogController extends Controller
             ->all();
 
         return [
+            'popular_features' => VehicleFeatures::popular(CatalogCache::featureCategories())->pluck('id')->all(),
+            'colors' => CarColors::options(),
             'brands' => $brands,
             'regions' => $regions,
             'bulgaria_count' => $this->counts->publishedBulgariaCount(),

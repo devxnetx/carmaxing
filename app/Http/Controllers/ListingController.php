@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ListingStatus;
 use App\Models\Listing;
 use App\Models\ListingImage;
+use App\Services\AdFormHelp;
 use App\Services\ListingPersistenceService;
 use App\Services\ListingShowService;
 use App\Services\ProductEvents;
@@ -89,12 +90,15 @@ class ListingController extends Controller
         return response()->json(ListingPayload::auctionPoll($listing, $viewer));
     }
 
-    public function create(): View
+    public function create(AdFormHelp $help): View
     {
         $this->authorizeListing();
 
+        $lastLocation = $help->lastLocation(auth()->user());
+
         return view('listings.form', [
-            'listing' => new Listing,
+            'listing' => new Listing($lastLocation ?? []),
+            'cityFromLastAd' => filled($lastLocation['city'] ?? null),
             'brands' => CatalogCache::brands(),
             'regions' => CatalogCache::regions(),
             'countries' => LocationCatalog::countriesForLocale(),
@@ -119,6 +123,12 @@ class ListingController extends Controller
         ]);
     }
 
+    /** What similar cars cost, for the price step of the form. */
+    public function similarPrice(Request $request, AdFormHelp $help): JsonResponse
+    {
+        return response()->json(['data' => $help->similarPrice($request)]);
+    }
+
     public function store(Request $request)
     {
         $this->authorizeListing();
@@ -130,7 +140,9 @@ class ListingController extends Controller
         $listing = $this->listingPersistence->persist(new Listing, $request, $request->user());
         $listing->publish();
 
-        return redirect()->route('listings.show', $listing)->with('success', __('messages.listing_published'));
+        return redirect()->route('listings.show', $listing)
+            ->with('success', __('messages.listing_published'))
+            ->with('ad_draft_done', AdFormHelp::draftKey($request->user()));
     }
 
     public function update(Request $request, Listing $listing)

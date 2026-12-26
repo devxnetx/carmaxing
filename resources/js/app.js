@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { forgetDraft, loadDraft, saveFields, savePhotos } from './adDrafts';
 
 window.Alpine = Alpine;
 
@@ -328,6 +329,20 @@ Alpine.data('listingBrandModel', (initialBrandId = null, initialModelId = null, 
             await this.$nextTick();
             this.modelId = String(this.flatModels.find((model) => model.is_other)?.id ?? '');
         }
+
+        this.$nextTick(() => this.$dispatch('ad-changed'));
+    },
+
+    async restoreDraft(fields) {
+        if (!fields.brand_id) {
+            return;
+        }
+
+        this.modelId = '';
+        await this.loadModels(fields.brand_id, false);
+        await this.$nextTick();
+        this.modelId = fields.model_id || '';
+        this.$nextTick(() => this.$dispatch('ad-changed'));
     },
 }));
 
@@ -402,6 +417,13 @@ Alpine.data('listingFormWizard', (config) => ({
     labels: config.labels,
     done: config.existing ? config.labels.map(() => true) : config.labels.map(() => false),
     gaps: [],
+    adName: '',
+    similarPrice: '',
+    similarPriceFor: '',
+    cityPicked: false,
+    restored: false,
+    drafting: false,
+    draftTimer: null,
 
     init() {
         const clear = (event) => this.clearError(event.target);
@@ -409,33 +431,217 @@ Alpine.data('listingFormWizard', (config) => ({
         this.$root.addEventListener('change', clear);
 
         ['input', 'change', 'ad-changed'].forEach((name) => {
-            this.$root.addEventListener(name, () => this.$nextTick(() => this.findGaps()));
+            this.$root.addEventListener(name, () => this.$nextTick(() => this.refresh()));
+        });
+        this.$root.addEventListener('ad-changed', ({ detail }) => {
+            if (this.drafting && detail?.photos) {
+                savePhotos(config.draftKey, detail.photos);
+            }
+        });
+        this.$root.addEventListener('change', ({ target }) => {
+            this.cityPicked ||= target.name === 'city';
+        });
+        this.$watch('step', () => {
+            this.findSimilarPrice();
+            this.saveDraftSoon();
         });
 
-        this.$nextTick(() => {
+        this.$nextTick(async () => {
             this.showServerErrors();
-            this.findGaps();
+            this.refresh();
+            this.findSimilarPrice();
+            await this.restoreDraft();
         });
+    },
+
+    refresh() {
+        this.findGaps();
+        this.findName();
+        this.findSimilarPrice();
+        this.saveDraftSoon();
+    },
+
+    /** The name buyers will see, put together as the seller fills in the form. */
+    findName() {
+        const typed = (name) => {
+            const field = this.fieldNamed(name);
+
+            return field && !field.disabled ? field.value.trim() : '';
+        };
+        const picked = (name) => {
+            const field = this.fieldNamed(name);
+
+            return field?.value ? field.selectedOptions[0]?.text.trim() || '' : '';
+        };
+
+        this.adName = [
+            typed('custom_brand') || picked('brand_id'),
+            typed('custom_model') || picked('model_id'),
+            typed('car_variant'),
+        ].filter(Boolean).join(' ');
+    },
+
+    /** What similar cars cost, shown next to the price. */
+    async findSimilarPrice() {
+        if (this.step !== this.labels.length - 1) {
+            return;
+        }
+
+        const query = new URLSearchParams();
+        ['brand_id', 'model_id', 'custom_brand', 'custom_model', 'year', 'mileage'].forEach((name) => {
+            const field = this.fieldNamed(name);
+
+            if (field && !field.disabled && field.value) {
+                query.set(name, field.value);
+            }
+        });
+
+        if (config.similarPrice.except) {
+            query.set('except', config.similarPrice.except);
+        }
+
+        const car = query.toString();
+
+        if (car === this.similarPriceFor || !['brand_id', 'model_id', 'year'].every((name) => query.has(name))) {
+            return;
+        }
+
+        this.similarPriceFor = car;
+        this.similarPrice = '';
+
+        try {
+            const response = await fetch(`${config.similarPrice.url}?${car}`, { headers: { Accept: 'application/json' } });
+            const found = response.ok ? (await response.json()).data : null;
+
+            if (found && this.similarPriceFor === car) {
+                this.similarPrice = config.similarPrice.text
+                    .replace(':amount', found.average.toLocaleString('en-US'))
+                    .replace(':count', found.sample_size);
+            }
+        } catch {
+            // The seller can set a price without the hint.
+            this.similarPriceFor = '';
+        }
+    },
+
+    async restoreDraft() {
+        if (!config.draftKey) {
+            return;
+        }
+
+        const draft = await loadDraft(config.draftKey);
+        const fields = config.returned ? {} : draft.fields || {};
+
+        Object.entries(fields).forEach(([name, value]) => {
+            const field = Array.isArray(value) ? null : this.fieldNamed(name);
+
+            // These restore themselves when they hear about the draft.
+            if (!field || field.type === 'hidden' || ['brand_id', 'model_id', 'description'].includes(name)) {
+                return;
+            }
+
+            if (field.type === 'radio') {
+                const choice = [...this.$root.querySelectorAll(`[name="${name}"]`)].find((radio) => radio.value === value);
+
+                if (choice) {
+                    choice.checked = true;
+                    choice.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+
+                return;
+            }
+
+            field.value = value;
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            field.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+
+        window.dispatchEvent(new CustomEvent('ad-draft', { detail: { fields, photos: draft.photos } }));
+
+        if (!config.returned && (draft.fields || draft.photos.length)) {
+            this.restored = true;
+            this.step = Math.min(draft.step, this.labels.length - 1);
+            this.done = this.labels.map((_, index) => index < this.step);
+        }
+
+        this.drafting = true;
+    },
+
+    saveDraftSoon() {
+        if (!this.drafting) {
+            return;
+        }
+
+        clearTimeout(this.draftTimer);
+        this.draftTimer = setTimeout(() => this.saveDraft(), 500);
+    },
+
+    saveDraft() {
+        const model = this.fieldNamed('model_id');
+
+        // The models of the brand are still on their way, so the picked one is not in the form yet.
+        if (model.disabled && this.fieldNamed('brand_id').value) {
+            this.saveDraftSoon();
+            return;
+        }
+
+        const fields = { 'features[]': [] };
+
+        new FormData(this.$root).forEach((value, name) => {
+            if (value instanceof File || /^(_|confirm_|photo|currency)/.test(name)) {
+                return;
+            }
+
+            if (name === 'features[]') {
+                fields[name].push(value);
+            } else {
+                fields[name] = value;
+            }
+        });
+
+        const hasPhotos = this.$root.querySelector('[name="photo_order[]"]');
+
+        if (fields.brand_id || fields.car_variant || hasPhotos || this.descriptionText()) {
+            saveFields(config.draftKey, fields, this.step);
+        }
+    },
+
+    async startOver() {
+        if (!window.confirm(config.startOverQuestion)) {
+            return;
+        }
+
+        this.drafting = false;
+        clearTimeout(this.draftTimer);
+        await forgetDraft(config.draftKey);
+        window.location.assign(window.location.href);
+    },
+
+    descriptionText() {
+        const html = this.fieldNamed('description')?.value || '';
+
+        return new DOMParser().parseFromString(html, 'text/html').body.textContent.trim();
     },
 
     /** What would make the ad better. The phone app has the same list. */
     findGaps() {
         const value = (name) => this.fieldNamed(name)?.value || '';
         const photos = this.$root.querySelectorAll('[name="photo_order[]"]').length;
-        const description = new DOMParser().parseFromString(value('description'), 'text/html').body.textContent.trim();
+        const description = this.descriptionText();
+        const pricing = this.$root.querySelector('[name="pricing_type"]:checked')?.value;
         const { good, gapTexts } = config;
 
         this.gaps = [
-            { name: 'photos', step: 0, missing: photos < good.photos, text: gapTexts.photos.replace(':count', photos) },
-            { name: 'description', step: 0, missing: description.length < good.description, text: gapTexts.description },
-            { name: 'price', step: 1, missing: value('pricing_type') === 'negotiable', text: gapTexts.price },
+            { name: 'photos', step: 1, missing: photos < good.photos, text: gapTexts.photos.replace(':count', photos) },
+            { name: 'description', step: 3, missing: description.length < good.description, text: gapTexts.description },
+            { name: 'price', step: 3, missing: pricing === 'negotiable', text: gapTexts.price },
             { name: 'vin', step: 2, missing: value('vin').trim().length < good.vin, text: gapTexts.vin },
         ].filter((gap) => gap.missing);
     },
 
-    /** A new ad hears only about the steps that are already filled in. */
+    /** A new ad hears only about the steps that are already filled in, and about everything before it is published. */
     get shownGaps() {
-        return this.gaps.filter((gap) => this.done[gap.step]);
+        return this.gaps.filter((gap) => this.done[gap.step] || this.step === this.labels.length - 1);
     },
 
     openGap(gap) {
@@ -586,6 +792,10 @@ Alpine.data('listingFormWizard', (config) => ({
 
     /** A checkbox sits inside its text, so its message goes under the whole line. */
     lineOf(field) {
+        if (field.type === 'radio') {
+            return field.closest('[role="radiogroup"]') || field;
+        }
+
         return field.type === 'checkbox' ? field.closest('label') || field : field;
     },
 
@@ -601,6 +811,10 @@ Alpine.data('listingFormWizard', (config) => ({
 
     /** The middle of the screen is free of the header and of the buttons at the bottom. */
     focusField(field) {
+        for (let block = field.closest('details'); block; block = block.parentElement.closest('details')) {
+            block.open = true;
+        }
+
         this.$nextTick(() => {
             field.parentElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
             field.focus({ preventScroll: true });
@@ -687,7 +901,104 @@ Alpine.data('listingPhotos', (existing) => ({
             this.$refs.files.files = transfer.files;
         }
 
-        this.$dispatch('ad-changed');
+        this.$dispatch('ad-changed', { photos: [...transfer.files] });
+    },
+
+    restoreDraft(files) {
+        if (!files.length || this.items.length) {
+            return;
+        }
+
+        this.items = files.map((file) => ({ kind: 'new', file, url: URL.createObjectURL(file), name: file.name }));
+        this.syncFiles();
+    },
+}));
+
+/** Color buttons. A color that has no button is typed in. */
+Alpine.data('colorPicker', (initial, known) => ({
+    value: initial || '',
+    other: false,
+
+    init() {
+        this.other = this.value !== '' && !known.includes(this.value);
+        this.$watch('value', () => this.$nextTick(() => this.$dispatch('ad-changed')));
+    },
+
+    pick(color) {
+        this.value = !this.other && this.value === color ? '' : color;
+        this.other = false;
+    },
+
+    pickOther() {
+        this.other = !this.other;
+        this.value = '';
+
+        if (this.other) {
+            this.$nextTick(() => this.$refs.typed.focus());
+        }
+    },
+
+    restoreDraft(color) {
+        if (color !== undefined) {
+            this.value = color;
+            this.other = color !== '' && !known.includes(color);
+        }
+    },
+}));
+
+/** Popular features as buttons, and all of them in closed groups with a search. Both change the same checkboxes. */
+Alpine.data('featurePicker', (initial) => ({
+    picked: initial,
+    query: '',
+    allNames: [],
+
+    init() {
+        this.allNames = [...this.$root.querySelectorAll('.feature-option span')].map((name) => name.textContent.trim().toLowerCase());
+        this.$watch('picked', () => this.$nextTick(() => this.$dispatch('ad-changed')));
+    },
+
+    get wanted() {
+        return this.query.trim().toLowerCase();
+    },
+
+    get nothingFound() {
+        return !this.anyMatch(this.allNames);
+    },
+
+    has(id) {
+        return this.picked.includes(String(id));
+    },
+
+    toggle(id) {
+        this.picked = this.has(id) ? this.picked.filter((entry) => entry !== String(id)) : [...this.picked, String(id)];
+    },
+
+    count(ids) {
+        return ids.filter((id) => this.picked.includes(id)).length;
+    },
+
+    matches(name) {
+        return name.includes(this.wanted);
+    },
+
+    anyMatch(names) {
+        return names.some((name) => this.matches(name));
+    },
+
+    /** A search opens the groups that have a match, and clearing it closes them again. */
+    follow(group, names) {
+        const open = this.wanted !== '' && this.anyMatch(names);
+
+        if (open || group.dataset.searched) {
+            group.open = open;
+            group.dataset.searched = open ? '1' : '';
+        }
+    },
+
+    restoreDraft(ids) {
+        if (ids) {
+            this.picked = ids;
+        }
     },
 }));
 
@@ -747,7 +1058,7 @@ Alpine.data('datePicker', (initial, locale) => ({
 
         this.fp = flatpickr;
         this.picker = flatpickr(this.$refs.display, {
-            defaultDate: isoToDate(initial),
+            defaultDate: isoToDate(this.$refs.value.value),
             dateFormat: 'd.m.Y',
             allowInput: window.matchMedia('(pointer: fine)').matches,
             disableMobile: true,
@@ -765,6 +1076,17 @@ Alpine.data('datePicker', (initial, locale) => ({
         const value = dates.length ? this.fp.formatDate(dates[0], 'Y-m-d') : '';
         this.$refs.value.value = value;
         this.hasValue = value !== '';
+        this.$dispatch('ad-changed');
+    },
+
+    restoreDraft(value) {
+        if (value === undefined) {
+            return;
+        }
+
+        this.$refs.value.value = value;
+        this.hasValue = value !== '';
+        this.picker?.setDate(isoToDate(value), false);
     },
 
     commitTyped() {
@@ -985,6 +1307,20 @@ Alpine.data('richTextEditor', (initial, labels) => {
             this.sync();
             quill.on('text-change', () => this.sync());
             this.$el.closest('form')?.addEventListener('submit', () => this.sync());
+        },
+
+        restoreDraft(html) {
+            if (html === undefined) {
+                return;
+            }
+
+            initial = html;
+            this.$refs.input.value = html;
+
+            if (quill) {
+                quill.setText('');
+                quill.clipboard.dangerouslyPasteHTML(html);
+            }
         },
 
         sync() {
@@ -2156,5 +2492,12 @@ function initDealersMap() {
 }
 
 document.addEventListener('DOMContentLoaded', initDealersMap);
+
+// The page after publishing says which draft is finished.
+const finishedDraft = document.querySelector('[data-ad-draft-done]');
+
+if (finishedDraft) {
+    forgetDraft(finishedDraft.dataset.adDraftDone);
+}
 
 Alpine.start();

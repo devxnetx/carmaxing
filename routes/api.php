@@ -82,6 +82,8 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:app'])->group(func
         Route::post('/invites/{member}/accept', [AppStaffController::class, 'accept']);
         Route::post('/invites/{member}/decline', [AppStaffController::class, 'decline']);
         Route::post('/profile/switch', [AppStaffController::class, 'switchProfile']);
+        Route::get('/my/ad-form', [AppProfileController::class, 'adForm']);
+        Route::get('/my/ad-form/similar-price', [AppProfileController::class, 'similarPrice'])->middleware('throttle:60,1,similar-price');
         Route::get('/my/listings', [AppProfileController::class, 'listings']);
         Route::post('/my/listings', [AppProfileController::class, 'storeListing']);
         Route::get('/my/listings/{id}', [AppProfileController::class, 'showListing']);

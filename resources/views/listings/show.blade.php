@@ -38,6 +38,7 @@
 @endpush
 
 @section('content')
+@if(session('ad_draft_done'))<div data-ad-draft-done="{{ session('ad_draft_done') }}" hidden></div>@endif
 <div class="listing-page mx-auto max-w-7xl px-4 py-5 lg:py-8">
     <x-listing-print-header
         :listing="$listing"
@@ -161,12 +162,12 @@
                     __('messages.power') => $listing->engine_power_hp ? $listing->engine_power_hp.' '.__('messages.hp') : null,
                     __('messages.displacement') => $listing->engine_displacement_cc ? number_format($listing->engine_displacement_cc).' '.__('messages.cc') : null,
                     __('messages.euro_standard') => ListingPresenter::euroLabel($listing->euro_standard),
-                    __('messages.color') => $listing->color_exterior,
+                    __('messages.color') => \App\Support\CarColors::label($listing->color_exterior),
                 ];
                 $detailSpecs = array_filter([
                     __('messages.drivetrain') => ListingPresenter::drivetrainLabel($listing->drivetrain),
                     __('messages.body_type') => ListingPresenter::bodyLabel($listing->body_type),
-                    __('messages.interior') => $listing->color_interior,
+                    __('messages.interior') => \App\Support\CarColors::label($listing->color_interior),
                     __('messages.doors') => $listing->doors,
                     __('messages.seats') => $listing->seats,
                     __('messages.registration_type') => ListingPresenter::registrationLabel($listing->registration_type),

@@ -85,8 +85,8 @@ class ComparePresenter
             [
                 'label' => __('messages.specifications'),
                 'rows' => [
-                    ['label' => __('messages.color'), 'value' => fn (Listing $l) => $l->color_exterior],
-                    ['label' => __('messages.interior'), 'value' => fn (Listing $l) => $l->color_interior],
+                    ['label' => __('messages.color'), 'value' => fn (Listing $l) => CarColors::label($l->color_exterior)],
+                    ['label' => __('messages.interior'), 'value' => fn (Listing $l) => CarColors::label($l->color_interior)],
                     ['label' => __('messages.doors'), 'value' => fn (Listing $l) => $l->doors ? (string) $l->doors : null],
                     ['label' => __('messages.seats'), 'value' => fn (Listing $l) => $l->seats ? (string) $l->seats : null],
                     ['label' => __('messages.euro_standard'), 'value' => fn (Listing $l) => ListingPresenter::euroLabel($l->euro_standard)],

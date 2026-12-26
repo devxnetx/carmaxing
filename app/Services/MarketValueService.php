@@ -90,13 +90,33 @@ class MarketValueService
             return null;
         }
 
+        $similar = $this->similar($listing, $listing->id);
+
+        if (! $similar) {
+            return null;
+        }
+
+        return [
+            'average' => $similar['average'],
+            'delta' => $similar['average'] - $listing->price,
+            'sample_size' => $similar['sample_size'],
+        ];
+    }
+
+    /**
+     * What similar cars cost on average. The car itself needs no price yet, so the ad form can ask too.
+     *
+     * @return array{average: int, sample_size: int}|null
+     */
+    public function similar(Listing $listing, ?int $exceptId = null): ?array
+    {
         // An auction shows its last bid or its start price, which says little about what the car is worth.
         $query = Listing::query()
             ->inMarket()
             ->withPrice()
             ->where('currency', 'EUR')
             ->where(fn ($type) => $type->whereNull('pricing_type')->orWhere('pricing_type', '!=', 'auction'))
-            ->where('id', '!=', $listing->id)
+            ->when($exceptId, fn ($query) => $query->where('id', '!=', $exceptId))
             ->where('brand_id', $listing->brand_id)
             ->whereBetween('year', [max(1990, $listing->year - 2), $listing->year + 2]);
 
@@ -125,11 +145,8 @@ class MarketValueService
             return null;
         }
 
-        $average = (int) round($prices->avg());
-
         return [
-            'average' => $average,
-            'delta' => $average - $listing->price,
+            'average' => (int) round($prices->avg()),
             'sample_size' => $sampleSize,
         ];
     }

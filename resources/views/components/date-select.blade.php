@@ -11,7 +11,7 @@
     }
 @endphp
 
-<div class="relative" x-data="datePicker(@js($initial), @js(app()->getLocale()))">
+<div class="relative" x-data="datePicker(@js($initial), @js(app()->getLocale()))" @ad-draft.window="restoreDraft($event.detail.fields[@js($name)])">
     <input
         x-ref="display"
         type="text"

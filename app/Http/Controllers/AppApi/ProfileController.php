@@ -8,6 +8,7 @@ use App\Models\FavoriteListing;
 use App\Models\Listing;
 use App\Models\Tender;
 use App\Rules\BulgarianPhoneLocal;
+use App\Services\AdFormHelp;
 use App\Services\Emails\EmailPreferences;
 use App\Services\ListingAnalyticsService;
 use App\Services\ListingLifecycle;
@@ -23,6 +24,17 @@ use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
+    /** What the form of a new ad can fill in by itself. */
+    public function adForm(Request $request, AdFormHelp $help): JsonResponse
+    {
+        return response()->json(['data' => ['location' => $help->lastLocation($request->user())]]);
+    }
+
+    public function similarPrice(Request $request, AdFormHelp $help): JsonResponse
+    {
+        return response()->json(['data' => $help->similarPrice($request)]);
+    }
+
     public function listings(Request $request): JsonResponse
     {
         $perPage = min(max($request->integer('per_page', 20), 1), 50);

@@ -10,6 +10,7 @@ use App\Services\MarketValueService;
 use App\Services\PlatformSettings;
 use App\Services\VideoLink;
 use App\Support\ActingProfile;
+use App\Support\CarColors;
 use App\Support\HtmlToPlainText;
 use App\Support\LeasingEstimate;
 use App\Support\ListingPresenter;
@@ -170,8 +171,8 @@ class ListingPayload
             'condition' => $listing->condition ?: 'used',
             'engine_power_hp' => $listing->engine_power_hp,
             'engine_displacement_cc' => $listing->engine_displacement_cc,
-            'color_exterior' => $listing->color_exterior,
-            'color_interior' => $listing->color_interior,
+            'color_exterior' => CarColors::label($listing->color_exterior),
+            'color_interior' => CarColors::label($listing->color_interior),
             'doors' => $listing->doors,
             'seats' => $listing->seats,
             'euro_standard' => $listing->euro_standard,
@@ -243,8 +244,8 @@ class ListingPayload
             'drivetrain_label' => ListingPresenter::drivetrainLabel($listing->drivetrain),
             'body_type' => $listing->body_type,
             'body_label' => ListingPresenter::bodyLabel($listing->body_type),
-            'color_exterior' => $listing->color_exterior,
-            'color_interior' => $listing->color_interior,
+            'color_exterior' => CarColors::label($listing->color_exterior),
+            'color_interior' => CarColors::label($listing->color_interior),
             'doors' => $listing->doors,
             'seats' => $listing->seats,
             'euro_standard' => $listing->euro_standard,

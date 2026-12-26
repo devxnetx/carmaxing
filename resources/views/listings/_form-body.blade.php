@@ -1,7 +1,10 @@
 @php
+    use App\Services\AdFormHelp;
     use App\Support\AdFacts;
+    use App\Support\CarColors;
     use App\Support\LocationCatalog;
     use App\Support\RichText;
+    use App\Support\VehicleFeatures;
 
     $selectedFeatures = old('features', $listing->exists ? $listing->features->pluck('id')->toArray() : []);
     $formCountryCode = old('country_code', $listing->country_code);
@@ -69,23 +72,29 @@
             'original_url' => $image->path_original ? route('listings.photos.original', [$listing, $image]) : null,
         ])->all()
         : [];
+    $moreFields = ['doors', 'seats', 'euro_standard', 'registration_type', 'vin', 'condition', 'warranty_until', 'first_registration_date', 'wltp_consumption', 'battery_capacity_kwh', 'color_interior'];
     $stepFields = [
-        0 => ['brand_id', 'model_id', 'custom_brand', 'custom_model', 'car_variant', 'title', 'year', 'mileage', 'confirm_mileage', 'images', 'photo_order', 'remove_images', 'description', 'video_url', 'vr_url'],
-        1 => ['price', 'confirm_price', 'pricing_type', 'currency', 'location_type', 'region_id', 'city', 'country_code'],
-        2 => ['fuel_type', 'engine_power_hp', 'engine_displacement_cc', 'transmission', 'drivetrain', 'body_type', 'color_exterior', 'color_interior', 'doors', 'seats', 'euro_standard', 'registration_type', 'vin', 'condition', 'warranty_until', 'first_registration_date', 'wltp_consumption', 'battery_capacity_kwh'],
-        3 => ['features'],
+        0 => ['brand_id', 'model_id', 'custom_brand', 'custom_model', 'year', 'mileage', 'confirm_mileage', 'fuel_type', 'transmission', 'body_type', 'drivetrain', 'engine_power_hp', 'engine_displacement_cc'],
+        1 => ['images', 'photo_order', 'remove_images', 'color_exterior', 'video_url', 'vr_url'],
+        2 => ['features', ...$moreFields],
+        3 => ['price', 'confirm_price', 'pricing_type', 'currency', 'location_type', 'region_id', 'city', 'country_code', 'description', 'car_variant', 'title'],
     ];
-    $initialStep = 0;
+    $moreDetailsOpen = $errors->hasAny($moreFields);
+    $colors = CarColors::options();
+    $popularFeatures = VehicleFeatures::popular($featureCategories);
+    // Only a new ad is kept in the browser. Each profile has its own.
+    $draftKey = $listing->exists ? null : AdFormHelp::draftKey(auth()->user());
+    // A second ad with the same VIN is confirmed at the top and published from the last step.
+    $initialStep = session('vin_match') ? 3 : 0;
 
     if ($errors->any()) {
-        foreach ($errors->keys() as $key) {
-            $base = explode('.', $key)[0];
+        $failed = array_map(fn (string $key) => explode('.', $key)[0], $errors->keys());
 
-            foreach ($stepFields as $stepIndex => $fields) {
-                if (in_array($base, $fields, true)) {
-                    $initialStep = $stepIndex;
-                    break 2;
-                }
+        // The first step that needs something, whatever order the server checked in.
+        foreach ($stepFields as $stepIndex => $fields) {
+            if (array_intersect($failed, $fields) !== []) {
+                $initialStep = $stepIndex;
+                break;
             }
         }
     }
@@ -98,11 +107,20 @@
     $wizard = [
         'initialStep' => $initialStep,
         'existing' => $listing->exists && ! $errors->any(),
+        'draftKey' => $draftKey,
+        'startOverQuestion' => __('messages.form_draft_start_over_question'),
+        // After a refused form the fields come back from the server, so only the photos are missing.
+        'returned' => $errors->any() || session()->hasOldInput(),
+        'similarPrice' => [
+            'url' => route('listings.similar-price'),
+            'text' => __('messages.form_similar_price'),
+            'except' => $listing->id,
+        ],
         'labels' => [
             __('messages.form_step_general'),
-            __('messages.form_step_price'),
-            __('messages.form_step_specs'),
+            __('messages.form_step_photos'),
             __('messages.form_step_features'),
+            __('messages.form_step_price'),
         ],
         'errors' => collect($errors->getMessages())
             ->mapWithKeys(fn (array $messages, string $key) => [explode('.', $key)[0] => $messages[0]])
@@ -166,6 +184,11 @@
     @if($listing->exists) @method('PUT') @endif
     <input type="hidden" name="currency" value="EUR">
 
+    <div class="notice-info flex flex-wrap items-center justify-between gap-3" x-show="restored" x-cloak role="status">
+        <p>{{ __('messages.form_draft_restored') }}</p>
+        <button type="button" class="btn-secondary" @click="startOver()">{{ __('messages.form_draft_start_over') }}</button>
+    </div>
+
     <div class="listing-wizard" role="tablist" aria-label="{{ __('messages.new_listing') }}">
         @foreach($wizard['labels'] as $index => $label)
             <button
@@ -186,8 +209,8 @@
     <section class="card p-4 sm:p-5">
         <h2 class="section-title">{{ __('messages.form_section_general') }}</h2>
         <div class="mt-4 space-y-4">
-            <div x-data="listingBrandModel(@js(old('brand_id', $listing->brand_id)), @js(old('model_id', $listing->model_id)), @js($brands->firstWhere('is_other', true)?->id))" x-init="init()">
-                <div class="grid gap-4 sm:grid-cols-2">
+            <div x-data="listingBrandModel(@js(old('brand_id', $listing->brand_id)), @js(old('model_id', $listing->model_id)), @js($brands->firstWhere('is_other', true)?->id))" @ad-draft.window="restoreDraft($event.detail.fields)" x-init="init()">
+                <div class="grid gap-4 min-[420px]:grid-cols-2">
                     <div>
                         <label class="label">{{ __('messages.brand') }} *</label>
                         <select
@@ -232,12 +255,7 @@
                     <x-custom-vehicle-name :brand="old('custom_brand', $listing->custom_brand)" :model="old('custom_model', $listing->custom_model)" />
                 </div>
             </div>
-            <div>
-                <label class="label">{{ __('messages.car_variant') }}</label>
-                <input type="text" name="car_variant" class="input" value="{{ old('car_variant', $listing->car_variant) }}" placeholder="{{ __('messages.car_variant_hint') }}">
-                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.car_variant_help') }}</p>
-            </div>
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-2 gap-4">
                 <div>
                     <label class="label">{{ __('messages.year') }} *</label>
                     <select name="year" class="input" required>
@@ -262,7 +280,59 @@
     </section>
 
     <section class="card p-4 sm:p-5">
-        <div x-data="listingPhotos(@js($existingImages))">
+        <h2 class="section-title">{{ __('messages.form_section_specs') }}</h2>
+        <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <div>
+                <label class="label">{{ __('messages.fuel_type') }}@if($needs('fuel_type')) *@endif</label>
+                <select name="fuel_type" class="input" @required($needs('fuel_type'))>
+                    <option value="">—</option>
+                    @foreach(\App\Support\ListingFields::FUELS as $value => $labelKey)
+                        <option value="{{ $value }}" @selected(old('fuel_type', $listing->fuel_type) === $value)>{{ __('messages.'.$labelKey) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="label">{{ __('messages.transmission') }}@if($needs('transmission')) *@endif</label>
+                <select name="transmission" class="input" @required($needs('transmission'))>
+                    <option value="">—</option>
+                    @foreach(\App\Support\ListingFields::TRANSMISSIONS as $value => $labelKey)
+                        <option value="{{ $value }}" @selected(old('transmission', $listing->transmission) === $value)>{{ __('messages.'.$labelKey) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="label">{{ __('messages.body_type') }}</label>
+                <select name="body_type" class="input">
+                    <option value="">—</option>
+                    @foreach(\App\Support\ListingFields::BODIES as $value => $labelKey)
+                        <option value="{{ $value }}" @selected(old('body_type', $listing->body_type) === $value)>{{ __('messages.'.$labelKey) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="label">{{ __('messages.drivetrain') }}</label>
+                <select name="drivetrain" class="input">
+                    <option value="">—</option>
+                    @foreach(\App\Support\ListingFields::DRIVETRAINS as $value => $labelKey)
+                        <option value="{{ $value }}" @selected(old('drivetrain', $listing->drivetrain) === $value)>{{ __('messages.'.$labelKey) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="label">{{ __('messages.power') }} ({{ __('messages.hp') }})</label>
+                <input type="number" name="engine_power_hp" class="input" min="0" value="{{ old('engine_power_hp', $listing->engine_power_hp) }}">
+            </div>
+            <div>
+                <label class="label">{{ __('messages.displacement') }} ({{ __('messages.cc') }})</label>
+                <input type="number" name="engine_displacement_cc" class="input" min="0" value="{{ old('engine_displacement_cc', $listing->engine_displacement_cc) }}">
+            </div>
+        </div>
+    </section>
+    </div>
+
+    <div data-step="1" x-show="step === 1" x-cloak class="space-y-4">
+    <section class="card p-4 sm:p-5">
+        <div x-data="listingPhotos(@js($existingImages))" @ad-draft.window="restoreDraft($event.detail.photos)">
             <h2 class="section-title">{{ __('messages.form_section_photos') }}@if($photoRequired) *@endif</h2>
             <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.form_photos_help') }}</p>
             <input type="hidden" name="photo_order_submitted" value="1">
@@ -286,6 +356,16 @@
                 </template>
             </div>
 
+            {{-- Which photos to take. Each tile opens the same picker. --}}
+            <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4" x-show="items.length === 0">
+                @foreach(['front', 'back', 'interior', 'dashboard'] as $angle)
+                    <button type="button" class="photo-hint" @click="$refs.files.click()">
+                        <x-icon name="plus" class="h-5 w-5" /><span>{{ __('messages.photo_angles.'.$angle) }}</span>
+                    </button>
+                @endforeach
+            </div>
+            <p class="mt-3 text-sm text-[var(--color-text-muted)]">{{ __('messages.form_photos_tip', ['good' => AdFacts::GOOD_PHOTO_COUNT]) }}</p>
+
             <div class="mt-4">
                 <button type="button" class="btn-secondary" data-gap="photos" @click="$refs.files.click()" :disabled="items.length >= 20">{{ __('messages.add_photos') }}</button>
                 <input
@@ -305,27 +385,25 @@
     </section>
 
     <section class="card p-4 sm:p-5">
-        <h2 class="section-title">{{ __('messages.form_section_description') }}</h2>
-        <div class="mt-4 space-y-4">
-            <div
-                class="description-editor"
-                data-skip-validation
-                x-data="richTextEditor(@js($descriptionInitial), @js([
-                    'bold' => __('messages.form_bold'),
-                    'italic' => __('messages.form_italic'),
-                    'underline' => __('messages.form_underline'),
-                    'ordered' => __('messages.form_list_ordered'),
-                    'bullet' => __('messages.form_list'),
-                    'link' => __('messages.form_link'),
-                    'clear' => __('messages.form_clear_format'),
-                ]))"
-            >
-                <label class="label">{{ __('messages.description') }}</label>
-                <p class="mb-2 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.form_description_help') }}</p>
-                <div x-ref="editor"></div>
-                <textarea x-ref="input" name="description" class="hidden">{{ $descriptionInitial }}</textarea>
+            <div x-data="colorPicker(@js(old('color_exterior', $listing->color_exterior)), @js(array_column($colors, 'value')))" @ad-draft.window="restoreDraft($event.detail.fields.color_exterior)">
+                <span class="label" id="color_exterior-label">{{ __('messages.color') }}</span>
+                <input type="hidden" name="color_exterior" :value="value" value="{{ old('color_exterior', $listing->color_exterior) }}">
+                <div class="flex flex-wrap gap-2" role="group" aria-labelledby="color_exterior-label">
+                    @foreach($colors as $color)
+                        <button type="button" class="choice-chip" :class="{ 'is-on': !other && value === @js($color['value']) }" :aria-pressed="!other && value === @js($color['value'])" @click="pick(@js($color['value']))">
+                            <span class="color-dot" style="background-color: {{ $color['swatch'] }}"></span>{{ $color['label'] }}
+                        </button>
+                    @endforeach
+                    <button type="button" class="choice-chip" :class="{ 'is-on': other }" :aria-pressed="other" @click="pickOther()">{{ __('messages.color_other') }}</button>
+                </div>
+                <input type="text" x-show="other" x-cloak x-ref="typed" x-model="value" maxlength="50" class="input mt-2 sm:w-72" aria-label="{{ __('messages.color_other_name') }}" placeholder="{{ __('messages.color_other_name') }}">
             </div>
-            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+    </section>
+
+    <details class="card form-more" @if(old('video_url', $listing->video_url) || old('vr_url', $listing->vr_url)) open @endif>
+        <summary><span>{{ __('messages.form_section_media') }}</span><x-icon name="chevron-right" class="form-more-arrow h-5 w-5" /></summary>
+        <div class="form-more-body">
+            <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label class="label">{{ __('messages.video_url') }}</label>
                     <input type="url" name="video_url" class="input" value="{{ old('video_url', $listing->video_url) }}" placeholder="https://www.youtube.com/watch?v=">
@@ -336,166 +414,49 @@
                 </div>
             </div>
         </div>
-    </section>
+    </details>
     </div>
 
-    <div data-step="1" x-show="step === 1" x-cloak>
-    <section class="card p-4 sm:p-5">
-        <h2 class="section-title">{{ __('messages.form_section_price') }}</h2>
-        <div class="mt-4 space-y-4" x-data="{ pricingType: @js($pricingType), price: @js((string) $priceInput), confirmed: @js($confirmed('confirm_price')) }">
-            <div>
-                <label class="label">{{ __('messages.pricing_type') }}</label>
-                <select name="pricing_type" class="input sm:w-72" x-model="pricingType">
-                    <option value="fixed" @selected($pricingType === 'fixed')>{{ __('messages.pricing_priced') }}</option>
-                    <option value="negotiable" @selected($pricingType === 'negotiable')>{{ __('messages.pricing_negotiable') }}</option>
-                    <option value="auction" @selected($pricingType === 'auction')>{{ __('messages.pricing_auction') }}</option>
-                </select>
-                @unless($listing->exists && $listing->auctionCanRestart())
-                <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]" x-show="pricingType === 'auction'" @if($pricingType !== 'auction') x-cloak @endif>{{ __('messages.auction_length_note') }}</p>
-                @endunless
-                @if($listing->exists && $listing->auctionCanRestart())
-                    <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.auction_over_form') }}</p>
-                @elseif($listing->exists && $listing->bids()->exists())
-                    <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.auction_locked') }}</p>
-                @endif
-            </div>
-            <div class="sm:w-56" x-show="pricingType !== 'negotiable'" @if($pricingType === 'negotiable') x-cloak @endif>
-                <label class="label" x-text="pricingType === 'auction' ? @js(__('messages.auction_start_price')) : @js(__('messages.form_step_price'))">{{ $pricingType === 'auction' ? __('messages.auction_start_price') : __('messages.form_step_price') }}</label>
-                <input
-                    type="number"
-                    name="price"
-                    x-model="price"
-                    @input="confirmed = false"
-                    class="input"
-                    min="1"
-                    placeholder="EUR"
-                    @disabled($pricingType === 'negotiable')
-                    @required($pricingType !== 'negotiable')
-                    :required="pricingType !== 'negotiable'"
-                    :disabled="pricingType === 'negotiable'"
-                    value="{{ $priceInput }}"
-                    aria-label="{{ __('messages.form_step_price') }} (EUR)"
-                >
-                <template x-if="Number(price) > 0 && ((pricingType === 'fixed' && Number(price) < @js(AdFacts::LOWEST_USUAL_PRICE)) || (pricingType !== 'negotiable' && Number(price) > @js(AdFacts::HIGHEST_USUAL_PRICE)))">
-                    <label class="unlikely-value">
-                        <input type="checkbox" name="confirm_price" value="1" x-model="confirmed" required>
-                        <span x-text="@js(__('messages.confirm_price')).replace(':value', Number(price).toLocaleString('en-US'))"></span>
-                    </label>
-                </template>
-            </div>
-            <div x-data="{ locationType: @js($formLocationType) }">
-                <label class="label">{{ __('messages.location') }} *</label>
-                <div class="sm:w-80"><x-location-switch :location-type="$formLocationType" /></div>
+    <div data-step="2" x-show="step === 2" x-cloak class="space-y-4">
+    <section class="card p-4 sm:p-5" x-data="featurePicker(@js(array_map('strval', $selectedFeatures)))" @ad-draft.window="restoreDraft($event.detail.fields['features[]'])">
+        <h2 class="section-title">{{ __('messages.features') }}</h2>
+        <h3 class="mt-4 mb-2 text-sm font-bold" id="popular-features">{{ __('messages.form_features_popular') }}</h3>
+        <div class="flex flex-wrap gap-2" role="group" aria-labelledby="popular-features">
+            @foreach($popularFeatures as $feature)
+                <button type="button" class="choice-chip" :class="{ 'is-on': has({{ $feature->id }}) }" :aria-pressed="has({{ $feature->id }})" @click="toggle({{ $feature->id }})">{{ $feature->name }}</button>
+            @endforeach
+        </div>
 
-                <div class="mt-3">
-                    <div x-show="locationType === 'bg'" @if($formLocationType !== 'bg') x-cloak @endif>
-                        <label class="label">{{ __('messages.city') }} *</label>
-                        <select
-                            name="city"
-                            class="input"
-                            @disabled($formLocationType !== 'bg')
-                            @required($formLocationType === 'bg')
-                            :disabled="locationType !== 'bg'"
-                            :required="locationType === 'bg'"
-                        >
-                            <option value="">{{ __('messages.location_select_city') }}</option>
-                            @if($extraCityOption)
-                                <option value="{{ $extraCityOption['value'] }}" selected>{{ $extraCityOption['label'] }}</option>
-                            @endif
-                            @foreach($cityGroups as $group)
-                                <optgroup label="{{ $group['name'] }}">
-                                    @foreach($group['options'] as $cityOption)
-                                        <option value="{{ $cityOption['value'] }}" @selected($cityOption['value'] === $selectedCityValue)>{{ $cityOption['label'] }}</option>
-                                    @endforeach
-                                </optgroup>
-                            @endforeach
-                        </select>
+        <h3 class="mt-6 mb-2 text-sm font-bold">{{ __('messages.form_features_all') }}</h3>
+        <input type="search" x-model="query" @keydown.enter.prevent class="input" placeholder="{{ __('messages.form_features_search') }}" aria-label="{{ __('messages.form_features_search') }}">
+        <div class="mt-3 space-y-2">
+            @foreach($featureCategories as $category)
+                <details class="form-more feature-block" x-data="{ ids: @js($category->features->pluck('id')->map(fn ($id) => (string) $id)->all()), names: @js($category->features->map(fn ($feature) => mb_strtolower($feature->name))->all()) }" x-show="anyMatch(names)" x-effect="follow($el, names)">
+                    <summary><span>{{ $category->name }}</span><span class="feature-count" x-show="count(ids)" x-text="count(ids)" x-cloak></span><x-icon name="chevron-right" class="form-more-arrow h-5 w-5" /></summary>
+                    <div class="form-more-body grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+                        @foreach($category->features as $feature)
+                            <label class="feature-option" x-show="matches(@js(mb_strtolower($feature->name)))">
+                                <input type="checkbox" name="features[]" value="{{ $feature->id }}" x-model="picked" @checked(in_array($feature->id, $selectedFeatures))>
+                                <span>{{ $feature->name }}</span>
+                            </label>
+                        @endforeach
                     </div>
-
-                    <div x-show="locationType === 'abroad'" @if($formLocationType !== 'abroad') x-cloak @endif>
-                        <label class="label">{{ __('messages.location_country') }} *</label>
-                        <select
-                            name="country_code"
-                            class="input"
-                            @disabled($formLocationType !== 'abroad')
-                            @required($formLocationType === 'abroad')
-                            :disabled="locationType !== 'abroad'"
-                            :required="locationType === 'abroad'"
-                        >
-                            <option value="">{{ __('messages.location_country') }}</option>
-                            @foreach($countries as $country)
-                                <option value="{{ $country['code'] }}" @selected((string) $selectedCountry === (string) $country['code'])>{{ $country['name'] }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-            </div>
+                </details>
+            @endforeach
+            <p class="text-sm text-[var(--color-text-muted)]" x-show="nothingFound" x-cloak>{{ __('messages.form_features_none') }}</p>
         </div>
     </section>
-    </div>
 
-    <div data-step="2" x-show="step === 2" x-cloak>
-    <section class="card p-4 sm:p-5">
-        <h2 class="section-title">{{ __('messages.form_section_specs') }}</h2>
-        <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-                <label class="label">{{ __('messages.fuel_type') }}@if($needs('fuel_type')) *@endif</label>
-                <select name="fuel_type" class="input" @required($needs('fuel_type'))>
-                    <option value="">—</option>
-                    @foreach(\App\Support\ListingFields::FUELS as $value => $labelKey)
-                        <option value="{{ $value }}" @selected(old('fuel_type', $listing->fuel_type) === $value)>{{ __('messages.'.$labelKey) }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="label">{{ __('messages.transmission') }}@if($needs('transmission')) *@endif</label>
-                <select name="transmission" class="input" @required($needs('transmission'))>
-                    <option value="">—</option>
-                    @foreach(\App\Support\ListingFields::TRANSMISSIONS as $value => $labelKey)
-                        <option value="{{ $value }}" @selected(old('transmission', $listing->transmission) === $value)>{{ __('messages.'.$labelKey) }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="label">{{ __('messages.drivetrain') }}</label>
-                <select name="drivetrain" class="input">
-                    <option value="">—</option>
-                    @foreach(\App\Support\ListingFields::DRIVETRAINS as $value => $labelKey)
-                        <option value="{{ $value }}" @selected(old('drivetrain', $listing->drivetrain) === $value)>{{ __('messages.'.$labelKey) }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="label">{{ __('messages.body_type') }}</label>
-                <select name="body_type" class="input">
-                    <option value="">—</option>
-                    @foreach(\App\Support\ListingFields::BODIES as $value => $labelKey)
-                        <option value="{{ $value }}" @selected(old('body_type', $listing->body_type) === $value)>{{ __('messages.'.$labelKey) }}</option>
-                    @endforeach
-                </select>
-            </div>
+    <details class="card form-more" @if($moreDetailsOpen) open @endif>
+        <summary><span>{{ __('messages.form_more_details') }}<small>{{ __('messages.form_more_details_help') }}</small></span><x-icon name="chevron-right" class="form-more-arrow h-5 w-5" /></summary>
+        <div class="form-more-body space-y-4">
+        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <div>
                 <label class="label">{{ __('messages.condition') }}</label>
                 <select name="condition" class="input">
                     <option value="used" @selected(old('condition', $listing->condition ?? 'used') === 'used')>{{ __('messages.condition_used') }}</option>
                     <option value="new" @selected(old('condition', $listing->condition) === 'new')>{{ __('messages.condition_new') }}</option>
                 </select>
-            </div>
-            <div>
-                <label class="label">{{ __('messages.power') }} ({{ __('messages.hp') }})</label>
-                <input type="number" name="engine_power_hp" class="input" min="0" value="{{ old('engine_power_hp', $listing->engine_power_hp) }}">
-            </div>
-            <div>
-                <label class="label">{{ __('messages.displacement') }} ({{ __('messages.cc') }})</label>
-                <input type="number" name="engine_displacement_cc" class="input" min="0" value="{{ old('engine_displacement_cc', $listing->engine_displacement_cc) }}">
-            </div>
-            <div>
-                <label class="label">{{ __('messages.color') }}</label>
-                <input type="text" name="color_exterior" class="input" value="{{ old('color_exterior', $listing->color_exterior) }}">
-            </div>
-            <div>
-                <label class="label">{{ __('messages.interior') }}</label>
-                <input type="text" name="color_interior" class="input" value="{{ old('color_interior', $listing->color_interior) }}">
             </div>
             <div>
                 <label class="label">{{ __('messages.doors') }}</label>
@@ -544,28 +505,155 @@
                 <x-date-select name="first_registration_date" :value="old('first_registration_date', $listing->first_registration_date)" />
             </div>
         </div>
-    </section>
+            <div x-data="colorPicker(@js(old('color_interior', $listing->color_interior)), @js(array_column($colors, 'value')))" @ad-draft.window="restoreDraft($event.detail.fields.color_interior)">
+                <span class="label" id="color_interior-label">{{ __('messages.color_interior') }}</span>
+                <input type="hidden" name="color_interior" :value="value" value="{{ old('color_interior', $listing->color_interior) }}">
+                <div class="flex flex-wrap gap-2" role="group" aria-labelledby="color_interior-label">
+                    @foreach($colors as $color)
+                        <button type="button" class="choice-chip" :class="{ 'is-on': !other && value === @js($color['value']) }" :aria-pressed="!other && value === @js($color['value'])" @click="pick(@js($color['value']))">
+                            <span class="color-dot" style="background-color: {{ $color['swatch'] }}"></span>{{ $color['label'] }}
+                        </button>
+                    @endforeach
+                    <button type="button" class="choice-chip" :class="{ 'is-on': other }" :aria-pressed="other" @click="pickOther()">{{ __('messages.color_other') }}</button>
+                </div>
+                <input type="text" x-show="other" x-cloak x-ref="typed" x-model="value" maxlength="50" class="input mt-2 sm:w-72" aria-label="{{ __('messages.color_other_name') }}" placeholder="{{ __('messages.color_other_name') }}">
+            </div>
+        </div>
+    </details>
     </div>
 
-    <div data-step="3" x-show="step === 3" x-cloak>
+    <div data-step="3" x-show="step === 3" x-cloak class="space-y-4">
     <section class="card p-4 sm:p-5">
-        <h2 class="section-title">{{ __('messages.features') }}</h2>
-        <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('messages.form_features_help') }}</p>
-        <div class="mt-4 space-y-4">
-            @foreach($featureCategories as $category)
-                <div class="feature-group">
-                    <h3 class="feature-group-title">{{ $category->name }}</h3>
-                    <div class="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
-                        @foreach($category->features as $feature)
-                            <label class="feature-option">
-                                <input type="checkbox" name="features[]" value="{{ $feature->id }}"                                        @checked(in_array($feature->id, $selectedFeatures))>
-                                <span>{{ $feature->name }}</span>
-                            </label>
-                        @endforeach
+        <h2 class="section-title">{{ __('messages.form_step_price') }}</h2>
+        <div class="mt-4 space-y-4" x-data="{ pricingType: @js($pricingType), price: @js((string) $priceInput), confirmed: @js($confirmed('confirm_price')) }">
+            <div>
+                <label class="label">{{ __('messages.pricing_type') }}</label>
+                <div class="location-switch segmented price-switch" role="radiogroup" aria-label="{{ __('messages.pricing_type') }}">
+                    @foreach(['fixed' => 'pricing_priced', 'negotiable' => 'pricing_negotiable', 'auction' => 'pricing_auction'] as $type => $labelKey)
+                        <label>
+                            <input type="radio" name="pricing_type" value="{{ $type }}" x-model="pricingType" @checked($pricingType === $type)>
+                            <span>{{ __('messages.'.$labelKey) }}</span>
+                        </label>
+                    @endforeach
+                </div>
+                @unless($listing->exists && $listing->auctionCanRestart())
+                <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]" x-show="pricingType === 'auction'" @if($pricingType !== 'auction') x-cloak @endif>{{ __('messages.auction_length_note') }}</p>
+                @endunless
+                @if($listing->exists && $listing->auctionCanRestart())
+                    <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.auction_over_form') }}</p>
+                @elseif($listing->exists && $listing->bids()->exists())
+                    <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.auction_locked') }}</p>
+                @endif
+            </div>
+            <div class="sm:w-56" x-show="pricingType !== 'negotiable'" @if($pricingType === 'negotiable') x-cloak @endif>
+                <label class="label" x-text="pricingType === 'auction' ? @js(__('messages.auction_start_price')) : @js(__('messages.form_step_price'))">{{ $pricingType === 'auction' ? __('messages.auction_start_price') : __('messages.form_step_price') }}</label>
+                <input
+                    type="number"
+                    name="price"
+                    x-model="price"
+                    @input="confirmed = false"
+                    class="input"
+                    min="1"
+                    placeholder="EUR"
+                    @disabled($pricingType === 'negotiable')
+                    @required($pricingType !== 'negotiable')
+                    :required="pricingType !== 'negotiable'"
+                    :disabled="pricingType === 'negotiable'"
+                    value="{{ $priceInput }}"
+                    aria-label="{{ __('messages.form_step_price') }} (EUR)"
+                >
+                <template x-if="Number(price) > 0 && ((pricingType === 'fixed' && Number(price) < @js(AdFacts::LOWEST_USUAL_PRICE)) || (pricingType !== 'negotiable' && Number(price) > @js(AdFacts::HIGHEST_USUAL_PRICE)))">
+                    <label class="unlikely-value">
+                        <input type="checkbox" name="confirm_price" value="1" x-model="confirmed" required>
+                        <span x-text="@js(__('messages.confirm_price')).replace(':value', Number(price).toLocaleString('en-US'))"></span>
+                    </label>
+                </template>
+            </div>
+            <p class="price-hint" x-show="similarPrice && pricingType === 'fixed'" x-cloak x-text="similarPrice" role="status"></p>
+        </div>
+    </section>
+
+    <section class="card p-4 sm:p-5">
+            <div x-data="{ locationType: @js($formLocationType) }">
+                <h2 class="section-title mb-3">{{ __('messages.location') }} *</h2>
+                <div class="sm:w-80"><x-location-switch :location-type="$formLocationType" /></div>
+
+                <div class="mt-3">
+                    <div x-show="locationType === 'bg'" @if($formLocationType !== 'bg') x-cloak @endif>
+                        <label class="label">{{ __('messages.city') }} *</label>
+                        <select
+                            name="city"
+                            class="input"
+                            @disabled($formLocationType !== 'bg')
+                            @required($formLocationType === 'bg')
+                            :disabled="locationType !== 'bg'"
+                            :required="locationType === 'bg'"
+                        >
+                            <option value="">{{ __('messages.location_select_city') }}</option>
+                            @if($extraCityOption)
+                                <option value="{{ $extraCityOption['value'] }}" selected>{{ $extraCityOption['label'] }}</option>
+                            @endif
+                            @foreach($cityGroups as $group)
+                                <optgroup label="{{ $group['name'] }}">
+                                    @foreach($group['options'] as $cityOption)
+                                        <option value="{{ $cityOption['value'] }}" @selected($cityOption['value'] === $selectedCityValue)>{{ $cityOption['label'] }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+                        @if(($cityFromLastAd ?? false) && ! $wizard['returned'])
+                            <p x-show="!cityPicked" class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.form_city_from_last_ad') }}</p>
+                        @endif
+                    </div>
+
+                    <div x-show="locationType === 'abroad'" @if($formLocationType !== 'abroad') x-cloak @endif>
+                        <label class="label">{{ __('messages.location_country') }} *</label>
+                        <select
+                            name="country_code"
+                            class="input"
+                            @disabled($formLocationType !== 'abroad')
+                            @required($formLocationType === 'abroad')
+                            :disabled="locationType !== 'abroad'"
+                            :required="locationType === 'abroad'"
+                        >
+                            <option value="">{{ __('messages.location_country') }}</option>
+                            @foreach($countries as $country)
+                                <option value="{{ $country['code'] }}" @selected((string) $selectedCountry === (string) $country['code'])>{{ $country['name'] }}</option>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
-            @endforeach
-        </div>
+            </div>
+    </section>
+
+    <section class="card p-4 sm:p-5">
+            <div
+                class="description-editor"
+                data-skip-validation
+                @ad-draft.window="restoreDraft($event.detail.fields.description)"
+                x-data="richTextEditor(@js($descriptionInitial), @js([
+                    'bold' => __('messages.form_bold'),
+                    'italic' => __('messages.form_italic'),
+                    'underline' => __('messages.form_underline'),
+                    'ordered' => __('messages.form_list_ordered'),
+                    'bullet' => __('messages.form_list'),
+                    'link' => __('messages.form_link'),
+                    'clear' => __('messages.form_clear_format'),
+                ]))"
+            >
+                <label class="label">{{ __('messages.description') }}</label>
+                <p class="mb-2 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.form_description_help') }}</p>
+                <div x-ref="editor"></div>
+                <textarea x-ref="input" name="description" class="hidden">{{ $descriptionInitial }}</textarea>
+            </div>
+    </section>
+
+    <section class="card p-4 sm:p-5">
+        <h2 class="section-title">{{ __('messages.car_variant') }}</h2>
+        <p class="mt-1 break-words text-lg font-bold" x-text="adName" aria-live="polite"></p>
+        <label class="label mt-3" for="car-variant">{{ __('messages.car_variant_label') }}</label>
+        <input type="text" id="car-variant" name="car_variant" class="input" maxlength="120" value="{{ old('car_variant', $listing->car_variant) }}" placeholder="{{ __('messages.car_variant_hint') }}">
+        <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.car_variant_help') }}</p>
     </section>
     </div>
 

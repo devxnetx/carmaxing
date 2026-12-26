@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\ActingProfile;
 use App\Support\AdFacts;
 use App\Support\AuctionIdentity;
+use App\Support\CarColors;
 use App\Support\ListingFields;
 use App\Support\LocationCatalog;
 use App\Support\Mileage;
@@ -60,6 +61,8 @@ class ListingPersistenceService
         AuctionIdentity::assertUnchanged($listing, $data, priceMeansStart: true);
         $data = $this->applyPricingType($listing, $request, $data);
         $data['has_vin'] = $data['vin'] !== null;
+        $data['color_exterior'] = CarColors::stored($data['color_exterior'] ?? null);
+        $data['color_interior'] = CarColors::stored($data['color_interior'] ?? null);
         $data['video_url'] = VideoLink::normalize($data['video_url'] ?? null);
         $data['vr_url'] = VideoLink::cleanPageUrl($data['vr_url'] ?? null);
         $data['has_video'] = $data['video_url'] !== null;
