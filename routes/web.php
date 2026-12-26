@@ -89,6 +89,7 @@ Route::get('/api/regions/{region}/dealer-cities', [DealersController::class, 'ci
 
 Route::get('/dealers', [DealersController::class, 'index'])->name('dealers.index');
 Route::get('/dealers/{company:slug}', [CompanyController::class, 'show'])->name('company.show');
+Route::post('/dealers/{company:slug}/phone', [CompanyController::class, 'phone'])->middleware('throttle:phone-taps')->name('company.phone');
 
 Route::get('/locale/{locale}', [LocaleController::class, 'switch'])->name('locale.switch');
 Route::get('/docs/api', [DocsController::class, 'api'])->name('docs.api');

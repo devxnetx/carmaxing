@@ -300,7 +300,9 @@ class ListingPayload
             ])->values()->all(),
             'seller' => [
                 ...self::seller($listing),
-                'phone' => $listing->contactPhone(),
+                // Never the number itself: see PhoneReveal.
+                'phone' => null,
+                'has_phone' => filled($listing->contactPhone()),
                 'logo_url' => PublicUrl::storage($listing->company?->logoUrl()),
                 'listings_count' => $listing->company_id
                     ? $listing->company?->listings_count

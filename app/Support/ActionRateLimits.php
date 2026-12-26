@@ -22,6 +22,26 @@ class ActionRateLimits
         return $limits;
     }
 
+    /**
+     * People open a few numbers, a script that collects them opens hundreds. The day limit is
+     * high because many phones on one mobile network can share an address.
+     *
+     * @return list<Limit>
+     */
+    public static function phoneTaps(Request $request): array
+    {
+        $userId = self::actorId($request);
+        $limits = [];
+
+        foreach (array_filter(['user' => $userId, 'ip' => $request->ip()]) as $kind => $who) {
+            $limits[] = Limit::perMinute((int) config('rate_limits.phone_taps_per_minute'))->by("minute:$kind:$who");
+            $limits[] = Limit::perHour((int) config('rate_limits.phone_taps_per_hour'))->by("hour:$kind:$who");
+            $limits[] = Limit::perDay((int) config('rate_limits.phone_taps_per_day'))->by("day:$kind:$who");
+        }
+
+        return $limits;
+    }
+
     private static function window(int $max, string $period): Limit
     {
         return $period === 'minute'

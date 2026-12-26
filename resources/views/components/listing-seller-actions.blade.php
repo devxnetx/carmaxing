@@ -3,7 +3,7 @@
 @php
     use App\Services\ListingChat;
 
-    $phone = $listing->contactPhone();
+    $phone = $listing->status === \App\Enums\ListingStatus::Published && filled($listing->contactPhone());
     $loggedIn = auth()->check();
     $owns = $loggedIn && \App\Support\ActingProfile::belongsToSeller(auth()->user(), $listing);
     $loginUrl = route('login', ['redirect' => url()->current()]);
@@ -33,18 +33,10 @@
     @endif
 
     @if($phone)
-        @if($loggedIn)
-            <x-phone-reveal-button
-                :phone="$phone"
-                :phone-click-url="route('listings.phone-click', $listing)"
-                @class(['btn-secondary w-full', 'sm:w-auto' => ! $wide])
-            />
-        @else
-            <a href="{{ $loginUrl }}" @class(['btn-secondary w-full', 'sm:w-auto' => ! $wide])>
-                <x-icon name="phone" class="h-4 w-4" />
-                {{ __('messages.phone_call_hint') }}
-            </a>
-        @endif
+        <x-phone-reveal-button
+            :url="route('listings.phone-click', $listing)"
+            @class(['btn-secondary w-full', 'sm:w-auto' => ! $wide])
+        />
     @endif
 
     @if($loggedIn && ! $owns)

@@ -248,7 +248,7 @@ class ListingShowCacheTest extends TestCase
     }
 
     #[Test]
-    public function test_seller_phone_stays_hidden_until_login_and_message_opens_presets(): void
+    public function test_the_seller_phone_comes_only_after_a_click_and_message_needs_a_login(): void
     {
         $seller = User::factory()->create(['phone' => '+359888111222']);
         $listing = $this->createListing(ListingStatus::Published, $seller);
@@ -269,7 +269,8 @@ class ListingShowCacheTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('listings.show', $listing))
             ->assertOk()
-            ->assertSee($formatted, false)
+            ->assertDontSee($formatted, false)
+            ->assertDontSee('888111222', false)
             ->assertSee(ListingChat::prompts()['interest'], false)
             ->assertSee(ListingChat::prompts()['available'], false)
             ->assertSee(ListingChat::prompts()['price'], false);

@@ -1769,52 +1769,49 @@ Alpine.data('compareTray', (compareUrl, stateUrl, labels) => ({
     },
 }));
 
-function trackPhoneClick(url) {
-    if (!url) {
-        return;
-    }
-
-    const token = document.querySelector('meta[name="csrf-token"]')?.content;
-    if (!token) {
-        return;
-    }
-
-    fetch(url, {
-        method: 'POST',
-        headers: {
-            'X-CSRF-TOKEN': token,
-        },
-        keepalive: true,
-    }).catch(() => {});
-}
-
-window.trackPhoneClick = trackPhoneClick;
-
+/** The first click asks the server for the number, the next one calls it. */
 Alpine.data('phoneReveal', (config) => ({
-    tel: config.tel,
-    display: config.display,
-    masked: config.masked,
-    trackUrl: config.trackUrl,
-    revealHint: config.revealHint,
-    callHint: config.callHint,
-    revealed: false,
+    phone: '',
+    label: config.texts.call,
+    loading: false,
 
-    get label() {
-        return this.revealed ? this.display : this.masked;
-    },
-
-    handleClick() {
-        if (!this.revealed) {
-            this.revealed = true;
-            trackPhoneClick(this.trackUrl);
+    async handleClick() {
+        if (this.phone) {
+            window.location.href = `tel:${this.phone}`;
             return;
         }
 
-        window.location.href = `tel:${this.tel}`;
+        if (this.loading) {
+            return;
+        }
+
+        this.loading = true;
+
+        try {
+            const response = await fetch(config.url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    Accept: 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const { data } = await response.json();
+                this.phone = data.phone;
+                this.label = data.display;
+                // The printed page shows the number once it was opened.
+                this.$dispatch('phone-shown', data.display);
+            } else {
+                this.label = response.status === 429 ? config.texts.limit : config.texts.failed;
+            }
+        } catch {
+            this.label = config.texts.failed;
+        } finally {
+            this.loading = false;
+        }
     },
 }));
-
-
 
 /** A company's ready answers. A click only fills the message, it never sends it. */
 Alpine.data('quickReplies', (config) => ({

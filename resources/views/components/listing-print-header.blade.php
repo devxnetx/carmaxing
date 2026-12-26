@@ -59,20 +59,13 @@
         @endif
     @endisset
 
-    @php
-        $printPhone = auth()->check() ? $listing->contactPhone() : null;
-    @endphp
-    @if($listing->company || $printPhone)
-        <div class="mt-4 border-t border-gray-200 pt-4 text-sm">
-            <strong>{{ __('messages.seller_info') }}:</strong>
-            @if($listing->company)
-                {{ __('messages.dealer_seller') }} {{ $listing->company->name }}
-            @else
-                {{ __('messages.private_seller') }}
-            @endif
-            @if($printPhone)
-                · {{ $printPhone }}
-            @endif
-        </div>
-    @endif
+    <div class="mt-4 border-t border-gray-200 pt-4 text-sm">
+        <strong>{{ __('messages.seller_info') }}:</strong>
+        @if($listing->company)
+            {{ __('messages.dealer_seller') }} {{ $listing->company->name }}
+        @else
+            {{ __('messages.private_seller') }}
+        @endif
+        <span x-data="{ phone: '' }" @phone-shown.window="phone = $event.detail" x-text="phone ? `· ${phone}` : ''"></span>
+    </div>
 </div>

@@ -45,6 +45,7 @@ Route::prefix('app')->middleware([SetLocale::class, 'throttle:60,1'])->group(fun
     Route::get('/catalog/counts', [AppCatalogController::class, 'counts']);
     Route::get('/catalog', [AppCatalogController::class, 'show']);
     Route::get('/companies/{id}', [AppCompanyController::class, 'show']);
+    Route::post('/companies/{id}/phone', [AppCompanyController::class, 'phone'])->middleware('throttle:phone-taps');
     Route::get('/dealers/cities', [AppDealerController::class, 'cities']);
     Route::get('/dealers/map', [AppDealerController::class, 'map']);
     Route::get('/dealers', [AppDealerController::class, 'index']);

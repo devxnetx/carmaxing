@@ -61,8 +61,8 @@ class ActionRateLimitTest extends TestCase
         ]);
 
         $this->fromIp('10.1.0.1');
-        $this->post(route('listings.phone-click', $this->listing))->assertNoContent();
-        $this->post(route('listings.phone-click', $this->listing))->assertNoContent();
+        $this->post(route('listings.phone-click', $this->listing))->assertOk();
+        $this->post(route('listings.phone-click', $this->listing))->assertOk();
         $this->post(route('listings.phone-click', $this->listing))
             ->assertStatus(429)
             ->assertSee(__('errors.body_429'));

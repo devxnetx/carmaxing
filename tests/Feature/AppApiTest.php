@@ -69,7 +69,7 @@ class AppApiTest extends TestCase
     }
 
     #[Test]
-    public function test_listing_detail_includes_photos_and_seller_phone(): void
+    public function test_listing_detail_includes_photos_and_says_there_is_a_phone(): void
     {
         $this->seed(CatalogSeeder::class);
 
@@ -104,7 +104,8 @@ class AppApiTest extends TestCase
             ->assertJsonPath('data.description', 'Clean car')
             ->assertJsonPath('data.seller.name', 'Ratola Motors')
             ->assertJsonPath('data.seller.id', $company->id)
-            ->assertJsonPath('data.seller.phone', '0888000111')
+            ->assertJsonPath('data.seller.phone', null)
+            ->assertJsonPath('data.seller.has_phone', true)
             ->assertJsonPath('data.seller.listings_count', 1)
             ->assertJsonPath('data.vin', 'WBA12345678901234');
 
@@ -356,7 +357,8 @@ class AppApiTest extends TestCase
             ->assertJsonPath('company.name', 'Ratola Motors')
             ->assertJsonPath('company.description', 'Семеен дилър')
             ->assertJsonPath('company.email', 'sales@ratola.test')
-            ->assertJsonPath('company.phone', '0888000111')
+            ->assertJsonPath('company.phone', null)
+            ->assertJsonPath('company.has_phone', true)
             ->assertJsonPath('company.city', 'София')
             ->assertJsonPath('company.region.id', $region->id)
             ->assertJsonPath('company.member_since_year', 2014)

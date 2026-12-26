@@ -11,6 +11,7 @@ use App\Support\ActingProfile;
 use App\Support\AppApi\ListingPayload;
 use App\Support\AppApi\PublicUrl;
 use App\Support\HtmlToPlainText;
+use App\Support\PhoneReveal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -41,6 +42,15 @@ class CompanyController extends Controller
         return response()->json([
             'data' => ListingPayload::user($request->user()->fresh()),
         ]);
+    }
+
+    public function phone(string $id): JsonResponse
+    {
+        abort_unless(ctype_digit($id), 404);
+        $company = Company::query()->findOrFail($id);
+        abort_if($company->isSuspended(), 404);
+
+        return PhoneReveal::response($company->phone);
     }
 
     public function show(Request $request, string $id): JsonResponse
@@ -88,7 +98,9 @@ class CompanyController extends Controller
                 'description' => HtmlToPlainText::convert($company->description),
                 'logo_url' => PublicUrl::storage($company->logoUrl()),
                 'cover_url' => PublicUrl::storage($company->coverUrl()),
-                'phone' => $company->phone,
+                // Never the number itself: see PhoneReveal.
+                'phone' => null,
+                'has_phone' => filled($company->phone),
                 'email' => $company->email,
                 'website' => $company->website,
                 'address' => $company->address,

@@ -65,7 +65,7 @@ class AppServiceProvider extends ServiceProvider
         $this->limitActions('listing-reports', 'reports_per_hour', 'hour');
         $this->limitActions('listing-bids', 'bids_per_hour', 'hour');
         $this->limitActions('listing-favorites', 'favorites_per_minute', 'minute');
-        $this->limitActions('phone-taps', 'phone_taps_per_hour', 'hour');
+        RateLimiter::for('phone-taps', fn (Request $request) => ActionRateLimits::phoneTaps($request));
 
         View::composer('components.footer', FooterComposer::class);
 

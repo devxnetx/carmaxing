@@ -16,9 +16,9 @@ use App\Services\ProductEvents;
 use App\Services\WiderSearch;
 use App\Support\ActingProfile;
 use App\Support\AppApi\ListingPayload;
+use App\Support\PhoneReveal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Mail;
 
 class ListingController extends Controller
@@ -175,13 +175,14 @@ class ListingController extends Controller
         ]);
     }
 
-    public function phoneClick(string $id): Response
+    public function phoneClick(string $id): JsonResponse
     {
-        $listing = $this->publishedListing($id, []);
+        $listing = $this->publishedListing($id, ['company', 'user']);
+        $answer = PhoneReveal::response($listing->contactPhone());
         $listing->countUp('phone_clicks_count');
         app(ProductEvents::class)->record(ProductEvents::PHONE, $listing->id, auth('sanctum')->id(), 'app');
 
-        return response()->noContent();
+        return $answer;
     }
 
     public function report(Request $request, string $id): JsonResponse

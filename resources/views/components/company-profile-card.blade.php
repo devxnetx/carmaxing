@@ -1,8 +1,6 @@
 @props([
     'company',
     'listingsCount' => null,
-    'phone' => null,
-    'phoneClickUrl' => null,
     'linked' => true,
     'pageTitle' => false,
     'showCover' => true,
@@ -12,7 +10,6 @@
 ])
 
 @php
-    $displayPhone = $phone ?? $company->phone;
     $profileUrl = route('company.show', $company);
 @endphp
 
@@ -82,10 +79,9 @@
                 <div class="shrink-0">{{ $actions }}</div>
             @elseif($listing)
                 <x-listing-seller-actions :listing="$listing" />
-            @elseif($displayPhone)
+            @elseif(filled($company->phone))
                 <x-phone-reveal-button
-                    :phone="$displayPhone"
-                    :phone-click-url="$phoneClickUrl"
+                    :url="route('company.phone', $company)"
                     class="btn-primary w-full shrink-0 sm:w-auto"
                 />
             @endif

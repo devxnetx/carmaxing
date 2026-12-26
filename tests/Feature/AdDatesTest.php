@@ -32,7 +32,7 @@ class AdDatesTest extends TestCase
 
         $this->get(route('listings.show', $ad))->assertOk();
         $this->getJson('/api/app/listings/'.$ad->id)->assertOk();
-        $this->actingAs($visitor)->post(route('listings.phone-click', $ad))->assertNoContent();
+        $this->actingAs($visitor)->post(route('listings.phone-click', $ad))->assertOk();
         app(ListingBidService::class)->place($ad, $visitor, 2000);
         $this->artisan('auctions:notify');
 

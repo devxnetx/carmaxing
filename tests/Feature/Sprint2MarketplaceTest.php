@@ -36,7 +36,7 @@ class Sprint2MarketplaceTest extends TestCase
 
         $this->get(route('search'))->assertOk();
         $this->get(route('listings.show', $listing))->assertOk();
-        $this->post(route('listings.phone-click', $listing))->assertNoContent();
+        $this->post(route('listings.phone-click', $listing))->assertOk();
 
         $this->assertSame(1, ProductEvent::query()->where('name', 'search')->count());
         $this->assertSame(1, ProductEvent::query()->where('name', 'listing_view')->count());

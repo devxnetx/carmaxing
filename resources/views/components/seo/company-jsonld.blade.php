@@ -7,7 +7,6 @@
         'name' => $company->name,
         'description' => \Illuminate\Support\Str::limit(strip_tags($company->description ?? ''), 300),
         'url' => route('company.show', $company),
-        'telephone' => $company->phone,
         'email' => $company->email,
         'foundingDate' => $company->member_since_year ? $company->member_since_year.'-01-01' : null,
         'address' => [

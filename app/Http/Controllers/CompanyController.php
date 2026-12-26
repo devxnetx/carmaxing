@@ -11,6 +11,8 @@ use App\Rules\BulgarianPhoneLocal;
 use App\Services\ImageProcessor;
 use App\Support\ActingProfile;
 use App\Support\PhoneNumber;
+use App\Support\PhoneReveal;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -20,6 +22,13 @@ class CompanyController extends Controller
     public function __construct(
         private ImageProcessor $imageProcessor,
     ) {}
+
+    public function phone(Company $company): JsonResponse
+    {
+        abort_if($company->isSuspended(), 404);
+
+        return PhoneReveal::response($company->phone);
+    }
 
     public function show(Company $company): View
     {

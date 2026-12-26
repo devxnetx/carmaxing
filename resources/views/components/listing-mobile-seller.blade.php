@@ -1,7 +1,7 @@
 @props(['listing'])
 
 @php
-    $phone = $listing->contactPhone();
+    $phone = $listing->status === \App\Enums\ListingStatus::Published && filled($listing->contactPhone());
     $owns = \App\Support\ActingProfile::managesListing(auth()->user(), $listing);
     $loggedIn = auth()->check();
     $loginUrl = route('login', ['redirect' => url()->current()]);
@@ -31,27 +31,7 @@
     </style>
     <div class="listing-seller-actions">
         @if($phone)
-            @if($loggedIn)
-                @php
-                    $tel = $phone;
-                    $display = \App\Support\PhoneNumber::formatForDisplay($phone);
-                @endphp
-                <button
-                    type="button"
-                    x-data="{ revealed: false }"
-                    @click="if (!revealed) { revealed = true; window.trackPhoneClick(@js(route('listings.phone-click', $listing))); return } window.location.href = 'tel:' + @js($tel)"
-                    class="listing-seller-btn call"
-                    :aria-label="revealed ? @js($display) : @js(__('messages.phone_call_hint'))"
-                >
-                    <x-icon name="phone" />
-                    <span x-text="revealed ? @js($display) : @js(__('messages.phone_call_hint'))">{{ __('messages.phone_call_hint') }}</span>
-                </button>
-            @else
-                <a href="{{ $loginUrl }}" class="listing-seller-btn call">
-                    <x-icon name="phone" />
-                    {{ __('messages.phone_call_hint') }}
-                </a>
-            @endif
+            <x-phone-reveal-button :url="route('listings.phone-click', $listing)" class="listing-seller-btn call" />
         @endif
         @if($owns)
             <a href="{{ route('messages.index', ['listing' => $listing->id]) }}" class="listing-seller-btn message">
