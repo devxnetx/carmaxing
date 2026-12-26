@@ -9,6 +9,7 @@ use App\Services\Ads\AdCampaignCheckout;
 use App\Services\Ads\AdCampaignCheckoutException;
 use App\Services\Ads\AdCampaignCheckoutGateway;
 use App\Services\Ads\AdCampaignInvoice;
+use App\Services\Ads\AdCampaignReview;
 use App\Services\Ads\AdPricing;
 use App\Services\Promotions\PromotionCheckoutException;
 use App\Support\ActingProfile;
@@ -17,7 +18,6 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -28,6 +28,7 @@ class AdCampaignController extends Controller
         private AdCampaignCheckoutGateway $gateway,
         private AdPricing $pricing,
         private AdCampaignInvoice $invoices,
+        private AdCampaignReview $review,
     ) {}
 
     public function index(): View
@@ -145,7 +146,7 @@ class AdCampaignController extends Controller
     public function update(Request $request, AdCampaign $campaign): RedirectResponse
     {
         $this->ownedCreative($campaign);
-        $spot = $campaign->spot;
+        $spot = $campaign->shownSpot();
         $data = $request->validate([
             'link' => ['required', 'url', 'max:500'],
             'desktop_image' => array_filter([
@@ -173,35 +174,21 @@ class AdCampaignController extends Controller
             'mobile_image.prohibited' => __('ads.mobile_not_used'),
         ]);
 
-        $attributes = ['link' => $data['link']];
-        $imageChanged = false;
-
-        if ($request->hasFile('desktop_image')) {
-            Storage::disk('public')->delete($campaign->desktop_image_path);
-            $attributes['desktop_image_path'] = $request->file('desktop_image')->store('campaigns', 'public');
-            $imageChanged = true;
-        }
-
-        if ($spot?->hasMobile() && $request->hasFile('mobile_image')) {
-            Storage::disk('public')->delete($campaign->mobile_image_path);
-            $attributes['mobile_image_path'] = $request->file('mobile_image')->store('campaigns', 'public');
-            $imageChanged = true;
-        }
-
-        $changed = $imageChanged || $data['link'] !== $campaign->link;
-
-        if ($changed) {
-            $attributes['status'] = AdCampaign::REVIEW;
-            $attributes['reviewed_at'] = null;
-            $attributes['reviewed_by'] = null;
-            $attributes['refusal_reason'] = null;
-        }
-
-        $campaign->update($attributes);
+        $changed = $this->review->change(
+            $campaign,
+            $data['link'],
+            $request->file('desktop_image'),
+            $spot->hasMobile() ? $request->file('mobile_image') : null,
+        );
 
         return redirect()->route('campaigns.index')->with(
             'toast',
-            $changed ? __('ads.campaign_back_to_review') : __('ads.creative_saved'),
+            match (true) {
+                ! $changed => __('ads.creative_saved'),
+                $campaign->hasWaitingChange() => __('ads.change_in_review'),
+                $campaign->status === AdCampaign::REVIEW => __('ads.campaign_back_to_review'),
+                default => __('ads.creative_saved'),
+            },
         );
     }
 

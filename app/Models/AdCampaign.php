@@ -55,6 +55,8 @@ class AdCampaign extends Model
     {
         return [
             'spot' => AdSpot::class,
+            'pending_spot' => AdSpot::class,
+            'change_requested_at' => 'datetime',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'issued_at' => 'datetime',
@@ -76,6 +78,35 @@ class AdCampaign extends Model
     public function isImpression(): bool
     {
         return $this->tracking_type === self::IMPRESSIONS;
+    }
+
+    /** A new link, picture or spot waits for review while the approved banner keeps running. */
+    public function hasWaitingChange(): bool
+    {
+        return $this->status === self::ACTIVE && $this->change_requested_at !== null;
+    }
+
+    /** The link in the edit form: the waiting one, if there is one. */
+    public function shownLink(): string
+    {
+        return (string) ($this->pending_link ?? $this->link);
+    }
+
+    public function shownSpot(): AdSpot
+    {
+        return $this->pending_spot ?? $this->spot;
+    }
+
+    /** The pictures a reviewer has to look at. @return array<string, string> label => address */
+    public function reviewPictures(): array
+    {
+        $waiting = $this->hasWaitingChange();
+        $paths = array_filter([
+            __('ads.desktop_image') => $waiting ? $this->pending_desktop_image_path : $this->desktop_image_path,
+            __('ads.mobile_image') => $waiting ? $this->pending_mobile_image_path : $this->mobile_image_path,
+        ]);
+
+        return array_map(fn (string $path) => Storage::disk('public')->url($path), $paths);
     }
 
     /** All the views that were paid for have been shown. */

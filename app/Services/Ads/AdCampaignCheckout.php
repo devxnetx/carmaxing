@@ -88,6 +88,8 @@ class AdCampaignCheckout
         Storage::disk('public')->delete(array_filter([
             $campaign->desktop_image_path,
             $campaign->mobile_image_path,
+            $campaign->pending_desktop_image_path,
+            $campaign->pending_mobile_image_path,
         ]));
         $campaign->delete();
     }

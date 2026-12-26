@@ -46,6 +46,16 @@
                         <p class="mt-1 text-sm">{{ __('ads.clicks_progress', ['clicks' => number_format((int) $campaign->clicks), 'rate' => $campaign->clickRate() === null ? '—' : $campaign->clickRate().'%']) }}</p>
                         <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('ads.clicks_exclude_owner') }}</p>
                         <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('ads.counting', ['minutes' => (int) config('ads.repeat_minutes')]) }}</p>
+                        @unless($campaign->isUsedUp())
+                            @if($campaign->hasWaitingChange())
+                                <p class="notice-warn mt-3">{{ __('ads.change_waiting') }}</p>
+                            @elseif($campaign->change_refusal_reason)
+                                <div class="notice-danger mt-3">
+                                    <p>{{ __('ads.change_refused_buyer') }}</p>
+                                    <p class="mt-1">{{ __('ads.refusal_reason') }}: {{ $campaign->change_refusal_reason }}</p>
+                                </div>
+                            @endif
+                        @endunless
                         <div class="mt-4 flex flex-wrap gap-2">
                             @if($campaign->status === \App\Models\AdCampaign::ACTIVE)
                                 <form method="POST" action="{{ route('campaigns.pause', $campaign) }}">

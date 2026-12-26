@@ -299,6 +299,8 @@ class AccountDeletion
         foreach (AdCampaign::query()->where('user_id', $user->id)->get() as $campaign) {
             $files[] = fn () => $this->deletePublic($campaign->desktop_image_path);
             $files[] = fn () => $this->deletePublic($campaign->mobile_image_path);
+            $files[] = fn () => $this->deletePublic($campaign->pending_desktop_image_path);
+            $files[] = fn () => $this->deletePublic($campaign->pending_mobile_image_path);
             $campaign->delete();
         }
     }

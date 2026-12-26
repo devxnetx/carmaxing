@@ -24,18 +24,18 @@
         @method('PUT')
         <div>
             <label class="label">{{ __('ads.link') }}</label>
-            <input name="link" type="url" value="{{ old('link', $campaign->link) }}" class="input" required maxlength="500">
+            <input name="link" type="url" value="{{ old('link', $campaign->shownLink()) }}" class="input" required maxlength="500">
         </div>
         <div>
             <label class="label">{{ __('ads.desktop_image') }}</label>
             <input name="desktop_image" type="file" accept="image/jpeg,image/png,image/webp" class="input">
-            <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ $campaign->spot->desktopSizeLabel() }}</p>
+            <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ $campaign->shownSpot()->desktopSizeLabel() }}</p>
         </div>
-        @if($campaign->spot->hasMobile())
+        @if($campaign->shownSpot()->hasMobile())
             <div>
                 <label class="label">{{ __('ads.mobile_image') }}</label>
                 <input name="mobile_image" type="file" accept="image/jpeg,image/png,image/webp" class="input">
-                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ $campaign->spot->mobileSizeLabel() }}</p>
+                <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ $campaign->shownSpot()->mobileSizeLabel() }}</p>
             </div>
         @endif
         <button type="submit" class="btn-primary">{{ __('messages.save') }}</button>

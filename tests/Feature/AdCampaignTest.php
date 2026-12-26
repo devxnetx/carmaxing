@@ -553,7 +553,7 @@ class AdCampaignTest extends TestCase
             ->assertSee(__('ads.money_returned', ['amount' => Money::euros(19000)]));
     }
 
-    public function test_a_changed_link_goes_back_to_review_without_a_second_charge(): void
+    public function test_a_changed_link_waits_for_review_without_a_second_charge(): void
     {
         $company = User::factory()->create([
             'account_type' => AccountType::Company,
@@ -591,17 +591,19 @@ class AdCampaignTest extends TestCase
                 'link' => 'https://example.com/new',
             ])
             ->assertRedirect(route('campaigns.index'))
-            ->assertSessionHas('toast', __('ads.campaign_back_to_review'));
+            ->assertSessionHas('toast', __('ads.change_in_review'));
 
-        $this->assertSame(AdCampaign::REVIEW, $campaign->refresh()->status);
-        $this->assertSame('https://example.com/new', $campaign->link);
+        $this->assertSame(AdCampaign::ACTIVE, $campaign->refresh()->status);
+        $this->assertSame('https://example.com/old', $campaign->link);
+        $this->assertSame('https://example.com/new', $campaign->pending_link);
         $this->assertSame(50000, $company->fresh()->wallet_balance_cents);
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertDontSee(route('ads.click', $campaign), false);
+            ->assertSee(route('ads.click', $campaign), false);
 
         $this->actingAs($admin)->post(route('admin.campaigns.approve', $campaign))->assertRedirect();
+        $this->assertSame('https://example.com/new', $campaign->refresh()->link);
 
         $this->actingAs($company)
             ->put(route('campaigns.update', $campaign), [

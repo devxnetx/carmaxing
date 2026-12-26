@@ -31,12 +31,15 @@ use App\Services\Tenders\TenderBidService;
 use App\Services\TenderSearchService;
 use App\Support\ActingProfile;
 use App\Support\AdSpot;
+use App\Support\Money;
 use App\Support\WalletAmounts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
@@ -81,31 +84,91 @@ class AuditFixesTest extends TestCase
         }
     }
 
-    public function test_refusing_a_changed_banner_returns_only_the_unused_views(): void
+    public function test_a_refused_change_keeps_the_approved_banner_and_returns_nothing(): void
     {
+        Storage::fake('public');
         $dealer = $this->dealer();
         $admin = User::factory()->admin()->create();
-        $banner = fn (int $served) => AdCampaign::query()->create([
-            'user_id' => $dealer->id, 'name' => 'Банер', 'provider' => 'Фирма', 'spot' => AdSpot::HomeBelowSearch->value,
-            'tracking_type' => AdCampaign::IMPRESSIONS, 'link' => 'https://example.com/old', 'desktop_image_path' => 'a.jpg', 'mobile_image_path' => 'b.jpg',
-            'impression_limit' => 1000, 'impressions_served' => $served, 'priority' => 1, 'price_cents' => 1000, 'currency' => 'EUR', 'status' => AdCampaign::ACTIVE,
-        ]);
-        $change = fn (AdCampaign $campaign) => $this->actingAs($dealer)->put(route('campaigns.update', $campaign), ['link' => 'https://example.com/new']);
+        $banner = function (int $served, string $status = AdCampaign::ACTIVE) use ($dealer) {
+            Storage::disk('public')->put('campaigns/old.jpg', 'x');
 
+            return AdCampaign::query()->create([
+                'user_id' => $dealer->id, 'name' => 'Банер', 'provider' => 'Фирма', 'spot' => AdSpot::HomeBelowSearch->value,
+                'tracking_type' => AdCampaign::IMPRESSIONS, 'link' => 'https://example.com/old', 'desktop_image_path' => 'campaigns/old.jpg', 'mobile_image_path' => 'b.jpg',
+                'impression_limit' => 1000, 'impressions_served' => $served, 'priority' => 1, 'price_cents' => 1000, 'currency' => 'EUR', 'status' => $status,
+            ]);
+        };
+        $change = fn (AdCampaign $campaign, array $data = []) => $this->actingAs($dealer)->put(route('campaigns.update', $campaign), [
+            'link' => 'https://example.com/new', 'desktop_image' => UploadedFile::fake()->image('new.jpg', 728, 90), ...$data,
+        ]);
+        $refuse = fn (AdCampaign $campaign) => $this->actingAs($admin)->post(route('admin.campaigns.refuse', $campaign), ['reason' => 'Лоша снимка']);
+
+        // Refused: the approved banner stays as it was, and nothing goes back.
         $running = $banner(750);
-        $change($running)->assertRedirect(route('campaigns.index'));
-        $this->actingAs($admin)->post(route('admin.campaigns.refuse', $running), ['reason' => 'Не'])->assertSessionHas('success');
-        $this->assertSame(250, $dealer->fresh()->wallet_balance_cents);
+        $change($running)->assertSessionHas('toast', __('ads.change_in_review'));
+        $running->refresh();
+        $waiting = $running->pending_desktop_image_path;
+        $this->assertSame([AdCampaign::ACTIVE, 'https://example.com/old', 'campaigns/old.jpg'], [$running->status, $running->link, $running->desktop_image_path]);
+        Storage::disk('public')->assertExists(['campaigns/old.jpg', $waiting]);
+        $this->actingAs($dealer)->get(route('campaigns.index'))->assertSee(__('ads.change_waiting'));
+        $this->get(route('campaigns.edit', $running))->assertSee('https://example.com/new');
+        $this->actingAs($admin)->get(route('admin.campaigns.index'))->assertSee('https://example.com/new')->assertSee($waiting)->assertSee(route('admin.campaigns.refuse', $running));
+        $refuse($running)->assertSessionHas('success', __('ads.change_refused'));
+        $running->refresh();
+        $this->assertSame([AdCampaign::ACTIVE, 'https://example.com/old', null, null], [$running->status, $running->link, $running->pending_link, $running->pending_desktop_image_path]);
+        Storage::disk('public')->assertExists('campaigns/old.jpg')->assertMissing($waiting);
+        $this->assertSame(0, $dealer->fresh()->wallet_balance_cents);
+        $this->actingAs($dealer)->get(route('campaigns.index'))->assertSee(__('ads.change_refused_buyer'))->assertSee('Лоша снимка');
+        $refuse($running)->assertSessionHas('error');
+
+        // Approved: the change takes the place of the old banner.
+        $change($running);
+        $this->actingAs($admin)->post(route('admin.campaigns.approve', $running))->assertSessionHas('success');
+        $running->refresh();
+        $this->assertSame(['https://example.com/new', null, null], [$running->link, $running->change_requested_at, $running->change_refusal_reason]);
+        Storage::disk('public')->assertMissing('campaigns/old.jpg')->assertExists($running->desktop_image_path);
+
+        // Going back to the approved link leaves nothing to review.
+        $change($running, ['link' => 'https://example.com/other', 'desktop_image' => null]);
+        $this->assertTrue($running->fresh()->hasWaitingChange());
+        $change($running, ['desktop_image' => null]);
+        $this->assertFalse($running->fresh()->hasWaitingChange());
+
+        // A new banner that was changed before its first review is still a new banner: the full price goes back.
+        $new = $banner(0, AdCampaign::REVIEW);
+        $change($new)->assertSessionHas('toast', __('ads.campaign_back_to_review'));
+        Storage::disk('public')->assertMissing('campaigns/old.jpg');
+        $refuse($new)->assertSessionHas('success', __('ads.refused', ['amount' => Money::euros(1000)]));
+        $this->assertSame(AdCampaign::REFUSED, $new->fresh()->status);
+        $this->assertSame(1000, $dealer->fresh()->wallet_balance_cents);
 
         $finished = $banner(1000);
         $change($finished)->assertNotFound();
         $this->actingAs($dealer)->get(route('campaigns.index'))->assertOk()->assertDontSee(route('campaigns.edit', $finished));
+    }
 
-        // An admin can still change a finished banner, and refusing it afterwards costs nothing.
-        $finished->update(['status' => AdCampaign::REVIEW]);
-        $this->actingAs($admin)->post(route('admin.campaigns.refuse', $finished), ['reason' => 'Не'])->assertSessionHas('success');
-        $this->assertSame(AdCampaign::REFUSED, $finished->fresh()->status);
-        $this->assertSame(250, $dealer->fresh()->wallet_balance_cents);
+    public function test_an_admin_change_to_a_running_paid_banner_waits_too(): void
+    {
+        Storage::fake('public');
+        $campaign = AdCampaign::query()->create([
+            'user_id' => $this->dealer()->id, 'name' => 'Банер', 'provider' => 'Фирма', 'spot' => AdSpot::HomeBelowSearch->value,
+            'tracking_type' => AdCampaign::IMPRESSIONS, 'link' => 'https://example.com/old', 'desktop_image_path' => 'a.jpg', 'mobile_image_path' => 'b.jpg',
+            'impression_limit' => 1000, 'priority' => 1, 'price_cents' => 1000, 'currency' => 'EUR', 'status' => AdCampaign::ACTIVE,
+        ]);
+        $this->actingAs(User::factory()->admin()->create())->put(route('admin.campaigns.update', $campaign), [
+            'name' => 'Ново име', 'provider' => 'Фирма', 'spot' => AdSpot::ListingSidebar->value, 'tracking_type' => AdCampaign::IMPRESSIONS,
+            'link' => 'https://example.com/old', 'priority' => 5, 'impression_limit' => 1000,
+            'desktop_image' => UploadedFile::fake()->image('side.jpg', 300, 250),
+        ])->assertSessionHas('success', __('ads.change_in_review'));
+
+        $campaign->refresh();
+        $this->assertSame(['Ново име', 5, AdSpot::HomeBelowSearch, 'b.jpg'], [$campaign->name, $campaign->priority, $campaign->spot, $campaign->mobile_image_path]);
+        $this->get(route('admin.campaigns.edit', $campaign))->assertOk();
+
+        $this->post(route('admin.campaigns.approve', $campaign))->assertSessionHas('success');
+        $campaign->refresh();
+        $this->assertSame([AdSpot::ListingSidebar, null, null], [$campaign->spot, $campaign->mobile_image_path, $campaign->pending_spot]);
+        $this->assertNotSame('a.jpg', $campaign->desktop_image_path);
     }
 
     public function test_a_suspended_owner_or_company_blocks_the_staff_but_everyone_can_leave(): void

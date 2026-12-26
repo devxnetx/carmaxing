@@ -18,11 +18,26 @@
                         {{ $campaign->name }}
                         @if($campaign->status === \App\Models\AdCampaign::REVIEW)
                             <div class="mt-1 text-xs text-amber-700">{{ __('ads.status_review') }}</div>
+                        @elseif($campaign->hasWaitingChange())
+                            <div class="mt-1 text-xs text-amber-700">{{ __('ads.change_waiting') }}</div>
                         @elseif($campaign->status === \App\Models\AdCampaign::REFUSED)
                             <div class="mt-1 text-xs text-red-600">{{ __('ads.status_refused') }}</div>
                             @if($campaign->refusal_reason)
                                 <div class="mt-1 text-xs text-[var(--color-text-muted)]">{{ $campaign->refusal_reason }}</div>
                             @endif
+                        @endif
+                        @if($campaign->status === \App\Models\AdCampaign::REVIEW || $campaign->hasWaitingChange())
+                            <div class="mt-1 space-y-1 text-xs">
+                                @if($campaign->pending_spot)
+                                    <div>{{ __('ads.spot') }}: {{ $campaign->pending_spot->label() }}</div>
+                                @endif
+                                <a href="{{ $campaign->shownLink() }}" target="_blank" rel="noopener noreferrer nofollow" class="block w-64 break-all text-brand-600 hover:underline">{{ $campaign->shownLink() }}</a>
+                                @foreach($campaign->reviewPictures() as $label => $address)
+                                    <a href="{{ $address }}" target="_blank" rel="noopener" class="block">
+                                        <img src="{{ $address }}" alt="{{ $label }}" loading="lazy" class="h-20 w-auto rounded border border-[var(--color-border)] object-contain">
+                                    </a>
+                                @endforeach
+                            </div>
                         @endif
                     </td>
                     <td class="px-4 py-3">{{ $campaign->provider }}</td>
@@ -47,7 +62,7 @@
                         @endif
                     </td>
                     <td class="px-4 py-3 text-right">
-                        @if($campaign->status === \App\Models\AdCampaign::REVIEW)
+                        @if($campaign->status === \App\Models\AdCampaign::REVIEW || $campaign->hasWaitingChange())
                             <form method="POST" action="{{ route('admin.campaigns.approve', $campaign) }}" class="mb-2">
                                 @csrf
                                 <button type="submit" class="btn-primary text-sm">{{ __('ads.approve') }}</button>

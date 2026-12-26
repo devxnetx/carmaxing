@@ -10,8 +10,8 @@ use App\Support\AdSpot;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -58,49 +58,14 @@ class AdCampaignController extends Controller
         ]);
     }
 
-    public function update(Request $request, AdCampaign $campaign): RedirectResponse
+    public function update(Request $request, AdCampaign $campaign, AdCampaignReview $review): RedirectResponse
     {
         $data = $this->validated($request, $campaign);
-        $attributes = $this->attributes($data);
+        // The link, the pictures and the spot of an approved paid banner are reviewed first, the rest applies now.
+        $campaign->update(Arr::except($this->attributes($data), ['link', 'spot']));
+        $review->change($campaign, $data['link'], $request->file('desktop_image'), $request->file('mobile_image'), AdSpot::from($data['spot']));
 
-        if ($request->hasFile('desktop_image')) {
-            Storage::disk('public')->delete($campaign->desktop_image_path);
-            $attributes['desktop_image_path'] = $request->file('desktop_image')->store('campaigns', 'public');
-        }
-
-        $spot = AdSpot::tryFrom((string) $data['spot']);
-
-        if ($spot && ! $spot->hasMobile()) {
-            if ($campaign->mobile_image_path) {
-                Storage::disk('public')->delete($campaign->mobile_image_path);
-            }
-            $attributes['mobile_image_path'] = null;
-        } elseif ($request->hasFile('mobile_image')) {
-            Storage::disk('public')->delete($campaign->mobile_image_path);
-            $attributes['mobile_image_path'] = $request->file('mobile_image')->store('campaigns', 'public');
-        }
-
-        $removedMobile = $spot
-            && ! $spot->hasMobile()
-            && $campaign->mobile_image_path
-            && $campaign->spot?->hasMobile();
-        $imageChanged = $request->hasFile('desktop_image')
-            || $request->hasFile('mobile_image')
-            || $removedMobile;
-        $linkChanged = ($attributes['link'] ?? null) !== $campaign->link;
-        $paid = (int) $campaign->price_cents > 0
-            && in_array($campaign->status, [AdCampaign::ACTIVE, AdCampaign::REVIEW], true);
-
-        if ($paid && ($imageChanged || $linkChanged)) {
-            $attributes['status'] = AdCampaign::REVIEW;
-            $attributes['reviewed_at'] = null;
-            $attributes['reviewed_by'] = null;
-            $attributes['refusal_reason'] = null;
-        }
-
-        $campaign->update($attributes);
-
-        return redirect()->route('admin.campaigns.index')->with('success', __('ads.saved'));
+        return redirect()->route('admin.campaigns.index')->with('success', $campaign->hasWaitingChange() ? __('ads.change_in_review') : __('ads.saved'));
     }
 
     public function approve(Request $request, AdCampaign $campaign, AdCampaignReview $review): RedirectResponse
@@ -121,12 +86,14 @@ class AdCampaignController extends Controller
         ]);
 
         try {
-            $review->refuse($campaign, $request->user(), $data['reason']);
+            $returned = $review->refuse($campaign, $request->user(), $data['reason']);
         } catch (AdCampaignCheckoutException) {
             return back()->with('error', __('ads.campaign_forbidden'));
         }
 
-        return back()->with('success', __('ads.refused', ['amount' => Money::euros($campaign->refresh()->unusedCents())]));
+        return back()->with('success', $returned === null
+            ? __('ads.change_refused')
+            : __('ads.refused', ['amount' => Money::euros($returned)]));
     }
 
     /** @return array<string, mixed> */

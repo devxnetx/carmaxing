@@ -14,7 +14,7 @@
         class="mt-6 space-y-4"
         x-data="{
             type: @js(old('tracking_type', $campaign->tracking_type ?: 'affiliate')),
-            spot: @js(old('spot', $campaign->spot?->value ?? '')),
+            spot: @js(old('spot', $campaign->exists ? $campaign->shownSpot()->value : '')),
             spots: @js(collect($spots)->map(fn ($spot) => ['value' => $spot->value, 'desktop' => $spot->desktopSizeLabel(), 'mobile' => $spot->hasMobile() ? $spot->mobileSizeLabel() : null])->values()),
             hint() {
                 const match = this.spots.find((item) => item.value === this.spot);
@@ -74,7 +74,7 @@
         </div>
         <div>
             <label class="label">{{ __('ads.link') }}</label>
-            <input name="link" type="url" value="{{ old('link', $campaign->link) }}" class="input" required maxlength="500" placeholder="https://profitshare.bg/l/4042825">
+            <input name="link" type="url" value="{{ old('link', $campaign->shownLink()) }}" class="input" required maxlength="500" placeholder="https://profitshare.bg/l/4042825">
         </div>
         <div>
             <label class="label">{{ __('ads.priority') }}</label>
