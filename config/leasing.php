@@ -1,66 +1,16 @@
 <?php
 
+/*
+ * The leasing calculator on the car page. It shows an example, never an offer of a bank:
+ * art. 25 of the Consumer Credit Act asks for much more information next to a real rate.
+ */
 return [
-    'max_months' => 96,
     'min_months' => 12,
+    'max_months' => 96,
+    'default_months' => 60,
     'default_down_payment_percent' => 20,
 
-    'banks' => [
-        [
-            'slug' => 'unicredit',
-            'name' => 'UniCredit Bulbank',
-            'annual_rate' => 7.9,
-            'min_down_payment' => 10,
-            'max_months' => 96,
-        ],
-        [
-            'slug' => 'dsk',
-            'name' => 'DSK Bank',
-            'annual_rate' => 8.2,
-            'min_down_payment' => 15,
-            'max_months' => 84,
-        ],
-        [
-            'slug' => 'fibank',
-            'name' => 'Fibank',
-            'annual_rate' => 8.5,
-            'min_down_payment' => 10,
-            'max_months' => 96,
-        ],
-        [
-            'slug' => 'postbank',
-            'name' => 'Postbank',
-            'annual_rate' => 8.9,
-            'min_down_payment' => 20,
-            'max_months' => 72,
-        ],
-        [
-            'slug' => 'tbi',
-            'name' => 'TBI Bank',
-            'annual_rate' => 9.4,
-            'min_down_payment' => 0,
-            'max_months' => 96,
-        ],
-        [
-            'slug' => 'procredit',
-            'name' => 'ProCredit Bank',
-            'annual_rate' => 7.5,
-            'min_down_payment' => 20,
-            'max_months' => 60,
-        ],
-        [
-            'slug' => 'allianz',
-            'name' => 'Allianz Bank Bulgaria',
-            'annual_rate' => 8.0,
-            'min_down_payment' => 15,
-            'max_months' => 84,
-        ],
-        [
-            'slug' => 'ccbank',
-            'name' => 'Central Cooperative Bank',
-            'annual_rate' => 9.1,
-            'min_down_payment' => 10,
-            'max_months' => 96,
-        ],
-    ],
+    // Used until an admin saves another rate in the platform settings.
+    'default_annual_rate' => 8.5,
+    'max_annual_rate' => 30,
 ];

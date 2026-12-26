@@ -10,6 +10,7 @@ use App\Services\PlatformSettings;
 use App\Services\VideoLink;
 use App\Support\ActingProfile;
 use App\Support\HtmlToPlainText;
+use App\Support\LeasingEstimate;
 use App\Support\ListingPresenter;
 use App\Support\LocationCatalog;
 use App\Support\Money;
@@ -282,10 +283,15 @@ class ListingPayload
             ])->values()->all(),
             'market_estimate' => app(MarketValueService::class)->estimate($listing),
             'leasing' => $listing->hasFixedPrice() && ! $listing->isAuction() ? [
-                'max_months' => (int) config('leasing.max_months'),
-                'min_months' => (int) config('leasing.min_months'),
-                'default_down_payment_percent' => (int) config('leasing.default_down_payment_percent'),
-                'banks' => array_values(config('leasing.banks')),
+                ...LeasingEstimate::settings(),
+                // Installed apps from before CAR-68 can only calculate for a bank from this list.
+                'banks' => [[
+                    'slug' => 'example',
+                    'name' => __('messages.leasing_example'),
+                    'annual_rate' => LeasingEstimate::settings()['default_annual_rate'],
+                    'min_down_payment' => 0,
+                    'max_months' => (int) config('leasing.max_months'),
+                ]],
             ] : null,
             'features' => $listing->features->map(fn ($feature) => [
                 'id' => $feature->id,

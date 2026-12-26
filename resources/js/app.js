@@ -1577,19 +1577,11 @@ Alpine.data('mobileBgImport', (runId = null, statusUrl = '') => ({
     },
 }));
 
-Alpine.data('leasingCalculator', (price, banks, config) => ({
-    banks,
-    bankSlug: banks[0]?.slug ?? '',
-    downPaymentPercent: config.default_down_payment_percent ?? 20,
-    months: 60,
-
-    get selectedBank() {
-        return this.banks.find((b) => b.slug === this.bankSlug) ?? this.banks[0];
-    },
-
-    get maxMonths() {
-        return Math.min(config.max_months ?? 96, this.selectedBank?.max_months ?? 96);
-    },
+Alpine.data('leasingCalculator', (price, config) => ({
+    config,
+    downPaymentPercent: config.default_down_payment_percent,
+    months: config.default_months,
+    annualRate: config.default_annual_rate,
 
     get downPaymentAmount() {
         return Math.round(price * (this.downPaymentPercent / 100));
@@ -1600,14 +1592,15 @@ Alpine.data('leasingCalculator', (price, banks, config) => ({
     },
 
     get monthlyRate() {
-        return (this.selectedBank?.annual_rate ?? 8) / 100 / 12;
+        return Math.min(Math.max(parseFloat(this.annualRate) || 0, 0), config.max_annual_rate) / 100 / 12;
     },
 
     get monthlyPayment() {
         const p = this.principal;
         const r = this.monthlyRate;
         const n = this.months;
-        if (!p || !r || !n) return 0;
+        if (!p || !n) return 0;
+        if (!r) return Math.round(p / n);
         const factor = Math.pow(1 + r, n);
         return Math.round((p * r * factor) / (factor - 1));
     },
@@ -1618,16 +1611,6 @@ Alpine.data('leasingCalculator', (price, banks, config) => ({
 
     get totalInterest() {
         return Math.max(this.totalPaid - price, 0);
-    },
-
-    syncBank() {
-        const bank = this.selectedBank;
-        if (bank && this.downPaymentPercent < bank.min_down_payment) {
-            this.downPaymentPercent = bank.min_down_payment;
-        }
-        if (this.months > this.maxMonths) {
-            this.months = this.maxMonths;
-        }
     },
 
     formatMoney(value) {

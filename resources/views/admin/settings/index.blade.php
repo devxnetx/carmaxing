@@ -36,6 +36,18 @@
             </p>
         </div>
 
+        <div class="border-t border-[var(--color-border)] pt-6">
+            <label for="leasing-annual-rate" class="font-semibold">{{ __('admin.leasing_rate') }}</label>
+            <p class="mt-1 text-sm text-[var(--color-text-muted)]">{{ __('admin.leasing_rate_help') }}</p>
+            <div class="mt-3 flex items-center gap-2">
+                <input id="leasing-annual-rate" name="leasing_annual_rate" value="{{ old('leasing_annual_rate', $leasingRate) }}" class="input w-28" inputmode="decimal" required>
+                <span>%</span>
+            </div>
+            @error('leasing_annual_rate')
+                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+        </div>
+
         <div class="flex justify-end">
             <button type="submit" class="btn-primary">{{ __('messages.save') }}</button>
         </div>

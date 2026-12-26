@@ -395,6 +395,8 @@ return [
     'settings_heading' => 'Platform settings',
     'settings_subtitle' => 'Experimental features and global toggles.',
     'settings_saved' => 'Settings saved.',
+    'leasing_rate' => 'Interest in the leasing calculator, % a year',
+    'leasing_rate_help' => 'The example on car pages and in the app opens with it. The buyer can change it.',
     'tenders_feature' => 'Car tenders (experimental)',
     'tenders_feature_help' => 'Enable timed ascending bids as a separate module — unrelated to classified listings. When off, all tender pages and actions are hidden.',
     'tenders_enabled' => 'Tenders enabled',

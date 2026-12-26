@@ -3,13 +3,6 @@
 @php
     $shareUrl = route('listings.show', $listing);
     $shareText = $listing->shareText();
-    $banks = collect(config('leasing.banks'))->map(fn ($b) => [
-        'slug' => $b['slug'],
-        'name' => $b['name'],
-        'annual_rate' => $b['annual_rate'],
-        'min_down_payment' => $b['min_down_payment'],
-        'max_months' => $b['max_months'],
-    ])->values();
     $isOwner = \App\Support\ActingProfile::managesListing(auth()->user(), $listing);
     $auctionBids = collect($auctionBids ?? []);
     $shownPrice = $listing->isAuction() ? $listing->currentPriceAmount() : (int) $listing->price;
@@ -179,7 +172,7 @@
                     <x-icon name="calculator" class="h-5 w-5 text-brand-600" />
                     <span class="min-w-0 flex-1">
                         <strong>{{ __('messages.leasing_about', ['amount' => number_format($leasing['monthly'])]) }}</strong>
-                        <small>{{ __('messages.leasing_about_terms', ['months' => $leasing['months'], 'percent' => $leasing['percent']]) }}</small>
+                        <small>{{ __('messages.leasing_about_terms', ['months' => $leasing['months'], 'percent' => $leasing['percent'], 'rate' => $leasing['rate']]) }}</small>
                     </span>
                     <span class="leasing-row-open">{{ __('messages.leasing_open') }}<x-icon name="chevron-right" class="h-4 w-4" /></span>
                 </button>
@@ -217,28 +210,24 @@
                         </button>
                         <h2 class="pr-8 text-lg font-semibold">{{ __('messages.leasing_calculator') }}</h2>
                         <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.leasing_disclaimer') }}</p>
-                        <div class="mt-4 space-y-3" x-data="leasingCalculator(@js($shownPrice), @js($banks), @js(config('leasing')))">
-                            <div>
-                                <label class="label">{{ __('messages.leasing_bank') }}</label>
-                                <select x-model="bankSlug" @change="syncBank()" class="input">
-                                    <template x-for="bank in banks" :key="bank.slug">
-                                        <option :value="bank.slug" x-text="bank.name"></option>
-                                    </template>
-                                </select>
-                            </div>
+                        <div class="mt-4 space-y-3" x-data="leasingCalculator(@js($shownPrice), @js(\App\Support\LeasingEstimate::settings()))">
                             <div>
                                 <label class="label">{{ __('messages.leasing_down_payment') }} (<span x-text="downPaymentPercent"></span>%)</label>
-                                <input type="range" min="0" max="50" step="5" x-model.number="downPaymentPercent" class="w-full">
+                                <input type="range" min="0" max="50" step="5" x-model.number="downPaymentPercent" class="w-full" aria-label="{{ __('messages.leasing_down_payment') }}">
                                 <p class="mt-1 text-[0.8125rem] text-[var(--color-text-muted)]">
                                     <span x-text="formatMoney(downPaymentAmount)"></span> {{ __('messages.eur') }}
                                 </p>
                             </div>
                             <div>
                                 <label class="label">{{ __('messages.leasing_term') }} (<span x-text="months"></span> {{ __('messages.leasing_months') }})</label>
-                                <input type="range" :min="12" :max="maxMonths" step="6" x-model.number="months" class="w-full">
+                                <input type="range" :min="config.min_months" :max="config.max_months" step="6" x-model.number="months" class="w-full" aria-label="{{ __('messages.leasing_term') }}">
+                            </div>
+                            <div>
+                                <label class="label" for="leasing-rate">{{ __('messages.leasing_rate') }}</label>
+                                <input id="leasing-rate" type="number" inputmode="decimal" min="0" :max="config.max_annual_rate" step="0.1" x-model="annualRate" class="input w-28">
                             </div>
                         <div class="mt-5 rounded-lg bg-[var(--color-surface-3)] p-4">
-                            <div class="text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.leasing_monthly') }}</div>
+                            <div class="text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.leasing_monthly_example') }}</div>
                             <div class="text-2xl font-extrabold">
                                 <span x-text="formatMoney(monthlyPayment)"></span> {{ __('messages.eur') }}
                             </div>
@@ -246,9 +235,7 @@
                                 <div>{{ __('messages.leasing_total') }}: <strong class="text-[var(--color-text)]" x-text="formatMoney(totalPaid)"></strong> €</div>
                                 <div>{{ __('messages.leasing_interest') }}: <strong class="text-[var(--color-text)]" x-text="formatMoney(totalInterest)"></strong> €</div>
                             </div>
-                            <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]">
-                                {{ __('messages.leasing_rate_note') }} <span x-text="selectedBank?.annual_rate"></span>%
-                            </p>
+                            <p class="mt-2 text-[0.8125rem] text-[var(--color-text-muted)]">{{ __('messages.leasing_costs_note') }}</p>
                         </div>
                         </div>
                     </div>

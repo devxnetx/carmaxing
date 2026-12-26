@@ -9,6 +9,8 @@ class PlatformSettings
 {
     public const TENDERS_ENABLED = 'tenders_enabled';
 
+    public const LEASING_ANNUAL_RATE = 'leasing_annual_rate';
+
     public function tendersEnabled(): bool
     {
         return $this->getBool(self::TENDERS_ENABLED, false);
@@ -17,6 +19,16 @@ class PlatformSettings
     public function setTendersEnabled(bool $enabled): void
     {
         $this->set(self::TENDERS_ENABLED, $enabled ? '1' : '0');
+    }
+
+    public function leasingAnnualRate(): float
+    {
+        return (float) ($this->get(self::LEASING_ANNUAL_RATE) ?? config('leasing.default_annual_rate'));
+    }
+
+    public function setLeasingAnnualRate(float $rate): void
+    {
+        $this->set(self::LEASING_ANNUAL_RATE, (string) round($rate, 2));
     }
 
     public function get(string $key, ?string $default = null): ?string
